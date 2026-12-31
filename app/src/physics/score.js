@@ -1,10 +1,11 @@
 // Chains, drift zones, laps and jump tricks.
 import { v27Step } from '../modes/race.js';
+import { judge, startJudging } from './judging-door.js';
 import { CAR } from './car-data.js';
 import { partsOf, shortcut } from './circuit.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';
-import { v26Ensure } from './settings.js';
+import { isPlain, v26Ensure, v27GM } from './settings.js';
 import { clamp, wrapPi } from './util.js';
 import { V26_SKY, V26_TOD, V26_TY } from './weather.js';
 
@@ -23,11 +24,11 @@ function v26Rec(c,t){ // 10 samples a second: x, y, heading, height
 }
 export function v26Start(sim,c,T){
  v26Ensure(sim);
- c.test=c.track==='__test';c.tt=0;c.rec=[];c.recN=0;
- c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
- c.zones=(!T.pad&&!T.endless&&!T.cruise&&sim.save.opts.zones!==false)?v26Zones(T):[];c.za=null;c.zres=[];
+ c.test=c.track==='__test';c.plain=!c.test&&isPlain(sim);c.tt=0;c.rec=[];c.recN=0;
+ c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise&&!c.plain)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
+ c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:sim.as48?v26Zones(T):(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard?startJudging(c,T):[];
  c.trk={n:0,combo:0,bestCombo:0,lastLand:-9,names:{}};c.tk=null;
- const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
+ const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!c.plain&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
  c.lbest=(sim.save.laps[key]||null);
  if(sim.save.opts.tyreSim){const tl=lookOf(sim,c.car||curCar(sim)).tyre||'sport',d=V26_TY[tl]||V26_TY.sport,amb=sim.save.wx.sky==='rain'?14:(sim.save.wx.tod==='night'?16:24);c.ty={T:amb+22,W:0,h:d[0],w:d[1],lo:d[2],hi:d[3],amb,tl};}else c.ty=null;
  if(c.test){c.unl=true;toast(sim,'TEST DRIVE','#4aa3ff',true);v26Sub(sim,'Esc (or pause) returns to the builder. Nothing is saved.','#9cc4ff',4);}
@@ -56,7 +57,7 @@ function v26LapStep(sim,c,T,dt,tq){
   L.t=0;L.seen=1;L.cut=false;L.sp=[];c.rec=[];c.recN=0;
  }else if(ps<n*0.25&&s>n*0.75){L.seen=0;} // reversed over the line: this lap no longer counts
 }
-export function v26Zones(T){
+export function v26Zones(T){ // v4.8's zones, for its recordings
  if(T._zones)return T._zones;const Z=[];T._zones=Z;
  if(T.pad||T.circuit?.core?.yard||!T.kap||T.pts.length<40)return Z; // no painted zones in the Burn Yard
  const n=T.pts.length,open=!!T.open,spc=T.len/(open?n-1:n),K=T.kap,id=i=>open?clamp(i,0,n-1):((i%n)+n)%n;
@@ -124,7 +125,7 @@ export function v26Step(sim,c,T,dt,inp,tq,on,deg,vf,dirt){
  c.tt+=dt;
  if(c.lap)v26LapStep(sim,c,T,dt,tq);
  else if(c.stage&&c.cd<=0)v26Rec(c,c.t);
- v26ZoneStep(sim,c,T,dt,tq,deg);
+ if(sim.as48)v26ZoneStep(sim,c,T,dt,tq,deg);else judge(sim,c,T,dt,tq,deg);
  if(c.trk.combo>1&&!c.air&&(c.tt-c.trk.lastLand)>2.2)c.trk.combo=0;
  const y=c.ty;
  if(y){const sf=clamp(c.sp/Math.max(1,sim.P.maxSpeed),0,1.2),sl=c.air?0:clamp(c.slip/60,0,1.2)*clamp(c.sp/300,0,1.4);

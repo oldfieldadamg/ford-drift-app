@@ -10,8 +10,10 @@ export const rushAt = mph => Math.max(0, Math.min(1.2, (mph - FROM) / (FULL - FR
 
 /** For a shader over the whole picture. rush(): the streaked colour times its share, and in alpha what stays of the picture below. */
 export const RUSH_VERTEX = 'uniform mat4 back; varying vec2 at; varying vec3 ray; void main() { at = position.xy * 0.5 + 0.5; vec4 p = back * vec4(position.xy, 0.0, 1.0); ray = p.xyz / p.w; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-export const RUSH = `uniform sampler2D sharp; uniform mat4 seen; uniform vec3 go; uniform vec4 lie, cars[${CARS}]; uniform vec2 shape; uniform float rushing, gone; uniform int many; varying vec3 ray;
+export const RUSH = `uniform sampler2D sharp, hidden; uniform mat4 seen; uniform vec3 go; uniform vec4 lie, cars[${CARS}]; uniform vec2 shape; uniform float rushing, gone, seated; uniform int many; varying vec3 ray;
 float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+/** 1 where the driver's cabin is: nothing of the landscape is there to streak. */
+float covered(vec2 p) { vec4 c = texture2D(hidden, p); return seated > 0.5 ? step(1.5, c.a) : c.r; }
 /** 0 on a car, 1 away from it. */
 float free(vec2 p) {
  float f = 1.0;
@@ -23,11 +25,11 @@ vec4 rush() {
  // lie: height of the eye over the ground, how far the wall is, and the direction across the way
  float side = dot(ray.xz, lie.zw), ground = lie.x / max(-ray.y, 1e-6), far = min(min(ground, lie.y / max(abs(side), 1e-6)), 1e5);
  vec3 p = ray * far; vec4 was = seen * vec4(p + go, 1.0); vec2 way = was.xy / was.w * 0.5 + 0.5 - at;
- float wide = length(way * shape), own = free(at); way *= clamp(wide - 0.005, 0.0, 0.075) / max(wide, 1e-6);
+ float wide = length(way * shape), own = free(at) * (1.0 - covered(at)); way *= clamp(wide - 0.005, 0.0, 0.075) / max(wide, 1e-6);
  float share = smoothstep(0.0, 0.006, wide - 0.005) * own;
  if (share < 0.01) return vec4(0.0, 0.0, 0.0, 1.0);
- vec3 sum = vec3(0.0); float all = 0.0, start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
- for (int i = 0; i < ${LOOKS}; i++) { vec2 q = at + way * (float(i) + start) / ${LOOKS}.0; float w = free(q) + 0.001; sum += texture2D(sharp, q).rgb * w; all += w; }
+ vec3 sum = texture2D(sharp, at).rgb * 0.01; float all = 0.01, start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+ for (int i = 0; i < ${LOOKS}; i++) { vec2 q = at + way * (float(i) + start) / ${LOOKS}.0; float w = free(q) * (1.0 - covered(q)); sum += texture2D(sharp, q).rgb * w; all += w; }
  vec3 c = sum / all;
  // light and dark lines in the ground beside the car, which pass at its true speed
  float across = side * far, along = (dot(p.xz, vec2(-lie.w, lie.z)) + gone) / 90.0, row = floor(across / 1.6), k = floor(along + speck(vec2(row, 3.0))), f = fract(along + speck(vec2(row, 3.0)));
@@ -37,7 +39,7 @@ vec4 rush() {
 }`;
 
 export function createRush() {
-  const uniforms = { sharp: { value: null }, back: { value: new Matrix4() }, seen: { value: new Matrix4() }, go: { value: new Vector3() }, lie: { value: new Vector4() }, shape: { value: new Vector2() }, rushing: { value: 0 }, gone: { value: 0 }, many: { value: 0 }, cars: { value: Array.from({ length: CARS }, () => new Vector4()) } };
+  const uniforms = { hidden: { value: null }, seated: { value: 0 }, sharp: { value: null }, back: { value: new Matrix4() }, seen: { value: new Matrix4() }, go: { value: new Vector3() }, lie: { value: new Vector4() }, shape: { value: new Vector2() }, rushing: { value: 0 }, gone: { value: 0 }, many: { value: 0 }, cars: { value: Array.from({ length: CARS }, () => new Vector4()) } };
   const turn = new Matrix4(), corner = new Vector3(), eye = new Vector3(), box = new Vector4();
   /** The part of the picture that a car covers: middle and half its size, 0 to 1. Nothing if it is out of the picture or the camera sits in it. */
   function covered({ matrix, from, to }, camera) {
@@ -52,6 +54,8 @@ export function createRush() {
   }
   return {
     uniforms,
+    /** Where the driver's cabin is. picture: of hidden.js, or nothing; with drawn, the gathered one of rebuild.js, which has the cabin in it. */
+    cover(picture, drawn = false) { uniforms.hidden.value = picture; uniforms.seated.value = drawn ? 1 : 0; },
     /** Before each picture. ride: { vx, vz: speed in units a second, ground: height under the car, beside: units from the camera to what stands along the road, gone: units driven }, or null. movers: as for rebuild.js. Returns whether there is anything to see. */
     aim(camera, ride, movers) {
       const speed = ride ? Math.hypot(ride.vx, ride.vz) : 0, much = rushAt(speed * MPH);

@@ -44,7 +44,7 @@ const around = v => {
 };
 /** By node: the share of its triangles that stays, and how far a surface may move. */
 const KEEP = [[/^Body|^RearBumper/, 0.62, 0.0007], [/^Transparent/, 0.6, 0.0006], [/^Misc/, 0.45, 0.0008], [/^Logo/, 0.4, 0.0005], [/^Wiper/, 0.5, 0.001], [/^Grille|^Plate|^wall/, 1, 0], [/./, 0.3, 0.004]];
-const FINE = /stitch|button|pedal|lines|print|mats|dots|buckle|lever|slats|screw/;
+const FINE = /stitch|mark|button|pedal|lines|print|mats|dots|buckle|lever|slats|screw/;
 const plainer = b => (b.inner ? { ...b, mat: b.mat >= CLOTH_FROM || b.mat === PICTURE ? PLAIN : b.mat, col: b.col.map(v => v * (b.mat >= CLOTH_FROM ? 0.9 : 1)), shown: undefined, tiles: false } : shown(b, OUTSIDE));
 const slim = b => { const [, share, error] = KEEP.find(([re]) => re.test(b.inner ? 'inside' : b.node)); return thin(b, share, { error, hold: b.mat === PAINT || !!b.panel && !b.inner }); };
 const outer = seenOnly(steady.filter(b => !(b.inner && FINE.test(b.node))), around, { always: b => b.mat === PAINT }).map(b => (b.inner ? chunky(b, 0.02) : b)).filter(Boolean).map(slim).map(plainer);
@@ -84,7 +84,7 @@ const REPEAT = { [CLOTH.leather]: 0.07, [CLOTH.rug]: 0.08, [CLOTH.suede]: 0.09, 
 /** The pattern of its material laid on from the nearest of three sides. */
 function clothed(b) {
   const wide = REPEAT[b.mat];
-  if (!wide) return [b];
+  if (!wide || b.tiles) return [b];
   const sides = [[], [], []], p = i => [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]];
   for (let t = 0; t < b.idx.length; t += 3) { const [q, r, s] = [0, 1, 2].map(j => p(b.idx[t + j])), e = r.map((v, j) => v - q[j]), f = s.map((v, j) => v - q[j]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]].map(Math.abs); sides[n.indexOf(Math.max(...n))].push(b.idx[t], b.idx[t + 1], b.idx[t + 2]); }
   return sides.flatMap((idx, a) => { if (!idx.length) return []; const c = only(b, idx), [u, v] = [[2, 1], [0, 2], [0, 1]][a], { low } = box(c.pos), from = k => Math.floor(low[k] / wide); return [{ ...c, tiles: true, uv: Float32Array.from({ length: c.pos.length / 3 * 2 }, (_, i) => { const k = i % 2 ? v : u; return (c.pos[(i >> 1) * 3 + k] / wide - from(k)) / TILES; }) }]; });
@@ -94,9 +94,13 @@ const FEW = [[/^seat$|^bench$/, 0.6, 0.0006], [/slats|^vent|pedal|switches|buckl
 /** Of the car around the cabin only what is above the belt line or before the windscreen: its rear wheel wells stand where the bench is. */
 const above = b => { if (b.inner) return b; const keep = []; for (let t = 0; t < b.idx.length; t += 3) { const [q, r, s] = [0, 1, 2].map(j => b.idx[t + j]), mean = k => (b.pos[q * 3 + k] + b.pos[r * 3 + k] + b.pos[s * 3 + k]) / 3; if (mean(1) > 0.8 || mean(0) > 0.6) keep.push(q, r, s); } return keep.length ? only(b, keep) : undefined; };
 const nearby = steady.map(above).filter(Boolean).map(mirror);
-const seen = [...(WHOLE ? nearby : seenOnly(nearby, v => HEADS.forEach(h => v.around(h, 1500)))).map(b => { if (!b.inner) return { ...thin(b, 0.4, { error: 0.0008, hold: b.mat === PAINT }), shown: undefined }; const [, share, error] = FEW.find(([re]) => re.test(b.node)); return shown(thin(b, share, { error }), PLACES); }).flatMap(clothed), dials()];
+/** The steering wheel turns, so all of it counts that a driver sees in any position: looked at from heads that go around its axis. */
+const hub = turned(...WHEEL.at), axis = turned(0, Math.sin(WHEEL.tilt), -Math.cos(WHEEL.tilt));
+const orbit = (p, a) => { const d = p.map((v, j) => v - hub[j]), c = Math.cos(a), s = Math.sin(a), along = d.reduce((t, v, j) => t + v * axis[j], 0), x = [1, 2, 0].map((j, i) => axis[j] * d[(i + 2) % 3] - axis[(i + 2) % 3] * d[j]); return d.map((v, j) => hub[j] + v * c + x[j] * s + axis[j] * along * (1 - c)); };
+const inSight = () => { const turning = b => b.part === 'steer'; return [...seenOnly(nearby.filter(b => !turning(b)), v => HEADS.forEach(h => v.around(h, 1500))), ...seenOnly(nearby.filter(turning), v => { for (let i = 0; i < 12; i++) for (const h of [HEADS[0], HEADS.at(-1)]) v.around(orbit(h, i / 6 * Math.PI), 1100); })]; };
+const seen = [...(WHOLE ? nearby : inSight()).map(b => { if (!b.inner) return { ...thin(b, 0.4, { error: 0.0008, hold: b.mat === PAINT }), shown: undefined }; const [, share, error] = FEW.find(([re]) => re.test(b.node)); return shown(thin(b, share, { error }), PLACES); }).flatMap(clothed), dials()];
 tell('cabin', seen);
-const hub = turned(...WHEEL.at), CENTRE = turned(0, 0.7, 0.4);
+const CENTRE = turned(0, 0.7, 0.4);
 const cabin = ['cabin', 'steer', 'gauges', 'mirror_rear', 'mirror_l', 'mirror_r'].map(name => { const bits = seen.filter(b => (name === 'cabin' ? b.part === 'body' : b.part === name)).map(b => ({ ...b, panel: undefined })), c = place(...(name === 'steer' ? hub : CENTRE)); return { ...assemble(name, bits, place, c).part, c }; });
 console.log(cabin.map(p => `${p.name} ${p.idx.length / 3}`).join(', '));
 writeCabin(ID, { eye: place(...turned(...EYE)), wheel: { at: place(...hub), axis: [Math.cos(WHEEL.tilt), -Math.sin(WHEEL.tilt), 0] }, anchor: place(...turned(0, 1.128, 0.105)), parts: cabin, picture: print });

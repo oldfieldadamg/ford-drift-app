@@ -1,6 +1,6 @@
 // The Track Builder in the game: saving a track, driving one, test drives and shared links. The page itself is in builder/, and is only downloaded when it is opened for the first time.
 import { findCode } from './builder/share.js';
-import { isDirt } from './core/choose.js';
+import { HOME, isDirt } from './core/choose.js';
 import { carFits, pickOf, withTrack } from './core/sides.js';
 import { stageTime } from './core/format.js';
 import { TEST } from './physics/own-tracks.js';
@@ -43,7 +43,7 @@ export function createBuilding(root, m) {
     keep, drive,
     async remove(id) {
       if (m.sim.state?.track === id) await m.toPad();
-      const now = m.choice.track === id && withTrack({ ...m.choice }, isDirt(id, m.sim.tracks.good) ? 'offroad' : 'fair', m.sim.tracks.good);
+      const now = m.choice.track === id && withTrack({ ...m.choice }, isDirt(id, m.sim.tracks.good) ? 'offroad' : HOME, m.sim.tracks.good);
       m.sim.tracks.remove(id);
       if (now) m.pick(now);
       m.changed();

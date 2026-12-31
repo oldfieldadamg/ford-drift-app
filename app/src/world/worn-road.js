@@ -52,9 +52,11 @@ export function loadsOf(T) {
 /** How much rubber lies on a track, 0 to 1. */
 export const rubberOn = T => (!T.pts?.length || T.pts.length < 8 || T.surf === 'dirt' || T.endless || T.park || T.rocks || T.pad || T.dragStrip ? 0 : T.theme === 'touge' ? PUBLIC : 1);
 
+/** Where the rubber of a measured track lies on the photo (T.venue.site.rubber: every so many metres of the lap, metres to the right of its middle): units to the right at each point of the track, or nothing. */
+function rubberLine(T) { const list = T.venue?.site?.rubber, n = T.pts.length; return list && Float32Array.from(T.pts, (_, i) => { const u = i / n * list.length, k = Math.floor(u), f = u - k; return (list[k] * (1 - f) + list[(k + 1) % list.length] * f) * 10.17; }); }
 /** The road as a flat strip for the map: three corners across at each point. */
 export function stripOf(T) {
-  const n = T.pts.length, line = racingLine(T), load = loadsOf(T), reach = T.width / 2 + BESIDE, position = new Float32Array(n * 9), across = new Float32Array(n * 6), index = [];
+  const n = T.pts.length, line = rubberLine(T) || racingLine(T), load = loadsOf(T), reach = T.width / 2 + BESIDE, position = new Float32Array(n * 9), across = new Float32Array(n * 6), index = [];
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
     const s = k - 1, q = i * 3 + k;
     position.set([T.pts[i][0] + T.nrm[i][0] * s * reach, T.pts[i][1] + T.nrm[i][1] * s * reach, load[i]], q * 3); across.set([s, line[i]], q * 2);
@@ -77,7 +79,7 @@ export function createWornRoad(gl) {
   }
   return {
     /** sky: from skyFor(). */
-    light(sky) { WORN.uLowSun.value.set(...sky.sun).normalize(); WORN.uHorizon.value.setRGB(...sky.fog.map(v => v ** 2.2)); WORN.uSunLight.value.setRGB(...sky.sunCol); },
+    light(sky) { WORN.uLowSun.value.set(...sky.sun).normalize(); WORN.uHorizon.value.setRGB(...sky.fog.map(v => v ** 2.2)); WORN.uSunLight.value.setRGB(...sky.sunCol); place = undefined; },
     /** Before each picture. T: sim.track. on: the setting. pose: { x, y } of the car. */
     update(T, on, pose) {
       WORN.uWorn.value = on ? 1 : 0;

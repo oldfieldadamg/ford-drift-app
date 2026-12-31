@@ -1,4 +1,5 @@
 // What lies where at a real circuit: T.circuit, made by tools/circuits/ from OpenStreetMap. Used by the tyres and by the picture alike (world/build/circuit.js).
+import { nearestPoint, pointTree } from './nearest.js';
 import { mapEdge } from './survey.js';
 import { roadQuery } from './track.js';
 import { clamp } from './util.js';
@@ -53,15 +54,15 @@ export function landOf(T) {
   function near(x, z, size) { const [i, j] = cell(x, z), n = size / G; for (let a = Math.max(0, i); a < Math.min(i + n, T.survey.grid.nx); a += 16) for (let b = Math.max(0, j); b < Math.min(j + n, T.survey.grid.nz); b += 16) if (on(a, b, 16, true)) return true; return false; }
 }
 
-/** The other roads as points 20 apart: f(x, z, limit): distance to the edge of the nearest one, minus on it. only: just these kinds (1: pit lane and other racing roads, 0: paved, 2: dirt, 3: sidewalks). */
+/** The other roads as points 20 apart: f(x, z, limit): distance to the edge of the nearest one, minus on it, or Infinity if none is nearer than the limit. only: just these kinds (1: pit lane and other racing roads, 0: paved, 2: dirt, 3: sidewalks). */
 export function laneEdge(T, only) {
   const pts = [], half = [];
   for (const [kind, w, flat] of T.circuit.lanes) if (only === undefined || only.includes(kind)) pairs(flat).forEach((b, i, l) => {
     const a = l[i - 1]; if (!a) return;
     const m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let k = 0; k <= m; k++) { pts.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); half.push(w); }
   });
-  const lanes = { pts };
-  return (x, z, limit = 200) => { if (!pts.length) return Infinity; const q = roadQuery(null, lanes, x, z, limit); return q.d - half[q.mi]; };
+  const lanes = pointTree([pts]), widest = half.reduce((a, b) => Math.max(a, b), 0);
+  return (x, z, limit = 200) => { const i = nearestPoint(lanes, x, z, (limit + widest) ** 2); return i < 0 ? Infinity : Math.sqrt(nearestPoint.best) - half[i]; };
 }
 
 /** A proving ground has crossovers. Has a car that was at point a of the lap and is now at b left out more than 100 m of it? Both: indexes of T.pts. */

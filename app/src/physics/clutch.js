@@ -67,7 +67,7 @@ export function holdGear(c, gas, wheels, road, grip) {
   E.noUp = spins && road < top * 0.8 && !(wheels > top * 0.95 && g < M.N - 1 && pull(c, g + 1, gas, wheels) > grip * 1.1);
 }
 /** The engine's push with the wheels this fast, in newtons at the tread. */
-function pull(c, gear, gas, wheels) {
+export function pull(c, gear, gas, wheels) {
   const M = c.v4pM, x = wheels / (M.vr[gear] * (c.v4pE.vk || 1));
   return x >= 1 ? 0 : gas * M.kp * M.hp * HP * (c.v4pE.p || 1) * v4pShape(x, M.turbo) / wheels;
 }

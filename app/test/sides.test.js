@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARS, TRACKS, choose, isDirt, modesFor } from '../src/core/choose.js';
-import { TYPES, carFits, listedFor, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
+import { TYPES, carFits, listedFor, newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { createSim } from '../src/physics/sim.js';
 import { ROUNDS, SHOT, SHOTS, filmed } from '../src/render/gimbal.js';
@@ -105,7 +105,7 @@ test('each side comes back with what was picked there last', () => {
   remember(sim, truck);
   assert.deepEqual(pickOf(sim, road, 'off'), truck);
   sim.save.sides = { on: { car: 'gone', track: 'offroad', mode: 'x' }, off: { car: 'mustang', track: 'gone', mode: 3 } };
-  assert.deepEqual(pickOf(sim, truck, 'on'), { car: 'mustang', track: 'fair', mode: 'drift', practice: false }, 'no truck on the road');
+  assert.deepEqual(pickOf(sim, truck, 'on'), { car: 'mustang', track: 'motorland', mode: 'drift', practice: false }, 'no truck on the road');
   assert.deepEqual(pickOf(sim, road, 'off'), first);
   sim.save.sides = { off: { car: 'f150_raptor_r', track: 'offroad', mode: 'drift' } }; // from before 6.7
   assert.deepEqual(pickOf(sim, road, 'off'), { car: 'f150_raptor_r', track: 'offroad', mode: 'drift', practice: true });
@@ -120,9 +120,21 @@ test('a save from before 6.7 opens with a car, a track and a game type of one si
   assert.deepEqual(at({ car: 'f150_raptor_r', track: 'spa', gm: { mode: 'race' }, recentC: ['f150_raptor_r', 'ford_gt_2017'] }).slice(0, 4), ['ford_gt_2017', 'spa', 'race', false]);
   assert.deepEqual(at({ car: 'f150_raptor_r', track: 'proving', gm: { mode: 'ta' } }).slice(0, 4), ['f150_raptor_r', 'proving', 'ta', true]);
   assert.deepEqual(at({ car: 'mustang', track: 'depot', gm: { mode: 'drift', tandem: true } }).slice(0, 4), ['mustang', 'depot', 'tandem', false]);
-  assert.deepEqual(at({}).slice(0, 4), ['mustang', 'fair', 'drift', false]);
+  assert.deepEqual(at({}).slice(0, 4), ['mustang', 'motorland', 'drift', false]);
   const { car, practice } = opening('?car=f150_raptor_r&track=fair', {}, {});
   assert.deepEqual([car, practice], ['f150_raptor_r', false], 'an address may still ask for a truck on the road');
+});
+
+test('whoever drifts finds MotorLand picked, once', () => {
+  const after = save => { const s = structuredClone(save); newHome(s); return [s.track, s.sides?.on?.track, s.home]; };
+  assert.deepEqual(after({ track: 'depot', gm: { mode: 'drift' }, sides: { on: { track: 'depot', mode: 'drift' } } }), ['motorland', 'motorland', 'motorland']);
+  assert.deepEqual(after({ track: 'ridge', gm: { mode: 'drift', tandem: true } }), ['motorland', undefined, 'motorland']);
+  assert.deepEqual(after({ track: 'park', gm: { mode: 'ta' }, sides: { on: { track: 'fair', mode: 'tandem' } } }), ['park', 'motorland', 'motorland'], 'also on the half that is not open now');
+  for (const [track, mode, practice] of [['suzuka', 'race'], ['skid', 'drift'], ['depot', 'drift', true], ['dirttest', 'drift'], ['mine', 'drift']]) assert.equal(after({ track, gm: { mode, practice }, custom: { mine: dirt } })[0], track, track);
+  assert.deepEqual(after({ track: 'depot', gm: { mode: 'drift' }, home: 'motorland' }), ['depot', undefined, 'motorland'], 'only once');
+  assert.deepEqual(after({ track: 'mine', gm: { mode: 'drift' }, custom: { mine: { name: 'Mine' } } }), ['mine', undefined, 'motorland'], 'whoever drives a track of their own stays there');
+  assert.deepEqual(after({}), [undefined, undefined, 'motorland']);
+  assert.equal(withType({ car: 'mustang', track: 'woodward', mode: 'ta' }, 'drift').track, 'motorland');
 });
 
 test('a car that may not stay goes back on the road', () => {
@@ -143,7 +155,7 @@ test('an address or an old save never puts a road car on dirt', () => {
   assert.equal(choose('?track=offroad&car=ford_mustang_gtd_2025', {}).car, 'ford_bronco_4dr_2022');
   assert.equal(choose('?track=proving', { car: 'ford_bronco_4dr_2022' }).car, 'ford_bronco_4dr_2022');
   const old = choose('', { car: 'ford_mustang_gtd_2025', track: 'offroad', gm: { mode: 'race' } });
-  assert.deepEqual([old.car, old.track, old.mode], ['ford_mustang_gtd_2025', 'fair', 'race']);
+  assert.deepEqual([old.car, old.track, old.mode], ['ford_mustang_gtd_2025', 'motorland', 'race']);
   const suv = { own1: { kind: 'suv', base: { offroad: 0.8 } } };
   assert.equal(choose('?track=offroad&car=own1', {}, suv).car, 'own1');
   assert.equal(choose('?track=park&car=own1', {}, suv).car, 'ford_bronco_4dr_2022');

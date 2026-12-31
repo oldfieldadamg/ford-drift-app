@@ -2,7 +2,7 @@
 // The six small pictures are drawn on the canvas itself, just before the picture that the player sees, because then every material can be drawn as it is: into a texture they would all need shaders of their own, and a phone would stop for a moment.
 // The finished picture has run out softly in bright places (see CustomToneMapping in renderer.js), so the light is worked out backwards.
 // The canvas holds no invalid numbers, so none can get into the reflections, where the blur would spread one over the whole car (seen on an iPhone with the shop's reflections, which are drawn into a texture).
-import { BackSide, BoxGeometry, FramebufferTexture, LinearFilter, Mesh, PMREMGenerator, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { BackSide, BoxGeometry, FramebufferTexture, LinearFilter, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3 } from 'three';
 
 const SIDES = [256, 128], ACROSS = 3, EYE = 9; // pixels of one picture, the most that the canvas has room for: windows mirror sharply. How many stand beside each other, height of the eye above the ground
 const WAYS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].map(v => new Vector3(...v)), UPS = WAYS.map(v => (v.y ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)));
@@ -19,8 +19,8 @@ void main() {
  gl_FragColor = vec4(c, 1.0);
 }`;
 
-/** gl: the WebGLRenderer. */
-export function createProbe(gl) {
+/** gl: the WebGLRenderer. maker: its PMREMGenerator, one for the page: each new one would make its shaders again. */
+export function createProbe(gl, maker) {
   const camera = new PerspectiveCamera(90, 1, 4, 30000), room = new Scene(), size = new Vector2();
   const box = new Mesh(new BoxGeometry(10, 10, 10), new ShaderMaterial({
     side: BackSide, depthWrite: false, toneMapped: false, uniforms: { seen: { value: null }, side: { value: 1 }, ways: { value: WAYS }, ups: { value: UPS } },
@@ -53,8 +53,7 @@ export function createProbe(gl) {
       gl.setViewport(0, 0, size.x / ratio, size.y / ratio);
       for (const o of shown) o.visible = true;
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
-      const maker = new PMREMGenerator(gl), made = maker.fromScene(room, 0, 0.1, 100);
-      maker.dispose();
+      const made = maker.fromScene(room, 0, 0.1, 100);
       seen.dispose();
       return made;
     },

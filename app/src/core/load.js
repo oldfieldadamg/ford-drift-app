@@ -7,8 +7,10 @@ import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
 import { loadScenery, loadVenue } from './venue-files.js';
+import { openTandem } from '../modes/tandem-door.js';
 import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
+import { openJudging } from '../physics/judging-door.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
@@ -102,7 +104,7 @@ const small = new Map();
 let trafficFile = () => undefined; // of the cars that only drive in a town, core/traffic-files.js
 const meetCars = () => import('./traffic-files.js').then(files => { ({ trafficFile } = files); }); // where some of them are parked
 const meetTown = () => Promise.all([import('./traffic-files.js'), import('../modes/traffic.js')]).then(([files, traffic]) => { ({ trafficFile } = files); openTraffic(traffic); });
-const loadSkin = id => import('../render/skins.js').then(m => m.loadSkins(isPhone(window))).then(skinOf => skinOf(id)).catch(e => console.info('Without its skin:', id, e));
+const loadSkin = (id, lot) => import('../render/skins.js').then(m => m.loadSkins(isPhone(window), lot)).then(skinOf => skinOf(id)).catch(e => console.info('Without its skin:', id, e));
 /** The small copy of a car, see simple-model.js. model: the full one of a car the player made; it is simplified here. */
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
@@ -113,6 +115,17 @@ export function loadSmall(id, model) {
   return job;
 }
 
+let lot;
+/** What fills a parking lot, see render/lot.js: { createLot, models: { [id]: as from loadSmall() }, rims: the wheels of other makers in the same form }. */
+export function loadForLot(ids) {
+  lot ||= Promise.all([import('./lot-files.js'), import('../render/lot.js')]);
+  return lot.then(async ([{ lotFile }, { createLot }]) => {
+    const one = async (id, skin) => { const [meta, bin] = lotFile(id), [m, buffer, s] = await Promise.all([meta(), bin().then(bytes), skin && loadSkin(id, true)]); return { meta: m, buffer, skin: s }; };
+    const [rims, ...models] = await Promise.all([one('rims'), ...ids.map(id => one(id, true))]);
+    return { createLot, rims, models: Object.fromEntries(ids.map((id, i) => [id, models[i]])) };
+  }).catch(e => { lot = undefined; throw e; });
+}
+const meetJudges = () => Promise.all([import('../physics/judging.js'), import('../render/zones.js')]).then(([rules, paint]) => openJudging({ ...rules, ...paint }));
 const loadMountain = () => import('../world/build/mountain.js').then(openMountain);
 /** New ground for every run from the menu, but the Rockies stay (roam: save.roam). ?seed= in the address brings the same again. */
 async function loadEndless(track, roam) {
@@ -121,12 +134,12 @@ async function loadEndless(track, roam) {
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 
-/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, zones }) also its scenery, { world }. */
+/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, lush }) also its scenery, { world }. */
 export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
-    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain()]);
-    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.zones, own.lush);
+    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, false, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
   if (isEndless(track)) return loadEndless(track, roam);
@@ -135,14 +148,16 @@ export async function loadTrack(track, own, roam) {
     colliderFiles[`../../data/colliders/${track}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
-    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|ddc)$/.test(track) && meetCars(),
+    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
+    !/^(skid|motorlandsp|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
-export function loadFor({ track, mode, draft }, save) {
+export async function loadFor({ track, mode, draft }, save) {
+  if (mode === 'tandem') await import('../modes/partner.js').then(openTandem);
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, zones: ['drift', 'tandem'].includes(mode) && save.opts?.zones !== false, lush: save.opts?.lush !== false }, save?.roam);
+  return loadTrack(track, spec && { spec, lush: save.opts?.lush !== false }, save?.roam);
 }

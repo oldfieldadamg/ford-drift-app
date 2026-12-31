@@ -79,7 +79,7 @@ test('the cockpit is built once for each car, turns its wheel, and draws one mir
   assert.equal(cockpit.use(MUSTANG, mustang), first);
   await first.soon;
   assert.ok(!first.own && first.mirrors.length === 3 && first.gauges, 'a Ford has its own screen, also in the standard dash');
-  const draw = mirrors => { const cam = {}, v = moveCamera(cam, { ...pose, maxSpeed: 1 }, { camera: CAMERAS.find(c => c.cockpit), seat: (c, p, dt) => cockpit.look(c, p, 5, dt) }, 0.01); return cockpit.draw(state, pose, v, { engine, mirrors, aspect: 16 / 9 }, 0.01); };
+  const draw = mirrors => { const cam = {}, v = moveCamera(cam, { ...pose, maxSpeed: 1 }, { camera: CAMERAS.find(c => c.cockpit), seat: (c, p, dt) => cockpit.look(c, p, 5, dt) }, 0.01); return cockpit.draw(state, v, { engine, wheel: 0, mirrors, aspect: 16 / 9 }, 0.01); };
   assert.ok(!cockpit.use(carOf('chevrolet_corvette_c8'), model('chevrolet_corvette_c8')).gauges, 'any other car has the dials');
   draw(false);
   assert.ok(cockpit.now.dials.needles);

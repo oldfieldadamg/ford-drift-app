@@ -8,7 +8,7 @@ import { createCar } from './render/car.js';
 import { createCarShade } from './render/car-shade.js';
 import { carMaterials } from './render/materials.js';
 import { createOthers } from './render/others.js';
-import { blendPose, rivalPose } from './render/pose.js';
+import { blendPose, firstPose, nextPose } from './render/pose.js';
 import { feetOf, onHills, standOn } from './render/stance.js';
 
 const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
@@ -43,7 +43,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     const id = sim.state.car.id;
     ghostCar = id;
     others.setGhost();
-    try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); warm(); } } catch (e) { console.info('No ghost', e); }
+    try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); await warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
   /** poses: where to draw each of the others, at: the player's pose. */
@@ -85,13 +85,13 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     /** A new run: everybody stands at the start. */
     begin(run, car) {
       [sim, garage] = [run, car];
-      poses = listOf(sim.state).map(o => { const p = rivalPose(o, sim.state, sim.track); return { before: p, after: { ...p }, now: {} }; });
+      poses = listOf(sim.state).map(o => firstPose(o, sim.state, sim.track));
       ghost = undefined;
     },
     /** After every physics step. */
     read() {
       const { state, track } = sim;
-      listOf(state).forEach((o, i) => { const p = poses[i]; [p.before, p.after] = [p.after, rivalPose(o, state, track, p.before, p.after)]; });
+      listOf(state).forEach((o, i) => nextPose(poses[i], o, state, track));
       if (state.ghost && ghostCar !== state.car.id) loadGhost();
       const g = ghostPose(state);
       ghost = g && { before: ghost?.after || g, after: g };

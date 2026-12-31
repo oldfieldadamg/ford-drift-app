@@ -3,7 +3,7 @@
 //   node tools/drive-all.mjs                         all of it, on all processor cores
 //   node tools/drive-all.mjs lap race                only these drives: lap, race, slide, tandem, thumb, wild, strip (the Drag Strip), odd (sliders and developer settings at their ends)
 //   node tools/drive-all.mjs wild spa mustang        only these tracks or cars
-//   --part=1/8  every eighth run   --seed=5  other dice   --long=2  twice as long   --json=file  the findings as a file
+//   --part=1/8  every eighth run   --seed=5  other dice   --long=2  twice as long   --json=file  the findings as a file   --angle  with the angle kit on, so as a drift car in every race type
 import fs from 'node:fs';
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -13,7 +13,7 @@ const args = process.argv.slice(2), names = args.filter(a => !a.startsWith('--')
 const drives = names.filter(n => DRIVES.includes(n)), only = names.filter(n => !DRIVES.includes(n)), seed = +opt.seed || 1, long = +opt.long || 1;
 
 if (process.send) {
-  process.on('message', run => { if (!run) process.exit(); process.send({ run, ...runOne(run, { seed, long }) }); });
+  process.on('message', run => { if (!run) process.exit(); process.send({ run, ...runOne(run, { seed, long, angle: 'angle' in opt }) }); });
   process.send({ ready: true });
 } else {
   const [part, parts] = (opt.part || '1/1').split('/').map(Number);

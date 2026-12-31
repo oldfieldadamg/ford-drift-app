@@ -28,7 +28,7 @@ export function startSession(sim){
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
  const c=sim.G=newRun(sim,T);c.free=!!sim.save.free?.[car.id];sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
- try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){v39Spawn(sim,c,T);v26Sub(sim,'Tandem: follow the lead car','#9fd0ff',3);}}catch(e){logError(sim,e);}
+ try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){if(v39Spawn(sim,c,T))v26Sub(sim,sim.as48?'Tandem: follow the lead car':c.v39.b.chases?'You lead: they chase you':'You chase: stay at their door','#9fd0ff',3);}}catch(e){logError(sim,e);}
  if(c.gm==='drift'&&!c.stage&&!c.test&&timeOf(sim)===0)c.unl=true;
  try{c.v4p=v4pReal(sim,c);c.v4px=null;
   if(c.v4p){c.v4pM=v4pModelOf(sim,c.car);c.v4pS=v4pState();c.v4pE=v4pEnv(sim,c.car,c);}
@@ -60,7 +60,7 @@ function stopped(c){ // wheels, engine and slide as at the start of a run: a whe
 }
 function padSpawn(sim,T){padSet(sim,T);const [x,y,a]=padKey(T)==='ml'?mlSpawn(T.layout):PAD_LAYOUTS[T.layout||'fig8'].spawn;return {x,y,a};}
 const timeOf=sim=>sim.practice?0:sim.save.opts.time;
-function newRun(sim,T){ // the state of one run: the live game's G
+export function newRun(sim,T){ // the state of one run: the live game's G
  const p=T.pts,a=Math.atan2(p[8][1]-p[4][1],p[8][0]-p[4][0]);
  const c=
  {track:sim.save.track,secs:T.open?0:timeOf(sim),x:p[4][0],y:p[4][1],a,vx:0,vy:0,av:0,steer:0,vsteer:0,

@@ -2,13 +2,29 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 30, 2026. **7.0 is live** after Adam's "4. Fine ship", "5. Fine ship" and "3. Is good ship" (1:04 PM ET, for 7.0 only). It was put together on `claude/project-thread-ddwlg6`; `/test/` holds an older 7.0 and nothing newer. Adam wants to try each version from one page, not many.
+**Updated:** Dec 31, 2026. **7.1 is live** (from `claude/project-thread-ddwlg6`), after Adam's "Yes all of it" (Dec 31, 12:02 PM ET) to "Should all of 7.1 go live, or only the new tandem?". It holds 7.0.1 (the new DDC, `docs/ddc.md`). Adam wants to try each version from one page, not many.
 
-## 7.0.1: DDC
+**For the version after it, each on its own branch and not in 7.1:** the simpler game with one drive mode, Grip (`claude/project-thread-gh6wmu`), the prepped drag strip with burnouts (`claude/project-thread-coevhd`), USAIR and Grange (`claude/project-thread-trbno4`), the drawing of the Ackermann angles (`claude/project-thread-l0id4v`).
 
-- The whole proving ground around DDC's handling track (`docs/ddc.md`, from `claude/project-thread-digtxx`), alone on top of 7.0, after Adam's "Good ship" (Dec 31, 9:47 AM ET, for DDC only). Nothing of 7.1 is in it. 7.1 has to take in `main` before its release. The boards' season stays v7.0: the database rules know no season with three numbers. Not measured on a phone.
+## In 7.1, now live
 
-## In 7.0, now live
+- **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).
+- **Steering wheel that may be let go** (1f3144e8 of `claude/project-thread-877kah`, "When the driver lets go" in `docs/suspension.md`; Adam: "feels much more realistic"). With it come side changes from tires, weight and steering alone, and cars that resist turning as much as real ones.
+- **MotorLand SP** (151a145f of `claude/project-thread-xffilb`, `docs/motorland.md`): the real course, the track that Drift starts on, with judged run and 141 parked cars. Adam read 30 FPS and less in the cockpit in its infield; with 27% less work per picture 36 to 39. Since then cabin and landscape share the small picture (`together()` in `render/renderer.js`), 28 to 39% less time per picture here, not read on the phone yet.
+- **Reloads at MotorLand SP, solved** (`claude/project-thread-xffilb`, `docs/reloads.md`; Adam, Dec 31: "Keeps resetting in 7.1 on motorland even outside the car", report 8D69K-TW4A6): it was `flat` values in our shaders, for which Safari makes new memory with every piece drawn, 500 a picture there and 22 to 35 elsewhere. Now none on any track. Adam since: "Ran several laps no reset, fps in mid 40s now at the heaviest".
+- **Tandem** (6f1461a5 of `claude/project-thread-j9wfap`, `docs/tandem.md`): the other car really drives, as lead or as chase car. **Practice without zones** (`save.gm.plain`). **One switch for drift** with the Angle kit (`docs/drift-mode.md`). None judged by Adam.
+- **Ackermann** (f9c3b0c5 of `claude/project-thread-l0id4v`, "Ackermann" in `docs/suspension.md`): slider in degrees with the angle kit, factory figures without it (only the Silvia's is published). Not judged.
+- **Slip angles** (e9782425 of `877kah`; Adam: below 15 degrees the car snaps back; grip cars should rotate; picked "Both fixes"): outside Drift the rear grip follows tyre widths and weight and the help eases the steering of a sliding car; in Drift the help catches from 15 degrees. Section 7 of `docs/drift-evidence.md`. Not driven by Adam yet.
+- **Quicker loading** (59c5771a of `claude/project-thread-prw9sn`; "Nothing may hold up the page" in `CLAUDE.md`): shaders made one by one before they are seen, tracks built faster. The driver's and the parked cars' are made ahead too, since the join. Not measured on a phone.
+- **Drift zones** and Irwindale (`ow8w11`, `docs/drift-zones.md`, `docs/irwindale.md`): not judged.
+- `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
+- On a phone only MotorLand SP was measured (mid 40s at the heaviest).
+- Other cars no longer stutter at uneven frame rates (`nextPose()` in `render/pose.js`, from the drag strip's branch; not judged).
+- A race at Suzuka draws 482,000 to 534,000 triangles, depending on which seven opponents come up; the driver in the player's car is 7,000 of it, everything else is as in 7.0. `drive-next.mjs` allows 540,000 there and 525,000 in tandem on the new DDC (520,140 measured).
+- A hard hit on the roof lets something black from the cabin show through the SC's roof (since 7.0, not looked into).
+- **Tandem with the Dark Horse SC draws 5 to 7% more than the limit of 520,000 triangles** in Detroit, at Irwindale and MotorLand SP (up to 554,000; 546,000 in 7.0). `drive-next.mjs modes` only tries the AE86 there, so it doesn't show. The SC and its wheels as seen from outside would have to get lighter.
+
+## In 7.0
 
 - In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked"), the new people (`docs/people.md`; "A real upgrade, good") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).
 - Joined after Adam's "Yes" of Dec 30, 9:35 AM ET (to the question whether what they drove that morning goes into 7.0; it releases nothing): real grip in Drift, counter-steer help as caster (Adam: "it's much much more controllable now"), factory set-ups, caster, camber and pressure sliders, units (all in `docs/suspension.md`), from 1d110ce2 of `claude/project-thread-877kah`. With it came the two Dark Horses (`docs/dark-horse.md`); Adam on the SC: "Is good ship".
@@ -19,10 +35,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Adam has to publish `firebase/firestore.rules` by hand** in the Firebase console: shortest laps for mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s. Boards work without it.
 - The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with two heavy cars Detroit and the Burn Yard take 535,000 to 570,000 (two regular Dark Horses on today's Michigan Central are the most). `drive-next.mjs` waits for the people since then.
 
-## Waits for Adam's word, not in 7.0
+## Waits for Adam's word, not in 7.1
 
-- Side changes in Drift and the real turning resistance (466ac425 on `claude/project-thread-877kah`, based on 7.0, on `/test-tires/`): stay out until Adam has driven them. Its thread found that `central.test.js` ("two laps without a spin") passes by luck with the real grip: the bot takes bends too fast there and floors the gas.
-- MotorLand SP as Drift's default course with tandem, practice without zones and the drift switch (`/test-motorland/`; Adam, Dec 30: "Good but tandem tbd and practice tbd"), the let-go steering wheel, drift zones with Irwindale (`ow8w11`), driver (`stypd4`), crash test dummy ("Tbd"). Each branch has its own notes in `docs/`.
+- Crash test dummy ("Tbd") and stiffer doors: only on `/test-crash/`, `claude/project-thread-hxqnjt`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
 - The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.

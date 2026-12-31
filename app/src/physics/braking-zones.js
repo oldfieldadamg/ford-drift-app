@@ -2,6 +2,7 @@
 import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { chassisOf, SETUP_KEYS } from './chassis.js';
+import { driftOn } from './drift-mode.js';
 import { V4PU, V4P_G, v4pEnv, v4pModelOf, v4pState, v4pTick } from './drivetrain.js';
 import { dirtGrip, latLimit } from './grip.js';
 import { lineGround, lineShape } from './racing-line.js';
@@ -101,7 +102,7 @@ export function createGuide(sim) {
     /** Looks this far ahead of the car. Returns { line, count, at, far, zone }: per point its number on the track, its distance and GO to LATE. Null where there is no line, or against the direction of the track. */
     ahead(length) {
       const c = sim.G, T = c && sim.TRACK_DEFS[c.track];
-      if (!T?.pts || T.pad || !['ta', 'race'].includes(c.gm)) return null;
+      if (!T?.pts || T.pad || !['ta', 'race'].includes(c.gm) || driftOn(sim, c)) return null; // it knows how a car grips, not where one slides
       refresh(c, T);
       const start = nearest(c, T);
       if (Math.cos(c.a) * T.tan[start][0] + Math.sin(c.a) * T.tan[start][1] < -0.2) return null;

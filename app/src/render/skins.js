@@ -2,10 +2,10 @@
 // All skins together are one texture. Where it is see-through the car has its paint. Loaded with such a town only, by core/load.js.
 import { BufferAttribute, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat } from 'three';
 import { GLASS, LIGHT, METAL, PAINT, PLAIN } from './materials.js';
-import { EDGE, HUB, PLATE, ROOM, SKIN, TILES } from './skin-tiles.js';
+import { HUB, PLATE, ROOM, SKIN, tile } from './skin-tiles.js';
 
-const files = import.meta.glob('../../data/traffic/*.webp', { import: 'default', query: '?url' }), names = Object.keys(files), WIDE = 1.25, KEY = 90; // WIDE: how far places on a car may lie outside of its box. KEY: windows are this blue, nothing else is
-const [W, H] = SKIN, tile = name => { const [x, y, w, h] = TILES[name]; return `vec4(${[(x + EDGE) / W, (y + EDGE) / H, (w - 2 * EDGE) / W, (h - 2 * EDGE) / H].map(v => v.toFixed(6)).join()})`; };
+const DRIVING = import.meta.glob('../../data/traffic/*.webp', { import: 'default', query: '?url' }), PARKED = import.meta.glob('../../data/parked/*.webp', { import: 'default', query: '?url' }), WIDE = 1.25, KEY = 90; // WIDE: how far places on a car may lie outside of its box. KEY: windows are this blue, nothing else is
+const [W, H] = SKIN;
 
 /** The colours in the upper half of a picture and what is what in the lower (red: paint, green: windows) become one: see-through where the paint is. The paint is white in the picture; at its edges that white is taken out again, or everything would have a pale rim. */
 export function joinSkin(from, into, to) {
@@ -27,15 +27,19 @@ async function read(url, w, h) {
   return c.getImageData(0, 0, w, h * 2).data;
 }
 
-let job;
-/** small: for a phone, with 768 points instead of 1024. Returns what a car has as its skin: skinOf(id), undefined for a car without one: { dress(geometry, part, meta), none(geometry), into(shader) } for car-mesh.js and others.js. */
-export function loadSkins(small) {
-  return job ||= (async () => {
+const jobs = new Map(); // the traffic's and those of a parking lot are apart, so that a lot only fetches its own
+/** small: for a phone, with 768 points instead of 1024. lot: the cars of a full parking lot, not of the traffic. Returns what a car has as its skin: skinOf(id), undefined for a car without one: { dress(geometry, part, meta), none(geometry), into(shader) } for car-mesh.js and others.js. */
+export function loadSkins(small, lot = false) {
+  const files = lot ? PARKED : DRIVING, names = Object.keys(files), known = jobs.get(lot);
+  if (known) return known;
+  const job = (async () => {
     const w = small ? W * 0.75 : W, h = small ? H * 0.75 : H, one = w * h * 4, all = new Uint8Array(one * names.length);
     await Promise.all(names.map(async (name, i) => joinSkin(await read(await files[name](), w, h), all, one * i)));
     const texture = Object.assign(new DataArrayTexture(all, w, h, names.length), { format: RGBAFormat, colorSpace: NoColorSpace, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
-    return id => { const i = names.indexOf(`../../data/traffic/${id}.webp`); return i < 0 ? undefined : { dress: (g, part, meta) => dress(g, part, meta, i), none: g => dress(g, '', { dims: { len: 1, h: 1, wid: 1 }, wheels: [] }, 255), into: shader => skinInto(shader, texture) }; };
-  })().catch(e => { job = undefined; throw e; });
+    return id => { const i = names.findIndex(n => n.endsWith(`/${id}.webp`)); return i < 0 ? undefined : { layer: i, plates: names.findIndex(n => n.endsWith('/plates.webp')), dress: (g, part, meta) => dress(g, part, meta, i), none: g => dress(g, '', { dims: { len: 1, h: 1, wid: 1 }, wheels: [] }, 255), into: shader => skinInto(shader, texture) }; };
+  })().catch(e => { jobs.delete(lot); throw e; });
+  jobs.set(lot, job);
+  return job;
 }
 
 /** Tells every point of a geometry from car-mesh.js where on the car it is: spot, and which skin it has. part: its name. */
@@ -57,12 +61,12 @@ export function dress(geometry, part, { dims, wheels }, layer) {
 /** Into the shader of others.js: made (what the point is made of), soft (its roughness) and the colour. */
 export function skinInto(shader, texture) {
   shader.uniforms.skins = { value: texture };
-  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; attribute float skin; varying vec3 vSpot, vFacing; flat varying int vSkin; flat varying vec4 vOwn;')
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = spot * ${WIDE.toFixed(3)}; vFacing = normal; vSkin = int(skin + 0.5); vOwn = own; if (vSkin < 255) vColor = vec4(color, 1.0);`);
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; attribute float skin; varying vec3 vSpot, vFacing; varying float vLayer; varying vec4 vOwn; int vSkin;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = spot * ${WIDE.toFixed(3)}; vFacing = normal; vSkin = int(skin + 0.5); vLayer = skin; vOwn = own; if (vSkin < 255) vColor = vec4(color, 1.0);`);
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray skins; varying vec3 vSpot, vFacing; flat varying int vSkin; flat varying vec4 vOwn;`)
+precision highp sampler2DArray; uniform sampler2DArray skins; varying vec3 vSpot, vFacing; varying float vLayer; varying vec4 vOwn;`)
     .replace('#include <color_fragment>', `
-float glows = 0.0;
+float glows = 0.0; int vSkin = int(vLayer + 0.5);
 if (vSkin == 255) { diffuseColor.rgb *= vColor.rgb; }
 else {
   vec3 n = normalize(vFacing) * (dot(vNormal, vViewPosition) < 0.0 ? -1.0 : 1.0), dx = dFdx(vSpot), dy = dFdy(vSpot); vec4 at = vec4(0.0), tile = vec4(0.0); // at: from the left, from the top; tile: which view

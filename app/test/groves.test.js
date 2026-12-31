@@ -38,6 +38,13 @@ for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', '
   for (const [x, z, hx, hz] of world.solid.b.filter((_, i) => i < city[0] || i >= city[1])) for (const t of world.trees) assert.ok(solid.has(`${t.x.toFixed(1)} ${t.z.toFixed(1)}`) || Math.hypot(t.x - x, t.z - z) > Math.min(hx, hz), 'a tree inside a building');
 });
 
+test('MotorLand SP: the same walls and trunks with grown trees, and none on the asphalt', () => {
+  const T = start('motorland'), dressed = { dressed: json('venues/motorland'), countryside }, plain = buildWorld({ key: 'motorland', track: T, pad: sim.pad, ...dressed }), world = buildWorld({ key: 'motorland', track: T, pad: sim.pad, groves: 'japan', ...dressed }), kinds = kindsOf('japan');
+  for (const k of same) assert.deepEqual(world[k], plain[k], k);
+  assert.ok(world.trees.length > 1500, `${world.trees.length}`);
+  for (const t of world.trees) assert.ok(kinds.has(t.kind) && (t.bush ? roadQuery(null, T, t.x, t.z, 900).d > 60 : edgeAt(T, t.x, t.z) > 30 || edgeAt(T, t.x, t.z) > -10 && roadQuery(null, T, t.x, t.z, 900).d > 200), `${t.kind} ${edgeAt(T, t.x, t.z)} at ${t.x} ${t.z}`);
+});
+
 test('grass keeps off the road, the run-off and the gravel', () => {
   const T = start('suzuka'), { free } = buildWorld({ key: 'suzuka', track: T, pad: sim.pad, groves: 'japan', ...dressing('suzuka') }), grows = meadow(T, sim.pad, free, THEMES.fair.ground), half = T.width / 2;
   let some = 0;

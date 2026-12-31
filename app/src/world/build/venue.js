@@ -136,7 +136,7 @@ export function placesVenue(X) {
 export function plantVenue(X, taken) {
   const { T, rnd } = X, cover = coverOf(T), road = T.pts.filter((_, i) => i % 12 === 0), blocked = [...taken, ...T.venue.open];
   const away = (x, z) => { let d = Infinity; for (const p of road) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
-  const free = (x, z) => edgeAt(T, x, z) > 34 && !blocked.some(p => inPolygon(p, x, z)), { tree, solid } = forester(X, free);
+  const free = (x, z) => edgeAt(T, x, z) > 34 && !blocked.some(p => inPolygon(p, x, z)), { tree, solid } = forester(X, free, X.site && ((x, z) => cover(x, z).dark));
   const bushes = [], ringed = (x, z) => { // road on two opposite sides: on the islands and strips between the roads only bushes grow
     const near = [];
     for (let k = 0; k < 8; k++) { const c = Math.cos(k * Math.PI / 4), s = Math.sin(k * Math.PI / 4); near.push([90, 170, 250, 330].some(r => edgeAt(T, x + c * r, z + s * r) < 0)); }
@@ -157,6 +157,7 @@ export function plantVenue(X, taken) {
   X.rec.off++;
   if (X.woods) X.floor = (x, z) => (blocked.some(p => inPolygon(p, x, z)) ? 0 : edgeAt(T, x, z) - 12);
   for (const [x, z] of bushes) {
+    if (X.site && X.groves) { X.site.bush(X, x, z, 6 + 9 * rnd()); continue; }
     const g = 0.75 + rnd() * 0.4, r = 5 + rnd() * 8, from = X.main.a.length;
     if (X.woods) X.trees.push({ x, y: elevAt(T, x, z) - 1, z, kind: g < 0.95 ? 'thicket' : 'shrub', tall: r * 2.1, turn: g * 40, tint: [0.88 * g, g, 0.66 * g, 0], bush: true });
     X.main.blob(x, elevAt(T, x, z) + r * 0.45, z, r, r * 0.7, r, 6, [0.2 * g, 0.31 * g, 0.13 * g], 0, rnd, true);

@@ -18,7 +18,7 @@ function plain(P, up = {}) {
   for (const k of Object.values(UP).flatMap(Object.keys)) out[k] = +(+out[k]).toPrecision(4);
   return out;
 }
-const numbers = b => Object.fromEntries(Object.entries(b).filter(([, v]) => ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(6) : v]));
+const numbers = b => Object.fromEntries(Object.entries(b).filter(([k, v]) => k !== 'looser' && ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(6) : v]));
 
 /** On asphalt outside Drift ride height and softness no longer take a share off these two numbers: springs and the height of the weight do it (chassis.js). */
 const spare = (P, { gm, track }) => { if (gm.mode === 'drift' || track === 'offroad' || !P) return P; const { grip: _, yawResp: __, ...rest } = P; return rest; };

@@ -190,7 +190,7 @@ export function createCar(model, kinds, inside, shade) {
       const on = sizes.flatMap((s, i) => (key(s) === k ? [i] : [])), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
-      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => { const { map, turns } = m.wallOf(kind, size, t.long / unit); rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
+      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
     }
   }
   function addStyled(style, share, on, size, wide) {
@@ -229,6 +229,7 @@ export function createCar(model, kinds, inside, shade) {
 
   return {
     group, inner, wheels, hull, shell,
+    get seeThrough() { return clear; }, // whether the windows show the inside
     get ride() { return layout?.ride || 0; }, // how much higher or lower than usual the body sits
     /** Sizes of its tyres in metres, by the wheel's number in the physics: [{ width, side, rim }]. None if it has tyres of its own, which stay stiff. */
     get tyres() {
@@ -299,7 +300,7 @@ export function createCar(model, kinds, inside, shade) {
     /** Wheels that were pushed aside, by their number in the lab: front left, front right, rear left, rear right: [{ x, z, toe, lean }]. */
     hurt(list) { pushed = list; wheels.forEach(w => { w.hub.position.x = w.x; w.hub.position.z = w.z; w.hub.rotation.x = 0; if (!w.front && !w.spare) w.hub.rotation.y = 0; }); },
     unfold: amount => unfold(amount),
-    /** state: { lock: front wheel angle at full steering, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
+    /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
@@ -320,7 +321,7 @@ export function createCar(model, kinds, inside, shade) {
       }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
-      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX(pose.vsteer * inside.lock));
+      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs
@@ -329,7 +330,7 @@ export function createCar(model, kinds, inside, shade) {
       wheels.forEach((w, i) => {
         if (w.spare) return;
         w.hub.position.y = layout.w[i].y - low(w.of) + pose[`lift${w.of}`] + (pose.own ? pose[`hub${w.of}`] : w.x > 0 === w.z < 0 ? pose.twist : -pose.twist); // the suspension, on uneven ground
-        const p = pushed?.[w.of ^ 1], turned = (w.front ? -pose.vsteer * state.lock : 0) - (p ? p.toe : 0); // pushed: bent by a crash
+        const p = pushed?.[w.of ^ 1], turned = (w.front ? -pose.vsteer * state.lock - (pose[`ack${w.of}`] || 0) : 0) - (p ? p.toe : 0); // pushed: bent by a crash
         if (p) { w.hub.position.x = w.x + p.x; w.hub.position.z = w.z + p.z; }
         if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z) + (p ? p.lean : 0))); // turned about the tipped axis, the wheel leans by itself
         else if (w.front || p) w.hub.rotation.set(p ? p.lean : 0, turned, 0);

@@ -46,7 +46,7 @@ function speeds(sim,T,car,Pb,skill,top,sF=1){ // how fast an opponent may be at 
 }
 export function v27Start(sim,c,T){
  v26Ensure(sim);const gm=v27GM(sim);
- c.gm=(T.pad||c.test)?'drift':gm.mode;c.noScore=c.gm!=='drift';c.bots=[];c.rt=0;c.fin=null;
+ c.gm=(T.pad||c.test)?'drift':gm.mode;c.noScore=c.gm!=='drift'||!!c.plain;c.bots=[];c.rt=0;c.fin=null;
  c.rp={lap:0,ps:-1,seen:0,rev:false,dist:0};c.posN=0;
  if(c.noScore){c.zones=[];c.za=null;c.unl=true;c.t=T.open?0:c.t;}
  if(c.gm==='ta'&&T.park){c.laps=0;toast(sim,'FREE ROAM','#4aa3ff',true);v26Sub(sim,(sim.save.parkStart||'camp')==='camp'?"Dunes and Hell's Gate: next right. Red Fins: 1/4 mile, left":'More places to start: pause, START ELSEWHERE','#cfe3ff',5);}

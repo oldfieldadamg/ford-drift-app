@@ -123,6 +123,12 @@ export const smallGeometry = ({ meta, buffer, skin }) => {
     return [p.name, g];
   }));
 };
+/** The pieces of a car for a full parking lot (tools/parked/make.mjs) as geometry: { body0, hood0, wheel0 ... }. Its skin goes over body and hood, the rest has colours of its own, and so has a cover (`cloth`). */
+export const pieceGeometry = ({ meta, buffer, skin }) => Object.fromEntries(meta.parts.map(p => {
+  const worn = skin && !meta.cloth && /^(body|hood)/.test(p.name), g = solid([lit(buffer, p)], undefined, !!worn);
+  if (worn) skin.dress(g, p.name, meta); else skin?.none(g);
+  return [p.name, g];
+}));
 /** What shines is a part of its own: these are only lenses. */
 const unlit = p => ({ ...p, mat: p.mat.map(m => (m === LIGHT || m === TAIL ? PLAIN : m)) });
 

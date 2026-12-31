@@ -39,7 +39,7 @@ export function createStillShade(gl) {
   const camera = new OrthographicCamera(), half = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), sun = STILL.uStillSun.value, p = new Vector3();
   let kinds, target, track, area, seen, at, wait = 0;
   function take() {
-    const scene = new Scene(), land = track.land.casting(kinds[0], area === true && [at[0], at[1], FOLLOW.half * 1.6]), swapped = track.group.children.filter(m => m instanceof BatchedMesh && m.castShadow).map(m => [m, m.material]);
+    const scene = new Scene(), land = track.land.casting(kinds[0], area === true && [at[0], at[1], FOLLOW.half * 1.6]), swapped = track.group.children.flatMap(m => (m.userData.still ? m.children : m)).filter(m => m instanceof BatchedMesh && m.castShadow) /* userData.still: a group of what never moves, such as a parking lot */.map(m => [m, m.material]);
     for (const [m] of swapped) m.material = kinds[1];
     scene.children.push(land, ...swapped.map(([m]) => m)); // without taking them out of the track
     const { autoClear } = gl, { autoUpdate, needsUpdate } = gl.shadowMap, before = gl.getRenderTarget();

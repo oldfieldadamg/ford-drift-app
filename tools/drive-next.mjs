@@ -44,13 +44,13 @@ import { CARS, TRACKS } from '../app/src/core/choose.js';
 const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
-let bytes = 0, later = 0, bends = 0; // bends: the car cut into panels and what bends it, fetched 2.5 s after a run starts; later: the films of the start screen, the photo textures, the letters of the readouts and those on the tyres, and the shade in the car's gaps, which arrive after the first picture
+const TYPES = { '.webmanifest': 'application/json', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
+let bytes = 0, later = 0, bends = 0; // bends: the car cut into panels and what bends it, fetched 2.5 s after a run starts; later: the films of the start screen, the photo textures, the letters of the readouts and those on the tyres, the shade in the car's gaps, and the driver, which arrive after the first picture
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
   if (!(['next', 'music'].some(d => file.startsWith(path.join(root, d) + path.sep)) || ['index.html', 'Ford_Racing_Drift_App_v4.8.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].some(f => file === path.join(root, f))) || !fs.existsSync(file)) { r.writeHead(404).end(); return; }
   const body = fs.readFileSync(file);
-  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(on|off)-(tall|wide)-[^/]*\.(mp4|webp)$|(tyre-wall|strokes)-[^/]*\.js$/.test(file)) later += body.length; else if (/^(damage|worker)-[^/]*\.js$|-bent-[^/]*\.bin$/.test(path.basename(file))) bends += body.length; else bytes += body.length;
+  if (/(photos|reliefs)-[^/]*\.webp$|hud-[^/]*\.woff2$|\.shade$|(on|off)-(tall|wide)-[^/]*\.(mp4|webp)$|(tyre-wall|strokes)-[^/]*\.js$|(driver(-near)?|feet|figure|files|grip|levers|shifting|handbrake|pulling|seats)-[^/]*\.(bin|js)$|(glove|helmet|seat|suit)-[^/]*\.webp$/.test(file)) later += body.length; else if (/^(damage|worker)-[^/]*\.js$|-bent-[^/]*\.bin$/.test(path.basename(file))) bends += body.length; else bytes += body.length;
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0, '127.0.0.1');
 await new Promise(done => server.once('listening', done));
@@ -61,6 +61,7 @@ const origin = () => `http://127.0.0.1:${server.address().port}/`;
 
 async function newPage(width, height, more) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, ...more }), problems = [];
+  page.setDefaultTimeout(60000); // the menu can be used before its first pictures are drawn, and this software renderer stands still for 10 s at each of them
   await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { real.push(r.request().url()); return r.abort(); }); // the live database is never asked
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));
@@ -97,7 +98,7 @@ async function skidPad() {
   check('triangles under 245,000', s.triangles < 245000, s.triangles.toLocaleString());
   check('download under 3.05 MB', size < 3.05e6, /* Adam, Dec 24: "Start download is fine at 3.05"; how the limit was set is still to be discussed */ `${(size / 1e6).toFixed(3)} MB before the server compresses text, and ${(later / 1e6).toFixed(2)} MB of photo textures after the first picture`);
   check('damage under 1 MB', bends < 1e6, `${(bends / 1e6).toFixed(2)} MB`);
-  check('photo textures under 1.6 MB', later < 1.6e6, `${(later / 1e6).toFixed(2)} MB`);
+  check('photo textures and the driver under 2.2 MB', later < 2.2e6, `${(later / 1e6).toFixed(2)} MB`);
   check('pause stops the car', paused, paused);
   check('live save unchanged, new save written', kept[0] === live && kept[1] === 4321, kept[1]);
   // Changing track leaves nothing behind. Two rounds first, so that everything shared has been loaded.
@@ -458,7 +459,7 @@ async function drive(track, car, mode, gm) {
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));
     return { draws: Math.max(...views.map(v => v.draws)), triangles: Math.max(...views.map(v => v.triangles)) };
   });
-  const limit = (mode === 'race' && MOUNTAINS.includes(track)) || (mode === 'tandem' && track === 'ebisunishi') ? 540000 : 520000; // seven other cars on the heaviest tracks; two of the heaviest car in front of a big crowd
+  const limit = (mode === 'race' && [...MOUNTAINS, 'suzuka'].includes(track)) || (mode === 'tandem' && track === 'ebisunishi') ? 540000 : mode === 'tandem' && ['mctoday', 'mcentral', 'irwindale', 'ddc'].includes(track) ? 525000 : 520000; // the driver is 6,000 to 7,000 more, in a tandem in front of a city or DDC's lots; seven other cars on the heaviest tracks; two of the heaviest car in front of a big crowd
   const ok = moved && soft && !problems.length && most.draws < (track === 'irohadown' ? 236 : 230) && most.triangles < limit; // the scenery there takes 213, and a start with wheelspin leaves up to 21 draws of smoke and marks
   check([car, mode, 'on', track].slice(car || mode ? 0 : 3).filter(Boolean).join(' '), ok, `${moved ? 'drives' : 'DOES NOT MOVE'}${soft ? '' : ', WRONG GROUND'}, up to ${most.draws} draws and ${most.triangles.toLocaleString()} triangles${problems.length ? ', ' + problems.slice(0, 2).join(' | ') : ''}`);
   await page.close();

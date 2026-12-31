@@ -74,16 +74,15 @@ export function createLand(chunks, materials, mountain, small) {
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new InterleavedBufferAttribute(four, 3, 0, true))
     .setAttribute('phase', new InterleavedBufferAttribute(four, 1, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setIndex(new BufferAttribute(index, 1));
   const distant = blocks.some(b => b.name.startsWith(DISTANT));
-  const low = new Vector3(), high = new Vector3(), point = new Vector3();
+  const point = new Vector3();
   for (const b of blocks) {
-    low.setScalar(Infinity); high.setScalar(-Infinity);
-    for (let i = b.start; i < b.start + b.count; i++) { point.fromArray(position, index[i] * 3); low.min(point); high.max(point); }
-    const center = low.clone().add(high).multiplyScalar(0.5);
-    let far = 0;
-    for (let i = b.start; i < b.start + b.count; i++) far = Math.max(far, point.fromArray(position, index[i] * 3).distanceToSquared(center));
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, far = 0; // plain numbers: a park has five million corners
+    for (let i = b.start, e = i + b.count; i < e; i++) { const p = index[i] * 3, x = position[p], y = position[p + 1], z = position[p + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const center = new Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), { x: cx, y: cy, z: cz } = center;
+    for (let i = b.start, e = i + b.count; i < e; i++) { const p = index[i] * 3, dx = position[p] - cx, dy = position[p + 1] - cy, dz = position[p + 2] - cz, d = dx * dx + dy * dy + dz * dz; if (d > far) far = d; }
     const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL), leaves = LEAVES_SEEN[[TINY, LOW].find(k => name.startsWith(k))];
     Object.assign(b, {
-      flat: [low.x, low.z, high.x, high.z],
+      flat: [x0, z0, x1, z1],
       sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
       range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : leaves ? [-Infinity, leaves] : name.startsWith(NEAR) ? [-Infinity, NEAR_SEEN] : name.startsWith(MID) ? [-Infinity, MID_SEEN] : name.startsWith(MARKS) ? [-Infinity, MARKS_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) || leaves ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
