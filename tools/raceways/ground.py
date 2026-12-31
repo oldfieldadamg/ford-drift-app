@@ -38,13 +38,13 @@ class Place:
         p=s.points(); one=p[:,5]==1; g=s.raster(p,p[:,4]==2,2,'min'); s.light=s.raster(p,one,3,'mean'); s.tall=grey_opening(s.raster(p,one,2,'max')-g,(3,3)); return s
     def poly(s,p):
         im=Image.new('1',(s.W*2,s.H*2)); ImageDraw.Draw(im).polygon([(x/G*2,y/G*2) for x,y in p],fill=1); return np.asarray(im.resize((s.W,s.H)))
-    def asphalt(s,region,pale,pads=(),out=(),high=1.6):
+    def asphalt(s,region,pale,pads=(),out=(),high=1.6,smooth=2.4):
         """asphalt is dark to the laser, grass and sand are bright. region: where to look, pale: how bright it may be, pads: paved since the scan, out: what is dark and no asphalt"""
         a=gaussian_filter(median_filter(s.light,3),1.); k=(a<pale)&s.poly(region)&~binary_dilation(s.tall>high,iterations=2)
         for p in out: k&=~s.poly(p)
         for p in pads: k|=s.poly(p)
         lab,n=label(k); c=np.bincount(lab.ravel()); c[0]=0; k=(c>800)[lab]; lab,n=label(~k); c=np.bincount(lab.ravel()); k|=(c<100)[lab] # poles, parked cars and their shadows
-        s.on=k; s.sd=gaussian_filter(np.where(k,-distance_transform_edt(k)+.5,distance_transform_edt(~k)-.5)*G,1.); return s
+        s.on=k; s.sd=gaussian_filter(np.where(k,-distance_transform_edt(k)+.5,distance_transform_edt(~k)-.5)*G,smooth); return s
     def at(s,a,x,y,order=1): return map_coordinates(a,[np.asarray(y)/G-.5,np.asarray(x)/G-.5],order=order,mode='nearest')
     def coarse(s,margin):
         """bare ground every metre from the same scan, margin metres more on every side of the area"""

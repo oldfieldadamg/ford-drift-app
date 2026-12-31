@@ -75,11 +75,12 @@ function tech(X) {
 const sign = (X, F, p, q, n, y0, y1, text) => X.boards.push({ text, corners: [F.at(...q, y0), F.at(...p, y0), F.at(...p, y1), F.at(...q, y1)], normal: [F.u[0] * n[0] + F.v[0] * n[1], 0, F.u[1] * n[0] + F.v[1] * n[1]] });
 /** The tower beside the big bend: two floors, dark windows, a roof that falls to the back, a terrace over the track. */
 function tower(X) {
-  const { L } = X.site, F = frame(X, [[251, 293], [261, 283.5], [267, 289], [257, 298.5]].map(p => L(...p)), [-1, -1.05]), low = -F.floor - 0.4, a = F.L, b = F.W, roofs = [7.9, 6.6];
+  const { L } = X.site, F = frame(X, [[251, 293], [261, 283.5], [267, 289], [257, 298.5]].map(p => L(...p)), [-1, -1.05]), low = -F.floor - 0.4, a = F.L, b = F.W, roofs = [8.7, 6.35];
   F.block(-a, a, -b, b, low, 6.3, WHITE, RIBBED); for (const s of [-1, 1]) F.face([[s * a, -b, 6.3], [s * a, b, 6.3], [s * a, b, roofs[0]], [s * a, -b, roofs[1]]], WHITE, RIBBED, [s, 0, 0]); F.wall([-a, b], [a, b], 6.3, roofs[0], WHITE, RIBBED, [0, 1]); F.wall([-a, -b], [a, -b], 6.3, roofs[1], WHITE, RIBBED, [0, -1]);
-  F.face([[-a - 0.5, -b - 0.5, roofs[1]], [a + 0.5, -b - 0.5, roofs[1]], [a + 0.5, b + 1, roofs[0] + 0.2], [-a - 0.5, b + 1, roofs[0] + 0.2]], GRAY, RIBBED, [0, 0.98, -0.16]); F.wall([-a - 0.5, b + 1], [a + 0.5, b + 1], roofs[0] - 0.15, roofs[0] + 0.2, TRIM, PLAIN, [0, 1]); F.face([[-a - 0.5, b + 1, roofs[0] - 0.15], [a + 0.5, b + 1, roofs[0] - 0.15], [a + 0.5, b, roofs[0] - 0.3], [-a - 0.5, b, roofs[0] - 0.3]], WHITE, PLAIN, [0, -1, 0]);
+  F.face([[-a - 0.5, -b - 0.5, roofs[1]], [a + 0.5, -b - 0.5, roofs[1]], [a + 0.5, b + 1, roofs[0] + 0.2], [-a - 0.5, b + 1, roofs[0] + 0.2]], GRAY, RIBBED, [0, 0.97, -0.24]); F.wall([-a - 0.5, b + 1], [a + 0.5, b + 1], roofs[0] - 0.15, roofs[0] + 0.2, TRIM, PLAIN, [0, 1]); F.face([[-a - 0.5, b + 1, roofs[0] - 0.15], [a + 0.5, b + 1, roofs[0] - 0.15], [a + 0.5, b, roofs[0] - 0.3], [-a - 0.5, b, roofs[0] - 0.3]], WHITE, PLAIN, [0, -1, 0]);
   panes(X, F, [-a + 0.5, b], [a - 0.5, b], [0, 1], 4.5, 6.9, 1.6); panes(X, F, [-a + 0.6, b], [-0.6, b], [0, 1], 0.9, 2.7, 1.4); F.wall([0.6, b], [1.7, b], 0, 2.1, NIGHT, PLAIN, [0, 1], 0.05); panes(X, F, [2.3, b], [a - 0.6, b], [0, 1], 0.9, 2.7, 1.4);
   for (const s of [-1, 1]) panes(X, F, [s * a, -b + 1.2], [s * a, b - 0.4], [s, 0], 4.5, 6.4, 1.5);
+  for (const [lo, hi] of [[4, 5.7], [0.95, 2.75]]) panes(X, F, [-a + 0.3, -b], [a - 0.3, -b], [0, -1], lo, hi, (2 * a - 0.6) / 5); // five wide ones on each floor to the hairpin
   F.solid(-a, a, -b, b);
   // the terrace on posts, with its railing and stairs
   const d = b + 4.6, y = 3.7; F.box(-a + 1, a - 2.2, b, d, y - 0.22, y, [0.5, 0.42, 0.33], PLAIN);
