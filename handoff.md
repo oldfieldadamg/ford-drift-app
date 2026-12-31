@@ -10,6 +10,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 - The banner over the start and the long signs of pit buildings, the Japanese tower and the American water tower say the game's name instead of Ford Racing (Adam, Dec 31: "remove ford racing logo from the big banner"). The small feather flags beside the older tracks still have the logo (`data/images/ford-racing.jpg`, `mFR` in `world/build/stands.js`).
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
+- Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
