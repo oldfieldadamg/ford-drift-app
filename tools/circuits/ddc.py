@@ -17,6 +17,7 @@ YARD=[(-300,-212),(-262,-236),(-180,-225),(-150,-215),(-140,-170),(-100,-165),(-
 CONCRETE=[[(648,-336),(655,-368),(700,-376),(770,-387),(850,-386),(1000,-366),(1085,-352),(1118,-330),(1160,-310),(1200,-285),(1244,-242),(1237,-200),(1100,-222),(900,-262),(660,-318)]]; SLAB=[(299,-69),(343,-30),(378,-1),(405,20),(440,51),(497,99)] # test surfaces and slabs of pale concrete
 WAY=dict(lap=58323497,loop=58323494,link=58324509,cross=58323495,east=58323498,house=58323488,lot=58323487,straight=58323504,fast=58323535,slow=58324513,pad=201453819,straight2=495811525,hill=58324511,bridge=60723505)
 LINED=['lap','fast','slow','straight','straight2','pad','loop','link','cross','east','house','lot',58323501,58323502,58323503,394510791,60723501,58324516,58420887,58323524,58323537,58324515,58323489]
+ROADS=[[(228,-201),(236,-205),(245,-208),(265,-213.6),(285,-217),(305,-219.6),(318,-220.5)]] # narrow ones whose worn edges the scan shows too pale: middle, 5.2 m wide
 O=np.arange(-14,14.01,.2)
 def at(a,x,y,o=1): return map_coordinates(a,[(np.asarray(y)-Y0)/G-.5,(np.asarray(x)-X0)/G-.5],order=o,mode='nearest')
 def mask(poly):
@@ -165,6 +166,7 @@ def hatching(s,k):
 def grounds():
     s=pickle.load(open('ddc-site.pkl','rb'))
     for k in('asphalt','dirt'): s[k]=np.unpackbits(s[k])[:np.prod(s['shape'])].reshape(s['shape']).astype(bool)
+    for r in ROADS: s['asphalt']|=mask(LineString(r).buffer(2.6).exterior.coords)
     m1.place('ddc',BOX,''); z=m1.pictures(); tall=z['top']-z['ground']; s['fence']=Polygon(s['ring']).buffer(0); s['fence']=max(getattr(s['fence'],'geoms',[s['fence']]),key=lambda g:g.area)
     c=z['ground'].astype(np.float32); s['fine']=dict(z=c.reshape(c.shape[0]//2,2,c.shape[1]//2,2).mean((1,3)),x0=X0+.5,y0=Y0+.5)
     d,N,_=load('ddc'); s['loop']=np.array([N[i] for e in d if e['type']=='way' and e['id']==WAY['loop'] for i in e['nodes']]); s['marks']=hatching(s,s['asphalt'])
