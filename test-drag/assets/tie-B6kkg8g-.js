@@ -1,0 +1,1 @@
+var e=new URL(`tie-DuN_tXRd.bin`,import.meta.url).href;export{e as default};
