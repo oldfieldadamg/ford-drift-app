@@ -5,6 +5,7 @@ import { AIR, AIR_FOG, AIR_HEAD } from '../world/air.js';
 import { POLES, POLES_HEAD } from '../world/pole-light.js';
 import { STILL, STILL_HEAD } from '../world/still-shade.js';
 import { CANOPY, CANOPY_WIDE, CAR_SUN, throughCanopy } from '../world/canopy.js';
+import { FINER } from './finer.js';
 import { createGrime } from './grime.js';
 import { tyreMaterial } from './tyre.js';
 
@@ -134,7 +135,7 @@ export function carMaterials(env, dirty = false) {
   const lit = (Type, options, name, change) => {
     const m = new Type({ ...shared, ...options });
     if (grime) m.defines = { ...m.defines, DIRTY: '' };
-    m.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE).replace('void main() {', `${AIR_HEAD}${STILL_HEAD}${POLES_HEAD}\n#define IN_WORLD (cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition))\nvoid main() {`).replace('#include <fog_fragment>', AIR_FOG); Object.assign(shader.uniforms, AIR, STILL, POLES, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(uIndoors > 0.5 ? 1.0 : uCarSun * stillSun(IN_WORLD, inverseTransformDirection(normal, viewMatrix)))'); change?.(shader); if (grime) grime.into(shader); };
+    m.onBeforeCompile = shader => { shader.uniforms.uFiner = FINER; shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', SUNLIT).replace('#include <common>', SHUT).replace('#include <begin_vertex>', SHUT_AT); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', SEEN).replace('#include <lights_fragment_maps>', LACQUER).replace('#include <common>', `${CLOSED}\n${GLARE}`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${PASSING_HEAD}`).replace('#include <aomap_fragment>', CLOSE).replace('void main() {', `${AIR_HEAD}${STILL_HEAD}${POLES_HEAD}\n#define IN_WORLD (cameraPosition + inverseTransformDirection(-normalize(vViewPosition), viewMatrix) * length(vViewPosition))\nvoid main() {`).replace('#include <fog_fragment>', AIR_FOG); Object.assign(shader.uniforms, AIR, STILL, POLES, { glare, uIndoors, uCarSun: CAR_SUN, uCanopy: CANOPY.uCanopy, uShaded: CANOPY.uShaded, uSunWay: CANOPY.uSunWay }); throughCanopy(shader, ShaderChunk.lights_fragment_begin, '(uIndoors > 0.5 ? 1.0 : uCarSun * stillSun(IN_WORLD, inverseTransformDirection(normal, viewMatrix)))'); change?.(shader); if (grime) grime.into(shader); };
     m.customProgramCacheKey = () => named(name);
     return m;
   };

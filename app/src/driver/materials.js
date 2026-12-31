@@ -1,6 +1,7 @@
 // What the driver is made of: cloth, suede and rubber of suit, gloves and shoes, the helmet's lacquer over its paint, its visor and trim.
 // All are the game's own materials for cars (render/materials.js) with a few lines added, so that light, shade and mist are the same.
 import { Color, Vector4 } from 'three';
+import { FINER, lively } from '../render/finer.js';
 
 // Each color's share of a dot, drawn with a sharp edge at any distance: the picture holds soft slopes, and here the largest share wins within the width of a dot.
 const SHARES = `
@@ -34,17 +35,17 @@ const colorsOf = () => ({ value: [new Color(), new Color(), new Color()] });
 const dye = (to, list, most = 0.78) => list.forEach((c, i) => to.value[i].set(c).multiplyScalar(most));
 
 /**
- * Suit, gloves or shoes. feel: how rough the cloth, the printed second and third color and the black parts are; nap: how much light its hairs catch at a flat angle. cabin: in a car, where less light gets the lower it is.
+ * Suit, gloves or shoes. feel: how rough the cloth, the printed second and third color and the black parts are; nap: how much light its hairs catch at a flat angle. cabin: in a car, where less light gets the lower it is. changed: { value } for the driver's own view, see lively() in finer.js.
  * uv set: setColors([hex, hex, hex]), paint(texture), relief(texture).
  */
-export function clothFor(kinds, name, { rough = [0.86, 0.8, 0.8, 0.9], nap = 0.6, cabin = false } = {}) {
-  const uniforms = { uPaint: { value: null }, uRelief: { value: null }, uColors: colorsOf(), uRough: { value: new Vector4(...rough) }, uNap: { value: nap }, uCabin: { value: cabin ? 0.72 : 0 } };
+export function clothFor(kinds, name, { rough = [0.86, 0.8, 0.8, 0.9], nap = 0.6, cabin = false, changed } = {}) {
+  const uniforms = { uPaint: { value: null }, uRelief: { value: null }, uColors: colorsOf(), uRough: { value: new Vector4(...rough) }, uNap: { value: nap }, uCabin: { value: cabin ? 0.72 : 0 }, uCloser: FINER };
   const m = clone(kinds[0], 'driver-cloth', { vertexColors: false, envMapIntensity: 0.55 }, shader => {
     Object.assign(shader.uniforms, uniforms);
     PLACE(shader);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvHigh = transformed.y;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${SHARES}\nuniform sampler2D uRelief; uniform vec4 uRough; uniform float uNap, uCabin; varying float vHigh; vec3 relief;`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nshares = sharesAt(vPlace); relief = texture2D(uRelief, vPlace).rgb;\ndiffuseColor.rgb = shares.x * uColors[0] + shares.y * uColors[1] + shares.z * uColors[2] + shares.w * vec3(0.0085, 0.0085, 0.01);\ndiffuseColor.rgb /= 1.0 + 0.55 * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); // no cloth is as white as paint')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${SHARES}\nuniform sampler2D uRelief; uniform vec4 uRough; uniform float uNap, uCabin, uCloser; varying float vHigh; vec3 relief;`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nshares = sharesAt(vPlace); relief = texture2D(uRelief, vPlace, uCloser).rgb;\ndiffuseColor.rgb = shares.x * uColors[0] + shares.y * uColors[1] + shares.z * uColors[2] + shares.w * vec3(0.0085, 0.0085, 0.01);\ndiffuseColor.rgb /= 1.0 + 0.55 * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); // no cloth is as white as paint')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dot(shares, uRough);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${RELIEF('1.15')}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -54,6 +55,7 @@ export function clothFor(kinds, name, { rough = [0.86, 0.8, 0.8, 0.9], nap = 0.6
   reflectedLight.indirectSpecular *= open * open; reflectedLight.directSpecular *= open;
 }`);
   });
+  if (changed) lively(m, changed);
   return Object.assign(m, { userData: { name, dye: list => dye(uniforms.uColors, list), paint: t => { uniforms.uPaint.value = t; }, relief: t => { uniforms.uRelief.value = t; } } });
 }
 

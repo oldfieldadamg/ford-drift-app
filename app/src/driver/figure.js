@@ -1,6 +1,7 @@
 // The driver as things to draw: suit, two gloves, two shoes and the helmet on the bones of body.js, in the player's outfit.
-import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, Group, MathUtils, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
+import { LIVELY } from '../render/finer.js';
 import { bindOf, createBody, matrixOf } from './body.js';
 import { createHands } from './hands.js';
 import { VISORS, outfit } from './look.js';
@@ -55,10 +56,11 @@ function shapeOf({ meta, near, far }, at, { mirrored, arms } = {}) {
 export function createFigure(file, kinds, { view = 'car', small } = {}) {
   const { meta, paint, relief, surface } = file, group = new Group(), body = createBody(meta), hands = createHands(body, meta), bones = meta.bones.map(() => Object.assign(new Bone(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false }));
   const standing = view === 'stand', suitName = standing ? 'stand' : 'seat', where = { position: new Vector3(), scale: SCALE }, eye = new Vector3(...meta.eye), home = new Vector3();
+  const fresh = view === 'seat' ? { suit: { value: 0 }, gloves: { value: 0 }, shoes: { value: 0 } } : {}; // how much of each is somewhere new in this picture, see lively() in render/finer.js
   const cloth = {
-    suit: clothFor(kinds, 'suit', { cabin: !standing, rough: [0.88, 0.8, 0.8, 0.9], nap: 0.7 }),
-    gloves: clothFor(kinds, 'gloves', { cabin: !standing, rough: [0.92, 0.62, 0.62, 0.8], nap: 0.9 }),
-    shoes: clothFor(kinds, 'shoes', { cabin: !standing, rough: [0.8, 0.6, 0.6, 0.65], nap: 0.4 }),
+    suit: clothFor(kinds, 'suit', { cabin: !standing, rough: [0.88, 0.8, 0.8, 0.9], nap: 0.7, changed: fresh.suit }),
+    gloves: clothFor(kinds, 'gloves', { cabin: !standing, rough: [0.92, 0.62, 0.62, 0.8], nap: 0.9, changed: fresh.gloves }),
+    shoes: clothFor(kinds, 'shoes', { cabin: !standing, rough: [0.8, 0.6, 0.6, 0.65], nap: 0.4, changed: fresh.shoes }),
   }, helmet = view === 'seat' ? undefined : helmetFor(kinds);
   group.scale.setScalar(SCALE);
 
@@ -95,6 +97,8 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
     if (helmet) matrixOf(body.bones[body.index.get('Head')], head.matrix);
   }
 
+  const places = bones.map(() => new Vector3()), kindOf = meta.bones.map(({ name }) => (/Hand|Finger/.test(name) ? 'gloves' : /Foot|Toe/.test(name) ? 'shoes' : 'suit')), turned = new Matrix4(), unturned = new Matrix4(), spot = new Vector3();
+  let sure = false; // whether places and unturned are from the picture before
   const SUNK = 0.6; // how much of a thigh is above the cushion it lies on
   const lean = new Quaternion(), from = new Vector3(), to = new Vector3(), back = new Quaternion(), ahead = new Quaternion();
   const rise = { L: 0, R: 0 };
@@ -217,6 +221,27 @@ export function createFigure(file, kinds, { view = 'car', small } = {}) {
       body.turn('Neck', lean.setFromAxisAngle(UP, 0.1 * look)); body.turn('Head', lean.setFromAxisAngle(UP, 0.12 * look)); body.turn('Head', lean.setFromAxisAngle(ACROSS, 0.03 * sway - 0.16 * show));
       if (show > 0.001) for (const hand of UP_FRONT) raise(hand, show * show * (3 - 2 * show), 0.05 * sway);
       settle();
+    },
+    /**
+     * For the picture that is gathered from the last ones (render/rebuild.js), which only knows how the cabin and the steering wheel move: what is in the wheel's box counts as turning with it, all else as standing still.
+     * Works out how far the bones are from where that puts them, so that an arm that swings leaves no trail. wheel: { matrix, from, to }, for each picture. Returns { suit, gloves, shoes }, a value of 0 to 0.8 each.
+     */
+    freshen(wheel) {
+      const most = { suit: 0, gloves: 0, shoes: 0 };
+      if (LIVELY.on) {
+        turned.copy(wheel.matrix).multiply(unturned); group.updateMatrix();
+        bones.forEach((b, i) => {
+          to.setFromMatrixPosition(b.matrixWorld).applyMatrix4(group.matrix); from.copy(places[i]); places[i].copy(to);
+          if (!sure) return;
+          const { x, y, z } = spot.copy(from).applyMatrix4(unturned), { from: a, to: c } = wheel;
+          if (x > a.x && y > a.y && z > a.z && x < c.x && y < c.y && z < c.z) from.applyMatrix4(turned);
+          most[kindOf[i]] = Math.max(most[kindOf[i]], from.distanceTo(to));
+        });
+        unturned.copy(wheel.matrix).invert();
+      }
+      sure = LIVELY.on;
+      for (const k in fresh) fresh[k].value = 0.8 * MathUtils.smoothstep(most[k], 0.01, 0.08); // half a point of a phone's small picture is 0.01 at arm's length
+      return fresh;
     },
     /** Whether the driver throws a shadow. */
     shade(on) { group.traverse(m => { if (m.isMesh && m.name !== 'visor') m.castShadow = on; }); },

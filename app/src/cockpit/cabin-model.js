@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial } 
 import { closeParts, partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { CLOTH_FROM } from '../core/cloth-kinds.js';
+import { finer } from '../render/finer.js';
 import { GLASS, PICTURE, PLAIN } from '../render/materials.js';
 import { mirrorFrom } from './own-mirrors.js';
 
@@ -48,7 +49,7 @@ export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) 
     /** { still, wheel, glass, gauges, mirrors: { list, geometry }, dispose() }, for a race car also lens, casters: [what stands, what turns] and into(matrix): where the cabin is, before each picture. windows: the material of the glass. */
     build(cabin, windows) {
       const { meta, buffer } = cabin, of = name => meta.parts.find(p => p.name === name), pictures = materialsFor(cabin, kinds);
-      if (cabin.picture && !meta.race) screen ||= new MeshBasicMaterial({ color: 0xd8d8d8 });
+      if (cabin.picture && !meta.race) screen ||= finer(new MeshBasicMaterial({ color: 0xd8d8d8 }));
       const own = k => (k === CLOTH_FROM ? (meta.race ? race?.fine : cloth) || kinds[PLAIN] : k === GLASS ? windows : k === PICTURE && cabin.picture && !meta.race ? Object.assign(screen, { map: pictures.of(PICTURE).map }) : pictures.of(k));
       const made = {}, mesh = (part, keep) => {
         const { geometry, materials } = partGeometry(buffer, part, keep), m = place(new Mesh(geometry, materials.map(own)), part);

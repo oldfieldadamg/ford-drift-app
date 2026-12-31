@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { CARS } from '../src/core/choose.js';
 import { createFigure } from '../src/driver/figure.js';
 import { rimOf, rimShape } from '../src/driver/grip.js';
@@ -11,6 +11,7 @@ import { BRAKES, createHandbrake } from '../src/driver/handbrake.js';
 import { LEVERS, createLever } from '../src/driver/levers.js';
 import { createPulling } from '../src/driver/pulling.js';
 import { carMaterials } from '../src/render/materials.js';
+import { LIVELY } from '../src/render/finer.js';
 import { createSteeringWheel } from '../src/render/steering-wheel.js';
 
 const at = f => new URL(`../data/driver/${f}`, import.meta.url), json = f => JSON.parse(fs.readFileSync(at(f), 'utf8'));
@@ -164,4 +165,16 @@ test('a wheel that has no rim in the car\'s own model gets one', () => {
   const rim = rimOf(seats.ford_gt_2017), shape = rimShape(rim); shape.computeBoundingSphere();
   assert.ok(shape.boundingSphere.radius > 1.4 && shape.boundingSphere.radius < 2.2, `${shape.boundingSphere.radius}`);
   assert.ok(shape.attributes.position.array.every(Number.isFinite));
+});
+
+test('for the gathered picture: hands that hold the wheel move with it, an arm that lets go is new', () => {
+  const { f, rim } = seated('nissan_silvia_s13_1992', 'seat', {}), matrix = new Matrix4(), wheel = { matrix, from: new Vector3(-9, -9, -9), to: new Vector3(9, 9, 9) }, far = { ...wheel, from: new Vector3(90, 90, 90) }; // far: nothing is in the wheel's box
+  LIVELY.on = true;
+  try {
+    matrix.copy(rim.straight); f.steer(0); f.freshen(wheel); f.freshen(wheel);
+    assert.deepEqual(Object.values(f.freshen(wheel)).map(v => v.value), [0, 0, 0], 'nothing moves');
+    f.steer(0.3); assert.ok(f.freshen(far).gloves.value > 0.7, 'the hands have moved over what stands still');
+    LIVELY.on = false; assert.equal(f.freshen(wheel).gloves.value, 0);
+    LIVELY.on = true; f.steer(0); assert.equal(f.freshen(wheel).gloves.value, 0, 'the first picture has nothing before it');
+  } finally { LIVELY.on = false; }
 });

@@ -22,9 +22,9 @@ async function load() {
 let pictures;
 
 const HEAD = `
-uniform sampler2DArray uCloth; uniform vec4 uFeel[${COUNT}]; varying vec2 vCloth; flat varying float vKind; vec4 feel; vec3 weave; float nap = 0.0;`;
+uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uFeel[${COUNT}]; varying vec2 vCloth; flat varying float vKind; vec4 feel; vec3 weave; float nap = 0.0;`;
 const LOOK_UP = `#include <color_fragment>
-{ int k = int(vKind + 0.5) - ${CLOTH_FROM}; feel = uFeel[clamp(k, 0, ${COUNT - 1})]; weave = texture(uCloth, vec3(vCloth, float(clamp(k, 0, ${COUNT - 1})))).rgb; diffuseColor.rgb *= weave.b * weave.b * 1.25; }`;
+{ int k = int(vKind + 0.5) - ${CLOTH_FROM}; feel = uFeel[clamp(k, 0, ${COUNT - 1})]; weave = texture(uCloth, vec3(vCloth, float(clamp(k, 0, ${COUNT - 1}))), uFiner).rgb; diffuseColor.rgb *= weave.b * weave.b * 1.25; }`;
 // The pattern's own directions on the surface, from how its place changes over the picture: no tangents in the file.
 const TILT = `
 {

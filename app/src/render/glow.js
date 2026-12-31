@@ -50,12 +50,18 @@ export function createGlow(gl, toSun, rush) {
   const lay = pass(LAY, { near: from(), far: from(), rays: from(), tint: { value: new Color() }, glow: { value: 0.5 }, shafts: { value: 0 }, ...rush.uniforms }, over);
   const size = new Vector2(), place = new Vector3(), ahead = new Vector3();
   let copy, targets, wide = 0, high = 0, strength = 0;
+  /** The picture that has just been drawn, to look things up in: the gathered one of rebuild.js, or a copy of the canvas. kept: keep() has already copied it. */
+  function taken(gathered, kept) {
+    if (gathered) return gathered;
+    if (!copy) { copy = new FramebufferTexture(wide, high); copy.minFilter = copy.magFilter = LinearFilter; copy.generateMipmaps = false; }
+    if (!kept) gl.copyFramebufferToTexture(copy);
+    return copy;
+  }
   function fit() {
     gl.getDrawingBufferSize(size);
     if (size.x === wide && size.y === high) return;
     wide = size.x; high = size.y;
-    copy?.dispose(); targets?.forEach(t => t.dispose());
-    copy = new FramebufferTexture(wide, high); copy.minFilter = copy.magFilter = LinearFilter; copy.generateMipmaps = false;
+    copy?.dispose(); copy = undefined; targets?.forEach(t => t.dispose());
     targets = [4, 8, 8, 16, 16, 8].map(k => new WebGLRenderTarget(Math.max(2, Math.round(wide / k)), Math.max(2, Math.round(high / k)), { type: HalfFloatType, depthBuffer: false }));
   }
   function run(material, into, source, x, y) {
@@ -74,46 +80,44 @@ export function createGlow(gl, toSun, rush) {
       lay.uniforms.glow.value = 0.42 + 0.3 * night;
       bright.uniforms.over.value = night > 0.5 ? 0.6 : 0.78;
     },
-    /** Keeps the picture that has just been drawn, for the reflections of the next one: world/wet.js. */
-    keep(view) {
+    /** Keeps the picture that has just been drawn, for the reflections of the next one: world/wet.js. gathered: that picture if it is a texture already, here and below. */
+    keep(view, gathered) {
       fit();
       soft ||= new WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
       soft.setSize(targets[0].width, targets[0].height);
-      gl.copyFramebufferToTexture(copy);
-      const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate;
+      const now = taken(gathered), clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate;
       gl.autoClear = gl.shadowMap.autoUpdate = false;
-      run(small, soft, copy, 1 / wide, 1 / high);
+      run(small, soft, now, 1 / wide, 1 / high);
       gl.setRenderTarget(null);
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
-      WET.uSeen.value = copy; WET.uSeenSoft.value = soft.texture; WET.uMirror.value = 1;
+      WET.uSeen.value = now; WET.uSeenSoft.value = soft.texture; WET.uMirror.value = 1;
       WET.uSeenBy.value.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
     },
     /** Only the streaks of speed. kept: keep() has just been called for this picture. */
-    streak(kept) {
+    streak(kept, gathered) {
       fit();
-      if (!kept) gl.copyFramebufferToTexture(copy);
+      rush.uniforms.sharp.value = taken(gathered, kept);
       const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate;
       gl.autoClear = gl.shadowMap.autoUpdate = false;
-      rush.uniforms.sharp.value = copy;
       run(past, null);
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
     },
-    /** view: the camera of the picture that has just been drawn. kept: keep() has just been called for it. The streaks of speed are laid on with it, if there are any. */
-    draw(view, kept) {
+    /** view: the camera of the picture that has just been drawn. kept: keep() has just been called for it. The streaks of speed are laid on with it, if there are any. gathered and show(): from rebuild.js; the canvas then gets the picture and what lies over it at once, which saves a phone fetching it back in between. */
+    draw(view, kept, gathered, show) {
       fit();
       place.copy(toSun).multiplyScalar(5000).add(view.position).project(view);
       const facing = view.getWorldDirection(ahead).dot(toSun), seen = Math.max(0, Math.min(1, (facing - 0.15) / 0.45)) * strength;
       sun.set(place.x * 0.5 + 0.5, place.y * 0.5 + 0.5, seen, view.aspect);
       lay.uniforms.shafts.value = 0.5 * seen;
-      if (!kept) gl.copyFramebufferToTexture(copy);
-      const clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate, [a, b, c, d, e, f] = targets;
+      const now = taken(gathered, kept), clear = gl.autoClear, shadows = gl.shadowMap.autoUpdate, [a, b, c, d, e, f] = targets;
       gl.autoClear = gl.shadowMap.autoUpdate = false;
-      run(bright, a, copy, 1 / wide, 1 / high);
+      run(bright, a, now, 1 / wide, 1 / high);
       run(blur, b, a.texture, 1 / b.width, 0); run(blur, c, b.texture, 0, 1 / c.height);
       run(blur, d, c.texture, 1.5 / d.width, 0); run(blur, e, d.texture, 0, 1.5 / e.height);
       if (seen > 0.01) run(rays, f, a.texture); // otherwise its strength is 0
       Object.entries({ near: c, far: e, rays: f }).forEach(([k, t]) => { lay.uniforms[k].value = t.texture; });
-      rush.uniforms.sharp.value = copy;
+      rush.uniforms.sharp.value = now;
+      show?.();
       run(lay, null);
       gl.autoClear = clear; gl.shadowMap.autoUpdate = shadows;
     },
