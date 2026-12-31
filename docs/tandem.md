@@ -14,7 +14,7 @@ In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car dri
 | `modes/drift-limits.js` | what a sliding car can do at an angle, for those plans |
 | `modes/lead.js` | what the driver of a lead car wants |
 | `modes/chase.js` | what the driver of a chase car wants |
-| `modes/tandem.js` | v4.8's lead car on its rail, only for the recordings (`as48`), and the list of courses |
+| `modes/tandem.js` | the list of courses, and the way in |
 | `test/tandem-run.js`, `test/stand-in.js`, `test/drifter.js` | runs without a screen, and who sits in the player's seat in them |
 
 ## What was wrong

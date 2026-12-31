@@ -16,7 +16,7 @@ import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
 
-const colliderFiles = import.meta.glob(['../../data/colliders/*.json', '!../../data/colliders/{fair,ridge,motorlandsp}.json'], { /* those three are only for v4.8's recordings */ import: 'default' });
+const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url', eager: true }); // addresses that are known from the start: asking for each first would be one more way to the server and back
@@ -140,7 +140,7 @@ export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
     await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
-    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, false, own.lush);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
   if (isEndless(track)) return loadEndless(track, roam);

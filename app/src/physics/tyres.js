@@ -32,12 +32,12 @@ export function v27Stab(sim,P,inp){
  return P.drive==='awd'?r*(P.awdF||0.5)/0.5:r;
 }
 function v37Weak(sim){return clamp(1.75-(sim.P.power||500)/550,0.8,1.9);}
-const DEG=Math.PI/180,LOCK={drift:65,other:35,old:45}; // degrees at the front wheels. old: what v4.8 has outside Drift, and what steerRate is tuned for
+const DEG=Math.PI/180,LOCK={drift:65,other:35,tuned:45}; // degrees at the front wheels. tuned: what steerRate is meant for
 /** Is the car on the big steering lock? With the drift angle kit, wherever it drives as in Drift. */
 function v51Big(sim){const c=sim.G;return sim.mode!=='menu'&&!!c&&driftOn(sim,c)&&angleOn(sim,c);}
 /** The lock the car left the factory with, from its turning circle. */
 function factoryLock(sim,c){const car=c.car||curCar(sim),g=v46Geo(sim,c);return Math.atan(g.L*tightest(car,{steerRate:+car.base?.steerRate||1},g));}
-export function v45Lock(sim){return v51Big(sim)?LOCK.drift*DEG:sim.as48?LOCK.old*DEG:sim.mode!=='menu'&&sim.G&&driftOn(sim,sim.G)?factoryLock(sim,sim.G):LOCK.other*DEG;}
+export function v45Lock(sim){return v51Big(sim)?LOCK.drift*DEG:sim.mode!=='menu'&&sim.G&&driftOn(sim,sim.G)?factoryLock(sim,sim.G):LOCK.other*DEG;}
 const V40={
  Vs:190,     // static grip capacity: grip x Vs = sideways acceleration the rear holds before letting go
  mu:0.8,     // sliding grip / static grip (v4.3: was 0.72, softer breakaway)
@@ -134,7 +134,7 @@ export function v40Yaw(sim,c,inp,vf,vl,beta,sp2,sfac,dir,on,dt){
 const V42_SS={v0:20,v1:150,min:10/45};
 export function v42SteerK(sim,c){ // share of the steering used outside Drift: the smaller lock, and less of it at speed
  if(!c||!c.gm||driftOn(sim,c))return 1;
- const all=sim.as48||v51Big(sim)?1:LOCK.other/LOCK.old;
+ const all=v51Big(sim)?1:LOCK.other/LOCK.tuned;
  if(c.v48off||sim.save.opts.sss===false)return all;
  const mph=Math.hypot(c.vx||0,c.vy||0)*0.22;
  return all-(all-V42_SS.min)*clamp((mph-V42_SS.v0)/(V42_SS.v1-V42_SS.v0),0,1);
@@ -142,7 +142,7 @@ export function v42SteerK(sim,c){ // share of the steering used outside Drift: t
 const SOFT={mph:35,lag:0.12}; // below this speed the steering follows the hand a little later, by up to lag seconds when standing still
 /** Share of the way to the wanted steering in one step. */
 export function v51Soft(sim,c,dt){
- const lag=sim.as48?0:SOFT.lag*(1-Math.hypot(c.vx,c.vy)*0.22/SOFT.mph);
+ const lag=SOFT.lag*(1-Math.hypot(c.vx,c.vy)*0.22/SOFT.mph);
  return lag>0.001?1-Math.exp(-dt/lag):1;}
 export const V41={offG:0.3,offDrag:0.25,hook:2.2,hbKick:0.35};
 const V42={hold:1.0,scrub:0.55,fade:1.2};
@@ -151,14 +151,14 @@ var V46={rb:0.45,out:1.6,hook:1.1,k0:15,k1:25};
 const V45={dFloor:0.68,keep:0.55,trSteer:1.15,trMax:2.4};
 export const V43={fade:0.3,kick:1.15,fLat:0.45,hbDrag:0.12,snapResp:1.6,lo:15,hi:45,band:1.4};
 const V47={o0:65,o1:90,damp:9,push:1.6,old:{o0:55,o1:80,damp:15,push:5}};
-export function v47Over(av,bd,h,K){K=K||V47;const a=Math.abs(bd);if(!(a>K.o0))return av;const out=-Math.sign(bd),t=Math.min(1.5,(a-K.o0)/(K.o1-K.o0));
+function v47Over(av,bd,h,K){K=K||V47;const a=Math.abs(bd);if(!(a>K.o0))return av;const out=-Math.sign(bd),t=Math.min(1.5,(a-K.o0)/(K.o1-K.o0));
  const comp=av*out;if(comp>0)av-=out*comp*(1-Math.exp(-K.damp*t*h));return av-out*K.push*t*h;}
 export function v37Clutch(sim,c,dt){ // clutch kick: hold the clutch on the gas to build revs, let go to break the rear loose
  if(c.cd>0||(c.ro&&c.ro.ph)){sim.V37.held=false;sim.V37.charge=0;sim.V37.kick=0;c.eng=null;return;}
  const inp=readInput(sim); // the engine's own swing: clutch.js
  if(inp.clutch&&hasEngine(sim,c))revFree(c,sim.V37.thr,dt);
  else if(c.eng!=null&&!(c.s46&&sim.V37.thr>0.1&&!c.air))c.eng=null; // without gas a driver lets the clutch in gently
- if(inp.clutch){sim.V37.held=true;sim.V37.byHand=inp.hand&&!sim.as48;
+ if(inp.clutch){sim.V37.held=true;sim.V37.byHand=inp.hand;
   if(sim.V37.thr>0.1)sim.V37.charge=Math.min(1,sim.V37.charge+dt*1.8*sim.V37.thr); // revs build while you hold the gas
   else sim.V37.charge=Math.max(0,sim.V37.charge-dt*2.5);}
  else if(sim.V37.held){sim.V37.held=false;

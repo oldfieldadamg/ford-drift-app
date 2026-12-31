@@ -138,7 +138,7 @@ test('the smoke comes out where the loaded wheel is', () => {
 /** A long floored slide in Drift: the middle temperature of the hotter rear tread, and its smoke. */
 function drift(car, set) {
   const sim = createSim({ ...data, save: { padLayout: 'open', opts: { time: 0 } }, onEvent() {} }), at = [], thick = [];
-  sim.start({ car, track: 'motorlandsp', mode: 'drift' }); set?.(sim);
+  sim.start({ car, track: 'skid', mode: 'drift' }); set?.(sim);
   const c = sim.state; Object.assign(c, { cd: 0, vx: Math.cos(c.a) * 200, vy: Math.sin(c.a) * 200 });
   for (let t = 0; t < 14; t += 1 / 60) { // one long slide on the open pad, floored, from 45 mph
     sim.step(1 / 60, { throttle: 1, brake: 0, steer: 1, hand: t < 0.3 });

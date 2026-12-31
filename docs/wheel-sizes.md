@@ -47,7 +47,7 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 
 ## What the size does to the driving (Dec 28)
 
-Only the difference from the size a car came with counts (`sizeOn()` in `physics/tyre-kinds.js`), so a car as it comes keeps its published figures. Off for `as48`.
+Only the difference from the size a car came with counts (`sizeOn()` in `physics/tyre-kinds.js`), so a car as it comes keeps its published figures.
 
 | What | How | Where |
 |---|---|---|

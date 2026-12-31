@@ -16,7 +16,7 @@ import { data } from './load.js';
 
 const M = 10.17, CAR = 'nissan_silvia_s13_1992', sim = createSim(data), start = () => { sim.start({ car: CAR, track: 'irwindale', mode: 'drift' }); sim.state.cd = 0; return sim.state; }; start();
 const T = sim.track, { core } = T.circuit, [ox, oz] = core.origin, P = (e, n) => [ox + e * M, oz - n * M], off = (x, y) => roadQuery(null, T, x, y, 900).d; // P: metres east and north, as in tools/speedway/shapes.py
-const world = buildWorld({ key: 'irwindale', track: T, pad: sim.pad, zones: true, groves: 'california', dressed: { country: 'irwindale' }, countryside }), pairs = l => Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2], l[i * 2 + 1]]);
+const world = buildWorld({ key: 'irwindale', track: T, pad: sim.pad, groves: 'california', dressed: { country: 'irwindale' }, countryside }), pairs = l => Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2], l[i * 2 + 1]]);
 const put = (x, y, a, v = 0) => Object.assign(sim.state, { x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, av: 0, z: null, wheels: null });
 
 test('the big oval is half a mile long and banked as published, and the lap follows the drift course', () => {

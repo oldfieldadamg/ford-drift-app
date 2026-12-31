@@ -77,11 +77,10 @@ test('a time trial with the angle kit slides as in Drift, and without it does no
   assert.ok(slides(run({ mode: 'ta' })) < 0.3); // it spins, past 160 degrees: this is only the time it takes to turn through the angles of a slide, 0.24 with its factory Ackermann and 0.16 without
 });
 
-test('it counts for nothing on the Drag Strip, where trucks crawl, on v4.8\u2019s older tires and in its recordings', () => {
+test('it counts for nothing on the Drag Strip, where trucks crawl and on v4.8\u2019s older tires', () => {
   assert.equal(run({ mode: 'drag', track: 'drag', key: 's:Drift' }).drifts, false);
   assert.equal(run({ mode: 'ta', track: 'park', car: 'ford_bronco_4dr_2022', key: 's:Drift' }).drifts, false);
   assert.equal(run({ mode: 'ta', key: 's:Drift', save: { opts: { time: 0, tyreModel: 'classic' } } }).drifts, false);
-  assert.equal(run({ mode: 'ta', key: 's:Drift', more: { as48: true } }).drifts, false);
 });
 
 test('the switch in SETUP: kept with the tune, forgotten where it says what is usual, and it changes a run at once', () => {

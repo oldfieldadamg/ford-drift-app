@@ -15,7 +15,7 @@ function fromDrift(sim, car) {
 /** Does the car have the drift angle kit? The switch in SETUP says so (angle in the tune, 1 or 0). Until the player touches it: always in the Drift game type, but for formula cars, which have no Drift drive mode, and with that drive mode or a tune made from it. The other car of a tandem run keeps its own. */
 export function angleOn(sim, c = running(sim)) {
   const drift = gameType(sim, c) === 'drift';
-  if (sim.as48 || c?.second) return drift;
+  if (c?.second) return drift;
   const car = c?.car || curCar(sim), { angle } = angleIn(tuneOf(sim, car.id));
   return angle === undefined ? (drift && !v48NoKit(car)) || fromDrift(sim, car) : !!angle;
 }
@@ -28,5 +28,5 @@ export function angleCounts(sim, c = running(sim)) {
 /** Does the car drive as in Drift? Always in that game type, elsewhere with the angle kit. */
 export function driftOn(sim, c = running(sim)) {
   if (gameType(sim, c) === 'drift') return true;
-  return !sim.as48 && angleOn(sim, c) && angleCounts(sim, c);
+  return angleOn(sim, c) && angleCounts(sim, c);
 }

@@ -1,5 +1,5 @@
 // Which of the solid things of each track give way when a car hits them (physics/smash.js, docs/destructible.md): writes `loose` and `fell` into app/data/colliders/<track>.json, and `loose` into app/data/venues/<track>.json.
-//   node tools/loose.mjs [track ...]   after a change to scenery, and after golden.mjs, survey/solid.mjs, circuits/solid.mjs, dirt-test-solid.mjs or venues.mjs, which write the files without them. All tracks: about 1 min; --check only compares
+//   node tools/loose.mjs [track ...]   after a change to scenery, and after survey/solid.mjs, circuits/solid.mjs, dirt-test-solid.mjs or venues.mjs, which write the files without them. All tracks: about 1 min; --check only compares
 // What the pieces of scenery in the venue files are, by name, is in PIECES below; the builders in world/build/ say it for theirs (loose() and looseWall() in capture.js).
 import fs from 'node:fs';
 import { data } from '../app/test/load.js';
@@ -26,10 +26,10 @@ const FOOT = 0.75; // of what stops a car nowhere yet, so much of its width coun
 const args = process.argv.slice(2), check = args.includes('--check'), names = args.filter(a => !a.startsWith('--')), sim = createSim(data), all = {};
 let wrong = 0;
 for (const key of Object.keys(data.colliders)) {
-  if (names.length && !names.includes(key)) continue;
+  if (names.length ? !names.includes(key) : key === 'fair') continue; // that one is only for the tests
   sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
   const T = sim.track, venue = fs.existsSync(new URL(`venues/${key}.json`, folder)) && json(`venues/${key}.json`), set = setFor(T.theme, key), file = json(`colliders/${key}.json`);
-  const world = buildWorld({ key, track: T, pad: sim.pad, zones: key !== 'drag', woods: set === 'woods', groves: set !== 'woods' && set, dressed: venue || (T.circuit ? {} : undefined), countryside });
+  const world = buildWorld({ key, track: T, pad: sim.pad, woods: set === 'woods', groves: set !== 'woods' && set, dressed: venue || (T.circuit ? {} : undefined), countryside });
   if (world.solid.b.length !== file.b.length || world.solid.c.length !== file.c.length) throw new Error(`${key}: the scenery is not that of its collider file`);
   const { loose, fell } = { loose: world.loose, fell: fellOf(world) };
   save(key, `colliders/${key}.json`, file, { ...packLoose(loose), fell });

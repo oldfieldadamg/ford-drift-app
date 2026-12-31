@@ -56,7 +56,7 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     await page.waitForTimeout(1200);
     const end = await now(), after = await tidy();
     await see('after');
-    check('a race ends with the place and the car, the table waits', /1 ?st .*Total time.*Credits/.test(end.text) && !end.table, end.text);
+    check('a race ends with the place and the car, the table waits', /1 ?st .*Total time/.test(end.text) && !/Credits/.test(end.text) && !end.table, end.text);
     check('the words after a run fit an upright phone', !after.length, after.join(' | ') || 'yes');
     await page.tap('[data-bookend="more"]');
     const table = await now();

@@ -18,22 +18,22 @@ export const DT = 1 / 120;
 export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip', 'odd'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const CARS = ['mustang', ...Object.keys(data.cars)], DRAWN = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec])); // DRAWN: from the Track Builder
-const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec, true).colliders])) } };
-const ENDLESS = ['endlessdunes', 'endlesstrail', 'endlessrockies'], TRACKS = [...Object.keys(files.colliders).filter(t => !['fair', 'ridge', 'motorlandsp'].includes(t)), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'park', 'owndirt', ...ENDLESS];
+const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec).colliders])) } };
+const ENDLESS = ['endlessdunes', 'endlesstrail', 'endlessrockies'], TRACKS = [...Object.keys(files.colliders).filter(t => t !== 'fair'), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'park', 'owndirt', ...ENDLESS];
 
-const PADS = ['skid', 'motorlandsp'], MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
+const MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
 export function listRuns({ drives = DRIVES, only = [] } = {}) {
   const cars = CARS.filter(c => only.includes(c)), tracks = TRACKS.filter(t => only.includes(t)), runs = [];
   const missing = only.filter(n => !cars.includes(n) && !tracks.includes(n));
   if (missing.length) throw new Error(`Unknown: ${missing.join(', ')}. Cars: ${CARS.join(', ')}. Tracks: ${TRACKS.join(', ')}`);
   for (const drive of drives) for (const track of tracks.length ? tracks : TRACKS) for (const car of cars.length ? cars : CARS) {
     if ((drive === 'strip' && track !== 'drag') || (track === 'drag' && !['strip', 'thumb', 'wild', 'odd'].includes(drive)) || (drive === 'tandem' && !v39Ok(track))) continue;
-    if (PADS.includes(track) && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
+    if (track === 'skid' && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
     if (OFFROAD.includes(track) && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // dirt is for trucks and SUVs only
     if (track === 'park' && !CRAWLERS[car]) continue; // only trucks with a low range
     if (track === 'park' && ['lap', 'race'].includes(drive)) continue; // 2 miles at a truck's pace take longer than a run here; park.test.js drives them
     if (ENDLESS.includes(track) && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
-    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['park', ...ENDLESS].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
+    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['park', ...ENDLESS].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(track === 'skid' && mode !== 'drift')) runs.push({ drive, car, track, mode });
   }
   return runs;
 }

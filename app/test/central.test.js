@@ -14,7 +14,7 @@ import { data } from './load.js';
 
 const M = 10.17, sim = createSim(data); sim.start({ car: 'nissan_silvia_s13_1992', track: 'mcentral', mode: 'drift' });
 const T = sim.track, { core } = T.circuit, off = (x, y) => roadQuery(null, T, x, y, 900).d;
-const world = buildWorld({ key: 'mcentral', track: T, pad: sim.pad, zones: true, groves: 'michigan', dressed: { country: 'corktown' }, countryside });
+const world = buildWorld({ key: 'mcentral', track: T, pad: sim.pad, groves: 'michigan', dressed: { country: 'corktown' }, countryside });
 const inCore = (x, z, by = 20) => x > core.x + by && z > core.z + by && x < core.x + core.w - by && z < core.z + core.h - by;
 
 test('the course is as long and as level as the real streets, and stays between the curbs', () => {

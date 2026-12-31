@@ -29,7 +29,7 @@ The switch is `angle` in the tune, 1 or 0, missing until the player touches it a
 
 Formula cars have no Drift drive mode, so in the Drift game type they start without the kit: drift tires, but the 24 degrees of their own.
 
-It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, with v4.8's older tires outside the Drift game type, and in the recordings (`as48`). The other car of a tandem run always has its kit.
+It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, and with the older tires (Settings, Developer) outside the Drift game type. The other car of a tandem run always has its kit.
 
 ## Why not only the steering angle
 

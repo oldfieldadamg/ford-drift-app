@@ -15,7 +15,6 @@ import { METRE as PERSON } from './people.js';
 import { placePosts } from './posts.js';
 import { buildRoads } from './road.js';
 import { buildSpeedway } from './speedway.js';
-import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
 import { buildTown, closeTown, drawStreet, openTown, townLayer } from './town.js';
 import { drawFront, drawRoof, frontOf, landmarks, shopOf } from './town-shops.js';
@@ -371,11 +370,11 @@ export function buildCircuit(X) {
   if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
   const far = T.cruise ? townLayer(X) : undefined;
-  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : T.circuit.core.speedway ? buildSpeedway : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : T.circuit.core.speedway ? buildSpeedway : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;
     road(X, T.cruise ? 2 : 1); lift(() => CLOSE); road(X, T.cruise ? 8 : 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);
-    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else { drawBoards(X); v26Scene(X); } if (X.site) layConcourse(X); lift();
+    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else { drawBoards(X); } if (X.site) layConcourse(X); lift();
   }
   drawWalls(X); lift(() => SMALL);
   drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raiseConcourse(X); X.flushWide(far); if (T.cruise) closeTown(X, null);

@@ -147,7 +147,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
   const glide = (param, value, secs = 0.05) => param.setTargetAtTime(value, ctx.currentTime, secs);
 
   let still = false; // a crash has stopped the engine
-  function mix(nitro, seat = false, off = false) {
+  function mix(seat = false, off = false) {
     if (still && !off) clip('start');
     still = off;
     if (motor) {
@@ -156,7 +156,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
       spark = false;
     }
     if (!voices) return;
-    const m = revs.mix(nitro);
+    const m = revs.mix();
     for (const side of ['on', 'off']) voices[side].forEach(({ s, g }, i) => { const [gain, rate] = m[side][i]; glide(g.gain, gain, 0.025); glide(s.playbackRate, rate, 0.025); });
     glide(node.tone.frequency, m.tone);
     glide(node.bus.gain, off ? 0 : m.bus * volume('eng', 1));
@@ -237,7 +237,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
       gate(true);
       if (!ctx) return;
       if (starter && (voices || motor)) { starter = false; clip('start'); }
-      mix(state.boosting, seat, hurtOff(state.hurt));
+      mix(seat, hurtOff(state.hurt));
       const { id } = state.car || {}, tyres = volume('skid', 1);
       around.seat(seat ? id ?? '' : undefined);
       if (seat) around.drive(cabinNoise(state, id, SOILS, revs.share, pedal), tyres);

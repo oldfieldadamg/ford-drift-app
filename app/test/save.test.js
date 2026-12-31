@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { LIVE_KEY, SAVE_KEY, openSave } from '../src/core/save.js';
 import { FRESH } from '../src/core/new-grip.js';
 import { createSim } from '../src/physics/sim.js';
-import { data, recordings } from './load.js';
+import { data, newSave48 } from './load.js';
 
 function storage(items = {}) {
   const m = new Map(Object.entries(items)), writes = [];
   return { m, writes, getItem: k => m.get(k) ?? null, setItem(k, v) { writes.push(k); m.set(k, String(v)); } };
 }
-const live = JSON.stringify({ ...recordings['ae86-depot-drift'].save, credits: 1234, somethingNew: [1, 2] }, null, 1);
+const live = JSON.stringify({ ...newSave48, credits: 1234, somethingNew: [1, 2] }, null, 1);
 
 function play(store) {
   const file = openSave(store);

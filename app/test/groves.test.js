@@ -19,8 +19,8 @@ const sim = createSim(data), start = track => { sim.start({ car: isDirt(track) ?
 const json = name => JSON.parse(fs.readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 const kindsOf = set => new Set(json(set === 'trees' ? set : `trees-${set}`).kinds.map(k => k.id)), dressing = key => (REGION[key] || TRACKS[key] && filesFor(key).survey && key !== 'ebisuminami' ? { dressed: { country: json(`venues/${key}`).country }, countryside } : {}), same = ['solid', 'cones', 'walls', 'trunks', 'objects'];
 
-for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'motorlandsp', 'drag']) test(`${key}: groves change nothing that a car can hit`, () => {
-  const T = start(key), groves = setFor(T.theme, key), kinds = kindsOf(groves), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true, ...dressing(key) }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, groves, ...dressing(key) }), half = T.width / 2;
+for (const key of ['fair', 'spa', 'zandvoort', 'ddc', 'ebisukita', 'dirttest', 'offroad', 'drag']) test(`${key}: groves change nothing that a car can hit`, () => {
+  const T = start(key), groves = setFor(T.theme, key), kinds = kindsOf(groves), plain = buildWorld({ key, track: T, pad: sim.pad, ...dressing(key) }), world = buildWorld({ key, track: T, pad: sim.pad, groves, ...dressing(key) }), half = T.width / 2;
   for (const k of same) assert.deepEqual(world[k], plain[k], k);
   assert.deepEqual(world.woods, plain.woods);
   assert.equal(world.grown, groves);
@@ -69,7 +69,7 @@ test('every track with trees loads the files of its country', () => {
 });
 
 test('every region has the trees and bushes that its tracks ask for, and their shares add up to one', () => {
-  const asks = [...Object.entries(REGION).map(([key, set]) => [set, countryside.GROVES[json(`venues/${key}`).country]]), ...['fair', 'ddc', 'ridge'].map(t => ['michigan', sortOf(t)]), ['trees', sortOf('dirt')]];
+  const asks = [...Object.entries(REGION).map(([key, set]) => [set, countryside.GROVES[json(`venues/${key}`).country]]), ...['fair', 'ddc'].map(t => ['michigan', sortOf(t)]), ['trees', sortOf('dirt')]];
   for (const [set, sort] of asks) for (const list of [sort.kinds, sort.bushes]) {
     for (const [id] of list) assert.ok(kindsOf(set).has(id), `${set}: ${id}`);
     assert.ok(Math.abs(list.reduce((v, k) => v + k[1], 0) - 1) < 1e-9, `${set}: ${JSON.stringify(list)}`);

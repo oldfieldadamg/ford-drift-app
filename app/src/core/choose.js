@@ -34,7 +34,7 @@ const REAL = {
 const SURVEYED = { motorland: 'MotorLand SP', ebisuminami: 'Ebisu Minami' }, PARK = { park: 'Red Fins Trail Park' }; // measured from the air: each has a file of its own, data/tracks/survey-<id>.json
 /** A real street to drive along: no clock, no laps, no finish. */
 export const CRUISES = { woodward: 'Woodward Avenue' };
-const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
+const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json.
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
 /** Racing circuits: Drift does not list them, only Practice lets a car slide there (Adam, Dec 31). */

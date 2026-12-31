@@ -36,7 +36,7 @@ export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, ai
 
 /** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. on: accessories (acc), known: kg of theirs, tall: those times their height, wind: m2 more against the air. */
 export function kitOf(sim, car) {
-  const own = !sim.as48 && sim.save.parts?.[car.id];
+  const own = sim.save.parts?.[car.id];
   if (!own) return NONE;
   const all = shelf(car), kit = { ...NONE, spr: [1, 1], arb: [1, 1], opens: [], range: {}, on: [] };
   for (const [id, on] of Object.entries(own)) {
@@ -59,7 +59,7 @@ export function kitOf(sim, car) {
 
 /** Free build: every slider there is, is open, with or without parts. Such runs stay off the online boards. */
 export const isFree = (sim, car = curCar(sim)) => !!(sim.anyPart || sim.save.free?.[car.id]);
-export const isOpen = (sim, car, k, kit = kitOf(sim, car)) => sim.as48 || (!MADE_UP.includes(k) && (isFree(sim, car) || ALWAYS.includes(k) || !!BUILT[car.id]?.includes(k) || kit.opens.includes(k)));
+export const isOpen = (sim, car, k, kit = kitOf(sim, car)) => !MADE_UP.includes(k) && (isFree(sim, car) || ALWAYS.includes(k) || !!BUILT[car.id]?.includes(k) || kit.opens.includes(k));
 
 /** The drive mode under the tune in use, or under an own tune: { t, ty }. */
 export function modeUnder(sim, car, key = sim.save.tuneTag?.[car.id] || 'mine') {
@@ -68,7 +68,6 @@ export function modeUnder(sim, car, key = sim.save.tuneTag?.[car.id] || 'mine') 
 }
 /** The tune as this car can wear it: what is not open comes from the drive mode. tune: another one than the car's. */
 export function tuneIn(sim, car, tune = tuneOf(sim, car.id) || {}, key) {
-  if (sim.as48) return tune;
   const kit = kitOf(sim, car), open = k => isOpen(sim, car, k, kit), some = (t, want) => Object.entries(t).filter(([k]) => open(k) === want);
   return Object.fromEntries([...some(modeUnder(sim, car, key).t, false), ...some(tune, true)]);
 }

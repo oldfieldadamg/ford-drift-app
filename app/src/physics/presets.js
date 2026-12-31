@@ -31,7 +31,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
- Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,car.id,t);const ty=sim.as48||isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
+ Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,car.id,t);const ty=isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
@@ -49,12 +49,12 @@ export function v38Use(sim,car,key,force){ // make the car's tune match the choi
  const p=v38Find(sim,car,key);if(!p)return;
  if(cur==='mine')sim.save.myTune[car.id]={t:Object.assign({},tuneOf(sim,car.id)),ty:lookOf(sim,car).tyre||'sport'};
  else keepEdits(sim,car,cur);
- const own=!sim.as48&&(sim.save.edits||{})[car.id],e=own&&own[key];sim.save.tuneTag[car.id]=key;
+ const own=(sim.save.edits||{})[car.id],e=own&&own[key];sim.save.tuneTag[car.id]=key;
  v26ApplyPreset(sim,car,e?{...p,t:{...p.t,...e.t},ty:e.ty||p.ty}:p);
 }
 /** What the player set on top of a drive mode or an own tune stays with it, until it is reverted. */
 function keepEdits(sim,car,key){
- if(sim.as48)return;const p=v38Find(sim,car,key);if(!p)return;
+ const p=v38Find(sim,car,key);if(!p)return;
  const t=Object.fromEntries(Object.entries(tuneOf(sim,car.id)).filter(([k,v])=>v!==p.t[k])),ty=lookOf(sim,car).tyre,all=((sim.save.edits||={})[car.id]||={});
  if(Object.keys(t).length||(p.ty&&ty!==p.ty))all[key]={t,ty};else delete all[key];}
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks

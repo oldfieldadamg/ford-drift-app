@@ -71,7 +71,7 @@ export function drive(b, goals, dt) {
   foot = d.now[1];
   if (foot < 0 && b.v < 14 && !(d.back > 0)) foot = 0; // the brake is reverse gear on a car that stands
   const rolls = Math.abs(b.beta) > 1.7 && b.v > 14 && !(d.back > 0), hand = d.hand > 0 && !rolls; // rolling backwards after a spin: there the brake pedal is reverse gear and the lever holds nothing, but the gas stops the car, as it does for the player
-  b.pedals = { steer: d.now[0], throttle: rolls ? 1 : hand ? 0 : Math.max(0, foot), brake: rolls ? 0 : brakes(foot), hand, clutch: false, boost: false };
+  b.pedals = { steer: d.now[0], throttle: rolls ? 1 : hand ? 0 : Math.max(0, foot), brake: rolls ? 0 : brakes(foot), hand, clutch: false };
   d.hand = Math.max(0, d.hand - dt);
 }
 const REST = 0.1, brakes = f => Math.max(0, -f - REST) / (1 - REST); // a foot that comes off the gas rests before it brakes

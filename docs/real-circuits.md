@@ -71,7 +71,7 @@ A height is taken where a grid point lies, between the metres of the centre line
 - `physics/circuit.js`: how far a point is from any asphalt (`circuitEdge`), what the ground is, and the bridge. Pit lanes and paved run-off have the grip of the road.
 - **Suzuka's bridge** (`deck`): the ground has the lower road, `onDeck()` the upper one. Which of the two a car is on follows from where it was on the lap a moment ago (`hint`). Two cars, one on the bridge and one under it, can still touch.
 - `world/build/circuit.js` builds the picture, in the chunk that is loaded with such a track. Ground, road and walls exist twice: in detail up to 200 m away, simpler further off. The blocks they are cut into are 960 units long, a whole number of the 40 the ground is drawn in: with 900 the coarse ground had holes between the blocks. Heaviest view 435,000 triangles (Nürburgring), limit 520,000.
-- v4.8's flat circuits are in `test/live/circuits.json`, only for its recordings.
+- Names and descriptions of the twelve circuits that v4.8 had: `tools/circuits/words.json`.
 - `physics/racing-line.js` and the opponents know slopes and camber (`lineGround`).
 
 After a change: `node --test app/test/circuits.test.js app/test/world.test.js app/test/venues.test.js app/test/groves.test.js`, then `node tools/drive-next.mjs suzuka nurb spa`.

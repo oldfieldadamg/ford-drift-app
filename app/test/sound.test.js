@@ -25,8 +25,8 @@ test('the engine revs, crackles and mixes its loops as in v4.8', () => {
       for (let i = 0; i < secs * 120; i++, k++) {
         const c = { ...now, vx: now.vf || 0, gas: now.thr };
         revs.step(1 / 120, c, 800, now.held ? now.thr : undefined);
-        if (k % 20 !== 19) continue;
-        const [rpm, load, boost, v] = samples[(k - 19) / 20], at = `${sound.preset} after ${(k / 120).toFixed(2)} s`, m = revs.mix(c.boosting);
+        if (k % 20 !== 19 || c.boosting) continue; // nitrous is gone from the game
+        const [rpm, load, boost, v] = samples[(k - 19) / 20], at = `${sound.preset} after ${(k / 120).toFixed(2)} s`, m = revs.mix();
         near(revs.rpm, rpm, `${at}, revs`); near(revs.load, load, `${at}, load`); near(revs.boost, boost, `${at}, boost`);
         for (const side of ['on', 'off']) m[side].forEach(([gain, rate], n) => { near(gain, v[`${side}${n} gain`], `${at}, ${side}${n}`); near(rate, v[`${side}${n} rate`], `${at}, rate of ${side}${n}`); });
         near(m.tone, v.tone, `${at}, tone`); near(m.bus, v.bus, `${at}, bus`); near(m.whine.hz, v.whine, `${at}, whine`); near(m.whine.gain, v['whine gain'], `${at}, whine`);

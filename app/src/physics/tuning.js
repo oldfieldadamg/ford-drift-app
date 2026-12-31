@@ -45,7 +45,7 @@ export function createTuning(sim) {
     /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
       const { list, where, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
-      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
+      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', soft: () => !road }; // each spring and bar has a slider of its own, except with the older tyres in Drift (Settings, Developer)
       return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(d => {
         const def = reads(d, sim.save.opts);
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];

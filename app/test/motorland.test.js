@@ -19,7 +19,7 @@ import { createDrifter } from './drifter.js';
 import { data, seeded } from './load.js';
 
 const M = 10.17, CAR = 'nissan_silvia_s13_1992', sim = createSim(data); sim.start({ car: CAR, track: 'motorland', mode: 'drift' });
-const T = sim.track, venue = data.venues?.motorland, world = buildWorld({ key: 'motorland', track: T, pad: sim.pad, zones: true, groves: 'japan', dressed: { country: venue?.country || 'japan' }, countryside });
+const T = sim.track, venue = data.venues?.motorland, world = buildWorld({ key: 'motorland', track: T, pad: sim.pad, groves: 'japan', dressed: { country: venue?.country || 'japan' }, countryside });
 const fromLap = (x, y) => T.pts.reduce((d, p) => Math.min(d, Math.hypot(p[0] - x, p[1] - y)), Infinity);
 
 test('Drift starts on it, and it is as long and as level as the real course', () => {

@@ -81,9 +81,6 @@ test('a car that slides on its roof strikes sparks on asphalt, not on grass or d
   assert.equal(sparks('spa', r => { onRoof(r.c, 50); r.c.x += 400 * Math.sin(r.c.a); r.c.y -= 400 * Math.cos(r.c.a); }).filter(d => d.hot).length, 0, 'grass');
   assert.equal(sparks('offroad', r => onRoof(r.c, 50)).filter(d => d.hot).length, 0, 'dirt');
   assert.equal(sparks('spa', r => { r.c.vx = Math.cos(r.c.a) * 230; r.c.vy = Math.sin(r.c.a) * 230; }).length, 0, 'on its wheels');
-  const old = car('spa', 'ta', { as48: true });
-  onRoof(old.c, 50);
-  assert.equal(old.go(1).length, 0, 'recordings of v4.8');
 });
 
 test('a concrete barrier strikes sparks where the car scrapes along it, a guard rail or a parked car does not', () => {

@@ -30,7 +30,7 @@ test('every car file is read as the live game reads it', () => {
 test('a car without performance data, or with nonsense in it, still reaches 60 mph', () => {
   const { perf, ...bronco } = data.cars.ford_bronco_4dr_2022;
   const top = perf => {
-    const sim = run({ ...bronco, uid: 'odd', perf }, 'motorlandsp'), { x, y } = sim.state;
+    const sim = run({ ...bronco, uid: 'odd', perf }, 'skid'), { x, y } = sim.state;
     let best = 0;
     for (let i = 0; i < 60 * 18; i++) { Object.assign(sim.state, { x, y }); sim.step(1 / 60, { throttle: 1 }); best = Math.max(best, sim.state.sp * 0.22); }
     return Number.isFinite(sim.state.x) ? best : NaN;

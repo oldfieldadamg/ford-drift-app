@@ -12,7 +12,7 @@ function same(a, b, what) {
 }
 
 for (const id of Object.keys(drawn)) test(`${id}: what the car can hit stands where v4.8 put it`, () => {
-  const { solid } = drawn[id], { colliders } = buildOwn(id, spec(id), true);
+  const { solid } = drawn[id], { colliders } = buildOwn(id, spec(id));
   for (const k of ['b', 'c', 'cones', 'trunks']) same(colliders[k] || [], solid[k] || [], k);
   same((colliders.walls || []).map(w => [w.x, w.z, w.hx, w.hz, w.top]), (solid.walls || []).map(w => [w.x, w.z, w.hx, w.hz, w.top]), 'walls');
   same(colliders.props, solid.props.map(({ m, ...p }) => p), 'props');
@@ -25,7 +25,7 @@ test('a broken track is named, and the others still work', () => {
   assert.deepEqual(Object.keys(sim.tracks.broken).sort(), ['dot', 'empty', 'fair', 'none']);
   assert.equal(sim.save.track, 'motorland');
   assert.deepEqual(Object.keys(sim.save.custom), Object.keys(custom), 'nothing is thrown away');
-  assert.throws(() => buildOwn('dot', custom.dot, false), /Dot.*cannot be driven/);
+  assert.throws(() => buildOwn('dot', custom.dot), /Dot.*cannot be driven/);
 });
 
 test('keeping, changing and deleting a track', () => {
@@ -40,7 +40,7 @@ test('keeping, changing and deleting a track', () => {
 });
 
 test('a test drive is not in the save', () => {
-  const sim = createSim({ ...data, drafts: { __test: spec('owncircuit') }, colliders: { __test: buildOwn('__test', spec('owncircuit'), true).colliders } });
+  const sim = createSim({ ...data, drafts: { __test: spec('owncircuit') }, colliders: { __test: buildOwn('__test', spec('owncircuit')).colliders } });
   sim.start({ car: 'mustang', track: '__test', mode: 'drift' });
   assert.ok(sim.state.unl && sim.state.test);
   assert.deepEqual([sim.save.custom, sim.save.recentT], [{}, []]);

@@ -217,7 +217,7 @@ async function visit({ newPage, origin, check }) {
   await page.keyboard.press('Escape');
   await driving(page);
   const back = await page.evaluate(() => [game.sim.state.track, game.sim.state.cd > 0 || game.sim.state.sp >= 0, game.sim.save.opts.camDr].join());
-  check('live tuning, then settings and back into the same run', drawer && back === 'depot,true,1' && Math.abs(x - await page.evaluate(() => game.sim.state.x)) < 200, back);
+  check('live tuning, then settings and back into the same run', drawer && back === 'depot,true,3' && Math.abs(x - await page.evaluate(() => game.sim.state.x)) < 200, back);
   await page.keyboard.press('KeyR', { delay: 700 }); // zones are off now, so the track is built again
   await page.waitForFunction(() => !game.paused && game.sim.state.zones.length === 0, null, WAIT);
   await page.keyboard.press('Escape');

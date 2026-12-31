@@ -2,7 +2,7 @@
 import { SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter, Texture } from 'three';
 import { THEMES } from '../world/themes.js';
 
-const venues = import.meta.glob(['../../data/venues/*.json', '!../../data/venues/{fair,ridge}.json'], { import: 'default' });
+const venues = import.meta.glob('../../data/venues/*.json', { import: 'default' });
 const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' });
 const bins = import.meta.glob('../../data/scenery/*.bin', { import: 'default', query: '?url' });
 const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'default', query: '?url' });

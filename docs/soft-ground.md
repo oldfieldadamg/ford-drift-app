@@ -1,6 +1,6 @@
 # Soft ground and flying earth
 
-On tracks with a dirt surface the ground gives way under the player's car: Badlands, the Dirt Test Track, the Truck Proving Ground, the off-road park, the endless grounds, and tracks from the Track Builder with the Dirt surface, level ones too. Tarmac, touge and v4.8's recordings (`as48`) know nothing of it (Adam, Dec 23: not "on a huge touge course or an f1 circuit right now").
+On tracks with a dirt surface the ground gives way under the player's car: Badlands, the Dirt Test Track, the Truck Proving Ground, the off-road park, the endless grounds, and tracks from the Track Builder with the Dirt surface, level ones too. Tarmac and touge know nothing of it (Adam, Dec 23: not "on a huge touge course or an f1 circuit right now").
 
 | File | What it does |
 |---|---|

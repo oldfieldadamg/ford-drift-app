@@ -21,7 +21,7 @@ import { data } from './load.js';
 
 const M = 10.17, sim = createSim(data); sim.start({ car: 'nissan_silvia_s13_1992', track: 'mctoday', mode: 'drift' });
 const T = sim.track, off = (x, y) => roadQuery(null, T, x, y, 900).d;
-const world = buildWorld({ key: 'mctoday', track: T, pad: sim.pad, zones: true, groves: 'michigan', dressed: { country: 'corktown' }, countryside });
+const world = buildWorld({ key: 'mctoday', track: T, pad: sim.pad, groves: 'michigan', dressed: { country: 'corktown' }, countryside });
 
 test('the loop is as long as the real streets and stays between the curbs', () => {
   assert.ok(Math.abs(T.len / M - 835) < 5, `${T.len / M} m`);

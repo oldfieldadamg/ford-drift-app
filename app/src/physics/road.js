@@ -56,7 +56,7 @@ export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
-export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
+export const roadOn = (sim, c) => (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
 
 /** Grip of the tyres of this car on this surface: sideways, pulling away and braking, as shares of the load on them. */
 export function gripOf(sim, c, gS, surface, g) {

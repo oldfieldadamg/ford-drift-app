@@ -1,4 +1,4 @@
-// Soft ground: how deep tyres sink, what a spinning wheel digs, what ruts cost, and that hard ground and v4.8's recordings know nothing of it.
+// Soft ground: how deep tyres sink, what a spinning wheel digs, what ruts cost, and that hard ground knows nothing of it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,8 +11,8 @@ import { data } from './load.js';
 
 const DT = 1 / 120, M = 10.17, TRUCK = 'f150_raptor_r', AT = 5e5;
 /** A car on level dirt without end. road: on it, or beside it, where the ground is loose. */
-function onEarth({ car = TRUCK, mph = 0, road = false, mode = 'ta', as48 = false, surf = 'dirt' } = {}) {
-  const events = { rut: [], clod: [], mark: [] }, sim = createSim({ ...data, random: () => 0.5, as48, onEvent: (type, d) => { if (type === 'error') throw d.error; events[type]?.push(d); } });
+function onEarth({ car = TRUCK, mph = 0, road = false, mode = 'ta', surf = 'dirt' } = {}) {
+  const events = { rut: [], clod: [], mark: [] }, sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; events[type]?.push(d); } });
   sim.start({ car, track: 'offroad', mode });
   const T = sim.track, c = sim.state;
   Object.assign(T, { feat: [], elev: { f: () => 1e4 }, surf, width: road ? 2e6 : 10, ww: 1e6, wh: 1e6 });
@@ -82,12 +82,10 @@ test('it takes gas to climb out of the hole, and a truck gets out', () => {
   assert.ok((r.c.x - hole) / M > 2, `${((r.c.x - hole) / M).toFixed(1)} m`);
 });
 
-test('no soft ground on tarmac and in the recordings of v4.8', () => {
-  for (const o of [{ surf: null }, { as48: true }]) {
-    const { c, drive, events } = onEarth({ mph: 20, ...o });
-    drive(1, { throttle: 1 });
-    assert.ok(!c.soil && !events.rut.length && !events.clod.length);
-  }
+test('no soft ground on tarmac', () => {
+  const { c, drive, events } = onEarth({ mph: 20, surf: null });
+  drive(1, { throttle: 1 });
+  assert.ok(!c.soil && !events.rut.length && !events.clod.length);
 });
 
 test('the same drive digs the same ruts, and a long one does not fill the memory', () => {

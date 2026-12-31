@@ -31,7 +31,7 @@ const TILT = 0.8; // steepest the truck may stand to go back to the other model:
 const PAST = 6 * Math.PI / 180; // at speed this much further than the bend the grip allows is as much as the front tyres can use
 
 /** Does this car have a low range here? */
-export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && !sim.as48 && T.surf === 'dirt' && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
+export const hasLow = (sim, c = sim.G, T = c && sim.TRACK_DEFS[c.track]) => !!T && T.surf === 'dirt' && c.gm !== 'drag' && Object.hasOwn(CRAWLERS, (c.car || {}).id);
 /** low, high, or undefined without a transfer case. */
 export const rangeOf = c => (c.low ? c.low.range : undefined);
 
@@ -267,7 +267,7 @@ export function crawlStep(sim, c, T, dt) {
   s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; if (tow) { tow.x += (c.x - was[0]) / METRE; tow.y -= (c.y - was[1]) / METRE; } s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
   c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;
 
-  Object.assign(c, { braking: pedals.brake > 0.05, hand: inp.hand, boosting: false, gear: s.back ? 0 : s.gear + 1, v4px: s.rpm / truck.redline, v4pspin: false, slip: 0, drifting: false, pvf: v * METRE });
+  Object.assign(c, { braking: pedals.brake > 0.05, hand: inp.hand, gear: s.back ? 0 : s.gear + 1, v4px: s.rpm / truck.redline, v4pspin: false, slip: 0, drifting: false, pvf: v * METRE });
   feel(sim, c, T, s, low, dt);
   v26Step(sim, c, T, dt, inp, tq, on, 0, v * METRE, true);
   if (sim.mode === 'play') ageParticles(c, dt);

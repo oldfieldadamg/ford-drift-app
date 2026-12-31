@@ -16,8 +16,8 @@ import { readPose } from '../src/render/pose.js';
 const DT = 1 / 120, MPH = 0.22, FT = V4PU / 0.3048, OLD = 'toyota_ae86_trueno', EVERY = ['mustang', ...Object.keys(data.cars)], ALL = EVERY.filter(c => aidLevels({ save: {} }, { id: c })?.esc) /* all three from the factory; the BMW has ABS only */, STRONG = ['mustang', 'ford_mustang_gtd_2025', 'ford_gt_2017'];
 
 /** A car on an endless road. input: (seconds, state) => pedals and steering. see: called after each step; false ends the run. */
-function drive(car, { mph = 0, seconds = 8, opts = {}, aids, sky = 'clear', slide = 0, turning = 0, mode = 'ta', as48 = false, driven, input, see }) {
-  const sim = createSim({ ...data, as48, save: { opts: { time: 0, ...opts }, aidBy: aids && { [car]: aids }, driveBy: driven && { [car]: driven }, wx: { sky, tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function drive(car, { mph = 0, seconds = 8, opts = {}, aids, sky = 'clear', slide = 0, turning = 0, mode = 'ta', driven, input, see }) {
+  const sim = createSim({ ...data, save: { opts: { time: 0, ...opts }, aidBy: aids && { [car]: aids }, driveBy: driven && { [car]: driven }, wx: { sky, tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'fair', mode });
   sim.start({ car, track: 'fair', mode });
   const c = sim.state, { x, y } = c, v = mph / MPH;
@@ -199,9 +199,7 @@ test('the aids are kept for each car, in every drive mode, and go back to the us
   assert.deepEqual(sim.save.aidBy, {});
 });
 
-test('Drift and the recordings of v4.8 know nothing of it', () => {
-  for (const how of [{ mode: 'drift' }, { as48: true }]) assert.equal(drive('mustang', { seconds: 1, ...how, input: () => ({ throttle: 1 }) }).aids ?? null, null);
-});
+test('Drift knows nothing of it', () => assert.equal(drive('mustang', { seconds: 1, mode: 'drift', input: () => ({ throttle: 1 }) }).aids ?? null, null));
 
 test('the lamps and the tyres tell what happens', () => {
   const track = { pts: [], name: '' }, lamps = (c, on = { abs: 1, tcs: 10, esc: 5 }) => readouts(c, track, on).aids?.map(a => `${a.name} ${a.state}`.trim()).join();

@@ -239,7 +239,7 @@ export function createStage(canvas, scenery) {
       if (state.judged && !zonePaint) renderer.scene.add((zonePaint = makeZonePaint(surfaces.shape)).mesh);
       zonePaint?.update(still ? null : state.judged, sim.track, track.land);
       guide.update(sim, still || view.plain || sim.track.course || sim.track.cruise ? 'off' : opts.line || 'full');
-      const dry = !still && !wet && !sim.as48 && sim.track.surf === 'dirt';
+      const dry = !still && !wet && sim.track.surf === 'dirt';
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false), view);
       earth.update(clockOf(state));
       river?.update(state, pose, shown?.meta.dims, dt);

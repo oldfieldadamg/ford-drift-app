@@ -27,7 +27,7 @@ test('every model can be read, and its simple shape is simpler', () => {
 });
 
 test('each track has the pieces, flags and signs of its region', () => {
-  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami', 'motorland'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'fair', 'depot', 'ridge', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard', 'irwindale'], desert: ['park'] };
+  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami', 'motorland'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'depot', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard', 'irwindale'], desert: ['park'] };
   assert.deepEqual(Object.keys(venues).sort(), Object.values(region).flat().sort());
   for (const [r, tracks] of Object.entries(region)) for (const t of tracks) {
     const v = venues[t], used = new Set(v.things.map(q => v.names[q[0]]));
@@ -47,7 +47,7 @@ test('nothing stands on or close to a road, and what can be hit is what is drawn
     for (const [x, y, r] of v.c) assert.ok(edge(x, y) - r > least, `${key}: something round ${(edge(x, y) - r).toFixed()} from the road at ${x} ${y}`);
     for (const [n, x, y] of v.things) assert.ok(edge(x, y) > least, `${key}: ${v.names[n]} at ${x} ${y}`);
     if (!v.country || T.circuit || T.survey) continue; // nothing of v4.8's stands there
-    const world = buildWorld({ key, track: T, pad: sim.pad, zones: true, dressed: v, countryside }), solid = json(`colliders/${key}.json`), left = joinSolid(solid, v);
+    const world = buildWorld({ key, track: T, pad: sim.pad, dressed: v, countryside }), solid = json(`colliders/${key}.json`), left = joinSolid(solid, v);
     assert.deepEqual(world.city, v.city, `${key}: which solid things are the city's`);
     assert.deepEqual(world.woods, v.c.slice(0, world.woods.length), `${key}: trees`);
     assert.equal(left.props.length, solid.props.length - (v.gone?.length || 0), `${key}: things in front of the pits`);

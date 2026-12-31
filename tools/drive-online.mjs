@@ -107,7 +107,7 @@ async function trouble(tools) {
   server.fail(null);
   await page.click(press('post-again'));
   const again = await said(page, 'Posted online');
-  check('a failed post says so and can be tried again', /503/.test(failed) && /number/.test(again), failed);
+  check('a failed post says so and can be tried again', /503/.test(failed) && /number/.test(again), `${failed} | ${again}`);
   server.wait = 3000;
   await page.click('[data-do="retry"]');
   await finish(page, 4000);

@@ -14,7 +14,7 @@ for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.starts
   if (!spec.circuit) continue;
   const venue = JSON.parse(fs.readFileSync(new URL(`venues/${key}.json`, data), 'utf8'));
   const sim = createState({ save: undefined, colliders: {}, real: { [key]: spec }, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
-  const t0 = performance.now(), world = buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, zones: true, groves: REGION[key] || 'michigan', dressed: { country: venue.country }, countryside }), t1 = performance.now(), solid = solidOf(world);
+  const t0 = performance.now(), world = buildWorld({ key, track: prepTrack(sim, key), pad: sim.SKID, groves: REGION[key] || 'michigan', dressed: { country: venue.country }, countryside }), t1 = performance.now(), solid = solidOf(world);
   if (!process.argv.includes('--dry')) fs.writeFileSync(new URL(`colliders/${key}.json`, data), `${JSON.stringify(solid)}\n`);
   const size = {};
   for (const [name, c] of Object.entries(world.chunks)) { const kind = name.replace(/ ?[-\d,]+$/, '') || 'ground'; size[kind] = Math.round((size[kind] || 0) + c.position.length / 9); }
