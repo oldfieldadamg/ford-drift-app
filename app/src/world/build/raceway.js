@@ -1,6 +1,6 @@
 // A small raceway that is asphalt loops in the grass, made by tools/raceways/ (T.circuit.site.kind 'raceway'): USAIR in Wisconsin. Its ground, curbs, rubber, rows of tires and what closes the roads that a layout leaves out; the buildings of each place are in a file of its own.
 // All layouts of a place share this scenery, and a lap driven backwards shares the collider file too: nothing here may depend on which way the lap runs. Places are in meters, x east and z south of a corner of the map. docs/usair.md
-import { pairs } from '../../physics/circuit.js';
+import { inPolygon, pairs } from '../../physics/circuit.js';
 import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
@@ -15,7 +15,7 @@ import { hash, patches } from './woods.js';
 
 const ASPHALT = 12, PAINT = 8, CONCRETE = 7, PLAIN = 0, PLACES = { usair: [layUsair, raiseUsair, growUsair] };
 /** The colors of the tarps that the bales of tires are wrapped in. The last is the mix of white and orange from the photos. */
-const TARPS = [[[0.05, 0.17, 0.55], [0.06, 0.2, 0.6], [0.04, 0.14, 0.47]], [[0.84, 0.85, 0.85], [0.8, 0.81, 0.82]], [[0.86, 0.62, 0.06], [0.82, 0.57, 0.05]], null, [[0.84, 0.85, 0.85], [0.84, 0.22, 0.05], [0.82, 0.83, 0.84], [0.8, 0.19, 0.05]]];
+const TARPS = [[[0.05, 0.2, 0.68], [0.08, 0.25, 0.75], [0.04, 0.16, 0.56]], [[0.84, 0.85, 0.85], [0.8, 0.81, 0.82]], [[0.86, 0.62, 0.06], [0.82, 0.57, 0.05]], null, [[0.84, 0.85, 0.85], [0.84, 0.22, 0.05], [0.82, 0.83, 0.84], [0.8, 0.19, 0.05]]];
 const BALE = { long: 1.6, high: 0.62, deep: 0.85 }; // meters, from the cars beside them in the photos
 
 export function openRaceway(X) {
@@ -23,7 +23,9 @@ export function openRaceway(X) {
   // old asphalt, pale from the stones in it; darker where the cars drift
   const S = 60, cells = new Map(); for (const l of site.worn) pairs(l).forEach(p => { const k = Math.floor(p[0] / S) * 8192 + Math.floor(p[1] / S); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); });
   const worn = (x, z) => { let d = 1e9; const i = Math.floor(x / S), j = Math.floor(z / S); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of cells.get((i + a) * 8192 + j + b) || []) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.exp(-d / 1800); };
-  X.pave = (x, z) => { const g = (0.4 + clamp(pale(T, x, z), 0, 35) * 0.0042) * (0.95 + 0.1 * patches(x / 170, z / 170, 31)) * (1 - 0.17 * worn(x, z)); return [g * 1.02, g * 0.985, g * 0.925]; };
+  X.pave = (x, z) => { const g = (0.51 + clamp(pale(T, x, z), 0, 35) * 0.0016) * (0.98 + 0.04 * patches(x / 170, z / 170, 31)) * (1 - 0.13 * worn(x, z)); return [g * 1.04, g * 0.985, g * 0.91]; };
+  const fields = (site.fields || []).map(([c, flat]) => { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); return [c, p, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+  X.field = (x, z) => fields.find(f => x > f[2] && x < f[3] && z > f[4] && z < f[5] && inPolygon(f[1], x, z))?.[0]; // what grows around it
 }
 
 /** Pieces of a line that keep off the lap that is driven now, no longer than `most` units. */
@@ -70,12 +72,12 @@ function blocks(X, line) {
 /** Black lines that sliding cars left, mostly where they drift: two for each car, closer together the more it stood across. */
 function rubber(X) {
   const { T } = X, rnd = mulberry(815), on = (x, z) => T.circuit.map.at(x, z) === 4;
-  const mark = (line, wide) => { let part = []; const end = () => { if (part.length > 2) strip(X, part, wide, 0.44 + rnd() * 0.1, X.pave(...part[part.length >> 1]).map(v => v * (0.5 + 0.22 * rnd())), ASPHALT); part = []; }; for (const p of line) { if (on(...p)) { part.push(p); if (part.length > 9) { const last = part.at(-1); end(); part.push(last); } } else end(); } end(); };
+  const mark = (line, wide) => { let part = []; const end = () => { if (part.length > 2) { const k = 0.36 + 0.3 * rnd(); strip(X, part, wide, 0.44 + rnd() * 0.1, X.pave(...part[part.length >> 1]).map(v => v * k), ASPHALT); } part = []; }; for (const p of line) { if (on(...p)) { part.push(p); if (part.length > 9) { const last = part.at(-1); end(); part.push(last); } } else end(); } end(); };
   for (const flat of X.site.worn) {
     const p = pairs(flat), n = p.length, tan = p.map((_, i) => { const a = p[(i + n - 2) % n], b = p[(i + 2) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), bend = p.map((_, i) => { const a = tan[(i + n - 6) % n], b = tan[(i + 6) % n]; return a[0] * b[1] - a[1] * b[0]; });
-    for (let k = 0; k < n / 6; k++) {
+    for (let k = 0; k < n / 2.4; k++) {
       const from = Math.floor(rnd() * n), long = 6 + Math.floor(rnd() * 22), off = (rnd() - 0.5) * 5.4, drift = (rnd() - 0.5) * 3.4, angle = 0.35 + rnd() * 0.8; if (Math.abs(bend[from]) < 0.12 && rnd() < 0.7) continue;
-      for (const s of [-0.5, 0.5]) mark(Array.from({ length: long }, (_, i) => { const j = (from + i) % n, o = (off + drift * Math.sin(i / long * 3) - Math.sign(bend[j]) * 0.6 + s * 1.5 * Math.cos(angle)) * M, a = s * 1.5 * Math.sin(angle) * M; return [p[j][0] - tan[j][1] * o + tan[j][0] * a, p[j][1] + tan[j][0] * o + tan[j][1] * a]; }), (0.16 + 0.1 * rnd()) * M);
+      for (const s of [-0.5, 0.5]) mark(Array.from({ length: long }, (_, i) => { const j = (from + i) % n, o = (off + drift * Math.sin(i / long * 3) - Math.sign(bend[j]) * 0.6 + s * 1.5 * Math.cos(angle)) * M, a = s * 1.5 * Math.sin(angle) * M; return [p[j][0] - tan[j][1] * o + tan[j][0] * a, p[j][1] + tan[j][0] * o + tan[j][1] * a]; }), (0.1 + 0.1 * rnd()) * M);
     }
   }
   for (const [x, z, r] of X.site.donuts || []) for (let k = 0; k < 5; k++) { const a0 = rnd() * 6.28, turn = 1.5 + rnd() * 4.5, q = r * (0.8 + 0.4 * rnd()), cx = x + (rnd() - 0.5) * 2, cz = z + (rnd() - 0.5) * 2, m = Math.ceil(turn * q / 0.9); for (const e of [0, 1.1]) mark(Array.from({ length: m }, (_, i) => X.site.L(cx + Math.cos(a0 + turn * i / m) * (q + e), cz + Math.sin(a0 + turn * i / m) * (q + e))), 0.2 * M); }

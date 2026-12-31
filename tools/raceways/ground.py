@@ -123,13 +123,15 @@ class Writer:
     def tone(s,lo,hi):
         """how pale the asphalt is, 0 to 35: rubber and new asphalt are dark"""
         P=s.P; l=P.light.copy(); near=distance_transform_edt(~P.on,return_distances=False,return_indices=True); l=gaussian_filter(median_filter(l[tuple(near)],5),1.2); g=40; nx=int(s.size[0]/g)+2; nz=int(s.size[1]/g)+2; x,z=np.meshgrid(np.arange(nx)*g/M+s.org[0],np.arange(nz)*g/M+s.org[1]); t=np.clip(np.round((P.at(l,x,z)-lo)/(hi-lo)*35),0,35).astype(int); return dict(x0=0,z0=0,G=g,nx=nx,nz=nz,d=''.join('0123456789abcdefghijklmnopqrstuvwxyz'[v] for v in t.ravel()))
-    def trees(s,canopy,free,most=9000,close=None):
-        """squares of 10 m: height of the trees, +10 where they stand close. free: polygons without trees. close(x, y, v): what the laser says nearby"""
+    def trees(s,canopy,free,most=9000,close=None,groves=()):
+        """squares of 10 m: height of the trees, +10 where they stand close. free: polygons without trees. close(x, y, v): what the laser says nearby. groves: polygons with trees whatever the others say, and how tall [(polygon, height)]"""
         from shapely import contains_xy; from shapely.ops import unary_union; from shapely.geometry import Polygon
         keep=unary_union([Polygon(p).buffer(0) for p in free]); m=most; G=100; nx,nz=int((s.size[0]+2*m)/G),int((s.size[1]+2*m)/G); a=np.zeros((nz,nx)); c=a.copy(); K=5
         for q in range(K):
             for r in range(K):
-                x,y=np.meshgrid((-m+(np.arange(nx)+(r+.5)/K)*G)/M+s.org[0],(-m+(np.arange(nz)+(q+.5)/K)*G)/M+s.org[1]); v=canopy(x,y); v=close(x,y,v) if close else v; v=np.where(contains_xy(keep,x,y),0,v); a=np.maximum(a,v); c+=(v>2.5)/K/K
+                x,y=np.meshgrid((-m+(np.arange(nx)+(r+.5)/K)*G)/M+s.org[0],(-m+(np.arange(nz)+(q+.5)/K)*G)/M+s.org[1]); v=canopy(x,y); v=close(x,y,v) if close else v; v=np.where(contains_xy(keep,x,y),0,v)
+                for p,h in groves: v=np.where(contains_xy(Polygon(p).buffer(0),x,y),h,v)
+                a=np.maximum(a,v); c+=(v>2.5)/K/K
         lev=np.clip(np.round((a-3)/3)+1,1,9); code=np.where(c<.12,0,lev+(c>.55)*10).astype(int); return dict(x0=-m,z0=-m,G=G,nx=nx,nz=nz,d=''.join('0123456789abcdefghijk'[v] for v in code.ravel()))
     def roads(s,ways,skip=lambda t,l:False):
         HALF=dict(motorway=10,trunk=5,primary=4,secondary=3.6,tertiary=3.3,unclassified=2.8,residential=2.7,service=2.,track=1.5); out=[]

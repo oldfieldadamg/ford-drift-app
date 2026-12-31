@@ -73,7 +73,7 @@ function buildLand(X, land, lane, woods) {
   const looks = createKept(), look = (x, z, kind) => { const i = (x - fromX) / U, j = (z - fromZ) / U; return Number.isInteger(i) && Number.isInteger(j) ? looks.of(i, j, kind, () => lookAt(x, z, kind)) : lookAt(x, z, kind); };
   const lookAt = (x, z, kind) => {
     const far = away(x, z, 7000), w = clamp(far / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13];
+    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13]; if (!kind) colour ||= X.field?.(x, z);
     if (!colour) {
       const d = far, mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
@@ -319,7 +319,7 @@ function plant(X, wood, free) {
     const d = wide.get(key); return d - off > 4500 || d - off > 3000 && d + off < 4500 ? d : away(x, z);
   };
   wood.each((x, z, tall, dense, G) => {
-    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
+    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core || X.site?.kind === 'raceway' ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));
