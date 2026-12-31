@@ -1,0 +1,1 @@
+var e=new URL(`gb-DH86YBeR.webp`,import.meta.url).href;export{e as default};

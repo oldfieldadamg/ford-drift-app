@@ -1,0 +1,1 @@
+var e=new URL(`honda_civic_2022-DoKzOWsB.webp`,import.meta.url).href;export{e as default};
