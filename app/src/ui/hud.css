@@ -119,6 +119,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .touchui:not(.hud-round) .nums { margin-top: -26px; }
 .touchui:not(.hud-round) #hAids { right: auto; left: 50%; bottom: 0; translate: -50% 0; width: 104px; height: 34px; }
 .touchui:not(.hud-round).dials .nums, .touchui.hud-min:not(.hud-round) .nums { margin-top: 0; }
+.touchui.hud-round:has(#hDial .tyres:not([hidden])) #hAids { display: none; } /* a tablet: before a drag run the temperature of the tires stands there */
 .touchui:not(.hud-round) #hDial::before { inset: -10px -24px -8px; }
 .touchui #hDial .tyres { font-size: 11px; }
 .touchui #hChain { font-size: 24px; }
@@ -196,6 +197,10 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
   .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
   .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
+}
+@media (max-height: 360px) and (orientation: landscape) { /* and reach up to what to do below the lights */
+  .touchui:has(.pedals-buttons .gears) #hTree { left: calc(50% - 75px); }
+  .touchui:has(.pedals-buttons.swap .gears) #hTree { left: calc(50% + 75px); }
 }
 @media (max-width: 385px) and (orientation: portrait) { .touchui:has(.ranges) #hDial { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
 /* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
