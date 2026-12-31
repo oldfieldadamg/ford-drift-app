@@ -428,7 +428,7 @@ async function races() {
   const title = await page.locator('[data-panel="title"]').textContent(), rows = await page.locator('[data-panel="rows"] div').count();
   await page.click('[data-do="next"]');
   const next = await page.waitForFunction(() => game.sim.state.track !== 'depot' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
-  check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
+  check('a race ends with results and goes on to the next track', rows >= 4 && next === 'ddc,race,3', `${title}, ${rows} lines, then ${next}`);
   const memory = await page.evaluate(async () => {
     const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
     const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));

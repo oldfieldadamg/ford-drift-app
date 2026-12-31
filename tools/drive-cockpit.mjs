@@ -123,7 +123,8 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.goto(`${origin()}?track=skid#test`);
     await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
     let words = '';
-    for (let i = 0; i < 6 && !/COCKPIT/.test(words); i++) { await page.keyboard.press('KeyC'); words = await page.locator('[data-hud="toast"]').textContent(); }
+    await page.evaluate(() => { const box = document.querySelector('[data-hud="toast"]'); window.told = []; new MutationObserver(() => window.told.push(box.textContent)).observe(box, { childList: true, characterData: true, subtree: true }); }); // the countdown writes there too
+    for (let i = 0; i < 6 && !/COCKPIT/.test(words); i++) { await page.keyboard.press('KeyC'); words = await page.evaluate(() => window.told.join(', ')); }
     await page.waitForFunction(() => game.stage.cockpit && game.sim.save.opts.camDr === 3, null, { timeout: 20000 }).catch(() => {}); // the seat is made ready first
     const saved = await page.evaluate(() => [game.sim.save.opts.camDr, !!game.stage.cockpit]);
     check('C reaches the cockpit and it is kept', /COCKPIT/.test(words) && saved[0] === 3 && saved[1] && !problems.length, problems[0] || words);
