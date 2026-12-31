@@ -1,0 +1,1 @@
+var e=new URL(`stand-relief-DDSnpsjq.webp`,import.meta.url).href;export{e as default};
