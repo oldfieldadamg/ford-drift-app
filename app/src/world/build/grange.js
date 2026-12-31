@@ -18,12 +18,13 @@ const at = (X, x, z) => X.site.L(x + 1.3, z + 0.5), corners = (X, l) => l.map(p 
 
 /** What the ground looks like from above: raked and pale where it is driven, brown with dry grass on the infield and out in the desert. */
 const FENCE = [43, 49, 409, 231], INFIELD = [[46, 52], [318, 52], [324, 74], [300, 90], [282, 88], [150, 184], [118, 206], [60, 224], [46, 214]], COURSE = [[318, 52], [334, 60], [330, 80], [312, 90], [288, 90], [262, 114], [160, 188], [118, 212], [110, 206], [150, 170], [282, 80]], LOT = [[342, 131], [370, 130], [388, 149], [355, 202], [309, 186]];
+const FIELD = [[43, 49], [409, 49], [409, 231], [43, 231]]; // inside the fence
 const bare = (u, v) => (u > FENCE[0] && u < FENCE[2] && v > FENCE[1] && v < FENCE[3] ? !inPolygon(INFIELD, u, v) : v > 18 && v < 50 && u > 8 && u < 432 || u > 9 && u < 44 || u > 408 && u < 430);
 export function groundGrange(X) {
   const [ox, oz] = X.site.o, pave = X.pave, local = (x, z) => [(x - ox) / M - 1.3, (z - oz) / M - 0.5];
   X.trail = [0.56, 0.5, 0.385]; X.rock = [0.5, 0.45, 0.35];
-  X.pave = (x, z) => { const [u, v] = local(x, z), c = pave(x, z), k = inPolygon(LOT, u, v) ? 0.62 : u > 40 && u < 420 && v > 45 ? inPolygon(INFIELD, u, v) || inPolygon(COURSE, u, v) ? 0.7 : 0.86 : 0.95; return [c[0] * k * 0.96, c[1] * k, c[2] * k * 1.03]; };
-  X.field = (x, z) => { const [u, v] = local(x, z), w = patches(x / 90, z / 90, 21), e = 7 * (w - 0.5); if (bare(u + e, v - e)) return undefined; const g = 0.94 + 0.2 * patches(x / 400, z / 400, 22) - 0.12 * w; return [0.46 * g, 0.42 * g, 0.3 * g]; };
+  X.pave = (x, z) => { const [u, v] = local(x, z), c = pave(x, z), k = inPolygon(LOT, u, v) ? 0.46 : u > 40 && u < 420 && v > 45 ? inPolygon(INFIELD, u, v) || inPolygon(COURSE, u, v) ? 0.7 : 0.86 : 0.95; return [c[0] * k * 0.96, c[1] * k, c[2] * k * 1.03]; };
+  X.field = (x, z) => { const [u, v] = local(x, z), w = patches(x / 90, z / 90, 21), e = 7 * (w - 0.5); if (bare(u + e, v - e)) return undefined; const g = 0.94 + 0.2 * patches(x / 400, z / 400, 22) - 0.12 * w; return inPolygon(FIELD, u, v) ? [0.55 * g, 0.49 * g, 0.36 * g] : [0.48 * g, 0.425 * g, 0.31 * g]; };
 }
 
 /** Pale concrete at both edges of the asphalt, about a foot wide, broken here and there. */
@@ -111,7 +112,7 @@ function boards(X) {
       if (hash(k, 6, 4) < 0.5 && high < 2) { const text = WORDS[k % WORDS.length], P = (u, v) => { const e = u * (nz > 0 || nx < 0 ? 1 : -1) * w * 0.47; return [x + c * e + nx * 0.32, y + (lift + h * (0.5 + v * 0.45)) * M, z - s * e + nz * 0.32]; }; X.boards.push({ text, corners: side === 'w' ? [P(1, -1), P(-1, -1), P(-1, 1), P(1, 1)] : [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], normal: [nx, 0, nz] }); }
     }
   }
-  for (const [u, w, h, text] of [[321, 5.2, 1.5, ['GRANGE', '', 'cream']], [331, 2.6, 1.2, ['MOTOR', '', 'red']], [338.6, 2.3, 1, ['CIRCUIT', '', 'cream']]]) { const [x, z] = X.site.L(u, 48.1), y = elevAt(X.T, x, z) + 0.5 * M; X.main.box(x, y + h * M / 2, z, w * M, h * M, 0.3, WHITE, PLAIN, 0); X.boards.push({ text, corners: [[x + w * M / 2, y, z - 0.3], [x - w * M / 2, y, z - 0.3], [x - w * M / 2, y + h * M, z - 0.3], [x + w * M / 2, y + h * M, z - 0.3]], normal: [0, 0, -1] }); } // on the fence at the gate, for who comes along the road
+  for (const [u, w, h, text] of [[337.4, 5.2, 1.5, ['GRANGE', '', 'cream']], [329, 2.6, 1.2, ['MOTOR', '', 'red']], [322.5, 2.3, 1, ['CIRCUIT', '', 'cream']]]) { const [x, z] = X.site.L(u, 48.1), y = elevAt(X.T, x, z) + 0.5 * M; X.main.box(x, y + h * M / 2, z, w * M, h * M, 0.3, WHITE, PLAIN, 0); X.boards.push({ text, corners: [[x + w * M / 2, y, z - 0.3], [x - w * M / 2, y, z - 0.3], [x - w * M / 2, y + h * M, z - 0.3], [x + w * M / 2, y + h * M, z - 0.3]], normal: [0, 0, -1] }); } // on the fence at the gate, for who comes along the road
 }
 /** The line of H-shaped wooden poles north of the county road, 17 m tall as in the scan, with three wires. */
 function power(X) {
@@ -164,13 +165,13 @@ export function growGrange(X) {
       const [x, z] = L(u, v); if (hash(i, j, 63) < share(d) * clamp(0.4 + 1.2 * patches(x / 420, z / 420, 44), 0, 1) && wild(u, v, x, z)) put(x, z, bush(u, v, i, j), d);
     }
   };
-  const grown = (x, z, { creosote, g, big, tall }, d) => { const k = d < 130 ? 1 : 1.1 + d / 900; X.trees.push({ x, y: elevAt(T, x, z) - 0.05 * tall * M, z, kind: creosote ? 'coyotebrush' : 'sage', tall: tall * k * M, turn: big * 40, tint: creosote ? [1.35 * g, 1.2 * g, 0.86 * g, 0] : [1.42 * g, 1.24 * g, 1 * g, 0], bush: true, seen: d < 130 ? 4000 : 1e9 }); }; // the further, the fewer and larger
+  const grown = (x, z, { creosote, g, big, tall }, d) => { const k = d < 130 ? 1 : 1.1 + d / 900; X.trees.push({ x, y: elevAt(T, x, z) - 0.05 * tall * M, z, kind: creosote ? 'coyotebrush' : 'sage', tall: tall * k * M, turn: big * 40, tint: creosote ? [1.32 * g, 1.08 * g, 0.92 * g, 0.18] : [1.45 * g, 1.24 * g, 1.08 * g, 0.2], bush: true, seen: d < 130 ? 4000 : 1e9 }); }; // the further, the fewer and larger
   const heap = (x, z, { creosote, g, big, tall }, d) => { // without the pictures of plants
     const k = 1.1 + d / 650, r = (0.5 + 0.35 * tall) * k * M, h = tall * k * 0.8 * M, turn = big * 1.5, c = creosote ? [0.24 * g, 0.235 * g, 0.12 * g] : [0.36 * g, 0.34 * g, 0.24 * g], top = [x + r * 0.2, h, z - r * 0.1], foot = [0, 1, 2].map(q => { const a = turn + q * 2.094; return [x + r * Math.cos(a), -0.6, z + r * Math.sin(a)]; });
     for (let q = 0; q < 3; q++) { const a = turn + q * 2.094 + 1.047; main.tri(foot[q], top, foot[(q + 1) % 3], c, PLAIN, [Math.cos(a) * 0.7, 0.7, Math.sin(a) * 0.7]); }
   }, put = X.groves ? grown : heap;
   if (X.groves) sow(5.8, 0, 130, () => 0.95, put);
-  sow(8.4, X.groves ? 130 : 0, 420, d => 0.95 - d / 700, put); sow(22, 420, 1100, () => 0.85, put); sow(50, 1100, 2400, () => 0.85, put);
+  sow(8.4, X.groves ? 130 : 0, 420, d => 0.95 - d / 700, put); sow(17, 420, 1100, () => 0.85, put); sow(42, 1100, 2400, () => 0.85, put);
   if (!X.groves) { X.chunks.add(main.a, T); main.a.length = 0; }
   for (const [u, v, h, kind] of [[354, 66, 5.2, 'liveoak'], [325, 115.4, 5.3, 'liveoak'], [131, 210.6, 5.2, 'liveoak']]) { const [x, z] = L(u + 1.3, v + 0.5); X.trunks.push([x, z, 2]); if (X.groves) X.trees.push({ x, y: elevAt(T, x, z) - 1, z, kind, tall: h * M, turn: u, tint: [1.2, 1.2, 1, 0] }); }
 }
