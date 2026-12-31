@@ -67,6 +67,11 @@ function paintSmall(g, x, y, t) {
 function paintLarge(g, x, y, [title, line, kind]) {
   const [ground, ink] = SHOP[kind] || ['#f4b41a', '#17191c'];
   g.fillStyle = ground; g.fillRect(x, y, 512, ROW);
+  if (!line) { // one word painted by hand as large as the board, and worn
+    g.save(); g.fillStyle = ink; g.font = '900 120px "Segoe UI",Arial,sans-serif'; g.translate(x + 256, y + 68); g.scale(470 / g.measureText(title).width, 1.06); g.fillText(title, 0, 0); g.restore();
+    g.fillStyle = ground; for (let i = 0; i < 150; i++) g.fillRect(x + i * i * 7 % 503, y + i * 71 % 125, 3 + i % 11, 1 + i % 3);
+    return;
+  }
   g.strokeStyle = g.fillStyle = ink; g.lineWidth = 6; g.strokeRect(x + 9, y + 9, 494, ROW - 18);
   g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, x + 256, y + 48, 470);
   g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, x + 256, y + 95, 470);
