@@ -13,7 +13,6 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 - Drive modes no longer change grip without a part (Adam, Dec 31). Stock, Sport / Track and Drag were the same car but for that, so they are one mode, Grip. Corners and launches stay as they were, stops now match the road tests: Dark Horse SC 70-0 in 132 ft (published 131), before 117.
 - The racing line shows red sooner where bumps make the wheels light (`light` in `lineGround()`): up to 7.1 three cars that followed it left the road at the Nürburgring.
 - Seen, not fixed: in about 1 of 1,000 simulated hits a piece of a fence or a stone stays 30 to 40 cm inside the Raptor's front for a moment (`physics/wreck.js`).
-- The prepped drag strip and the burnout that Adam asked for in the same message are built by another thread on top of this branch. `V4P.dragOn` in `effParams` is the strip's old, made-up grip.
 - v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
 - River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
 
@@ -21,7 +20,9 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 
 - USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`, source only; `docs/usair.md`, `docs/grange.md`), on `/test-usair/`. It contains the simpler game with the real grip and the DDC branch. Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
 
-## On trial by itself: DDC
+## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
+
+On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with a separate brake pedal, a smooth rival and one that can be beaten; all three are in since Dec 31, afternoon, not judged yet (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it. The stutter was in every other car, races and tandem too: `nextPose()` in `render/pose.js`; the live 7.0 has it.
 
 ## In 7.1, now live
 

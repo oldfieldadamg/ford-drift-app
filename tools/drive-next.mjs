@@ -257,6 +257,19 @@ for (const low of [false, true]) { // without and with a truck's low range
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // The Drag Strip: gas slider under one thumb, plain brake pedal under the other, whatever the settings.
+  const strip = [];
+  for (const steerMode of ['tilt', 'stick', 'buttons']) for (const swap of [false, true]) {
+    await page.evaluate(o => { Object.assign(game.sim.save.opts, o); game.layout('drag'); }, { steerMode, swap });
+    const g = await page.locator('.tbar.gas').boundingBox(), b = await page.locator('.left-foot .tb.brake').boundingBox(), onGas = [g.x + g.width / 2, g.y + 14, 1], onBrake = [b.x + b.width / 2, b.y + b.height * 0.8, 2], read = () => page.evaluate(() => game.touch.read());
+    await touch('touchStart', [onGas]); await touch('touchStart', [onGas, onBrake]);
+    const held = await read(); await touch('touchEnd', [onBrake]);
+    const go = await read(); await touch('touchEnd', []);
+    if (!(held.throttle > 0.9 && held.brake === 1 && go.throttle > 0.9 && go.brake === 0) || await page.locator('.tb.hand').count()) strip.push(`${steerMode}${swap ? ', left-handed' : ''}: gas ${held.throttle}, brake ${held.brake}, then ${go.throttle} and ${go.brake}`);
+  }
+  await page.evaluate(() => { Object.assign(game.sim.save.opts, { steerMode: 'stick', swap: false }); game.layout('drift'); });
+  check('gas slider and brake pedal on the Drag Strip', !strip.length, strip.join(' | ') || 'both at once, the brake alone let go');
+
   // A thumb stays on the brake, another finger taps: phones make no click of it.
   const bar = await page.locator('.tbar').boundingBox(), brakeAt = [bar.x + bar.width / 2, bar.y + bar.height - 12, 1], view = () => page.evaluate(() => [game.sim.save.opts.camDr, game.paused, game.touch.read().brake > 0.5]);
   const tap = async name => { const b = await page.locator(`[data-do="${name}"]:visible`).first().boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2, 2]; await touch('touchStart', [brakeAt, at]); await touch('touchEnd', [at]); return view(); };

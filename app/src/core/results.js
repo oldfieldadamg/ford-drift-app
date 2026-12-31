@@ -1,4 +1,6 @@
 // The end of a run: what the results screen shows, and the records that go into the save.
+import { ripe } from '../physics/burnout.js';
+import { degrees } from '../physics/units.js';
 import { clamp } from '../physics/util.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { v27Order } from '../modes/race.js';
@@ -99,6 +101,7 @@ export function endRun(state, track, save, done) {
     rows.push(['Reaction time', s3(d.rt) + (d.red ? ' (red light)' : '')], ['60 ft', s3(d.sp[60])], ['330 ft', s3(d.sp[330])], ['1/8 mile', at(d.sp[660], d.mph[660])]);
     if (d.ft >= 1320) rows.push(['1000 ft', s3(d.sp[1000])], ['1/4 mile', home ? at(d.et, d.trap) : '-']);
     rows.push(['0-60 mph', s2(d.t60)], ['0-100 mph', s2(d.t100)]);
+    if (d.warm != null) rows.push(['Tires at the start', `${degrees(d.warm, save.opts)}${{ cold: ' (cold)', hot: ' (too hot)', good: '' }[ripe(d.warm)]}`]);
     if (d.shifts.length) rows.push(['Shifts', `${d.shifts.length} (avg at ${Math.round(d.shifts.reduce((a, b) => a + b, 0) / d.shifts.length * 100)}% of redline)`]);
     if (o) rows.push([`Opponent: ${o.name}`, o.fin != null ? `${at(o.et, o.trap)} (RT ${o.rt.toFixed(3)})` : '-']);
     if (info) {

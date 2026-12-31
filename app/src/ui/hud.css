@@ -183,6 +183,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
   .touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 306px; }
   .touchui:not(.hud-round) #hDial { top: 104px; bottom: auto; }
   .touchui:not(.hud-round) #hAids { top: 152px; }
+  .touchui:has(#hDial .tyres:not([hidden])) #hAids { display: none; } /* before a drag run the temperature of the tires stands there */
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }

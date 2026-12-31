@@ -14,6 +14,7 @@
 .swap .hands { padding: 14px 14px 16px 12px; }
 .pedals { inset-inline-end: 0; width: 46%; height: min(70%, 262px * var(--ts)); }
 .left-foot { inset-inline-start: 0; width: calc(24px + 100px * var(--ts)); height: min(50%, 190px * var(--ts)); }
+.left-foot.plain { width: auto; height: auto; padding: 14px 14px 16px; } /* the Drag Strip's brake: a button beside the slider for the gas */
 /* With the camera that turns around the truck, the pedals and the thumb steering take only the room that they show. The rest is for looking around. */
 .looking:not(.pedals-buttons) .pedals { width: calc(14px + 98px * var(--ts)); }
 #touch.looking.steer-stick .steering { width: calc(24px + 92px * var(--ts)); height: calc(26px + 92px * var(--ts)); }
@@ -92,6 +93,7 @@
 #touch.pedals-buttons:not(.steer-tilt) .hands .tb { pointer-events: auto; }
 #touch.pedals-buttons:not(.steer-tilt) .hand { width: calc(112px * var(--ts)); height: calc(74px * var(--ts)); aspect-ratio: auto; margin-bottom: calc(54px * var(--ts)); border-radius: 37px; }
 #touch.pedals-buttons:not(.steer-tilt) .clutch { width: calc(100px * var(--ts)); }
+#touch.pedals-buttons:not(.steer-tilt) .hands:not(:has(.hand)) { padding-inline-end: calc(14px + 122px * var(--ts)); } /* the Drag Strip has no handbrake: the clutch still stands above the brake, beside the gas */
 
 :root:has(#note.show) .thint { visibility: hidden; } /* one thing to read at a time */
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
@@ -124,6 +126,7 @@
   .steer-tilt.pedals-one .gears { inset-inline: auto calc(30px + 158px * var(--ts)); }
   #touch.steer-tilt.pedals-two .gears button { width: calc(56px * var(--ts)); }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
+  .steer-buttons.pedals-two:has(.gears) .steering { bottom: calc(92px + 172px * var(--ts)); } /* above the gears */
   .pedals-two .tstick:not(.on) { inset-inline-start: 26px; bottom: calc(14px + 200px * var(--ts)); }
 }
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */

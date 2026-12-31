@@ -38,6 +38,7 @@ export function readInput(sim){
  if(sim.mode!=='play'||!sim.G){sim.V37.thr=i.throttle;return i;}
  if(sim.G.hurt)i=hurtInput(sim.G.hurt,i); // after a crash: hurt.js
  const roof=sim.G.ro&&sim.G.ro.full;
+ if(sim.G.dg?.feet)i={...i,...sim.G.dg.feet}; // the way to the starting line: burnout.js
  if(roof&&sim.G.ro.ph){i.throttle=0;i.brake=0;i.steer=0;i.hand=false;}
  sim.V37.thr=i.throttle;
  if(i.clutch)i.throttle=0; // clutch in: no drive to the wheels
@@ -53,7 +54,7 @@ export function step(sim,dt){
  if(manual&&c.v4pS.g>0&&c.v4pS.v<1.3)c.v4pS.g=0; // nearly stopped: back to 1st by itself
  const dir0=Math.atan2(c.vy,c.vx),sp0=Math.hypot(c.vx,c.vy);c.k45=0;
  if(c.v4pE)c.v4pE.road=sp0*V4PU; // for the gearbox, see v4pTick
- let inp=null;if(c.dg){c.dg.clk+=dt;inp=readInput(sim);v4pDragPre(sim,c,inp);}
+ let inp=null;if(c.dg){c.dg.feet=null;v4pDragPre(sim,c,readInput(sim),dt);inp=readInput(sim);}
  if(c.v39)try{v39Step(sim,c,T,dt);}catch(e){logError(sim,e);}
  const mul=sim.P.scoreMul,power=sim.P.power;
  if(c.v39&&c.v39.on)sim.P.scoreMul=mul*V39.bonus;

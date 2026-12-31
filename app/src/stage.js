@@ -201,7 +201,7 @@ export function createStage(canvas, scenery) {
     look(sim, seen, view, dt) {
       tall = seen.h || 14;
       if (view.camera.cockpit) cockpit.use(sim.state.car, shown);
-      return moveCamera(sim.cam, seen, { ...view, hills, upright: renderer.aspect < 1, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
+      return moveCamera(sim.cam, seen, { ...view, hills, burnout: sim.state.dg?.phase === 'box' && sim.state.dg.burnt > 0.15, upright: renderer.aspect < 1, seat: (cam, car, by) => cockpit.look(cam, car, middle(sim.state), by, view.driver?.up) }, dt);
     },
     /** pose: what readPose() just read. Puts the car's wheels on hills and ramps. dt: since the step before; leave it out for a car that stands. */
     settle(sim, pose, dt) {

@@ -19,6 +19,3 @@ export function mergeInput(keys = STILL, pad, touch = STILL) {
   for (const k of ['hand', 'clutch']) out[k] ||= pad[k];
   return out;
 }
-
-/** One thumb on the combined pedal bar cannot hold the brake and the gas, so while staging on the drag strip HAND BRAKE is the brake. */
-export const stagingInput = touch => (touch.hand ? { ...touch, hand: false, brake: 1 } : touch);

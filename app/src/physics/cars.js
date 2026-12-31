@@ -51,7 +51,7 @@ export function effParams(sim,car){
  b.drive=v27DriveOf(sim,car);if(b.drive==='awd')b.power*=0.96;
  const W=v40W(sim); // weight feel
  b.yawResp*=Math.pow(mR,0.2)/Math.pow(W,0.6);b.rollK*=Math.pow(W,0.5);b.wfeel=W;
- if(sim.V4P.dragOn){b.grip=Math.max(b.grip*2.2,9);b.oversteer*=0.15;b.stability=Math.max(b.stability*2,4);b.steerRate*=0.6;b.hbGrip=Math.max(b.hbGrip,1.5);}
+ if(sim.V4P.dragOn){b.oversteer*=0.15;b.stability=Math.max(b.stability*2,4);b.steerRate*=0.6;b.hbGrip=Math.max(b.hbGrip,1.5);}
  // brake bias and AWD torque split
  const ideal=v47BbIdeal(b.front,b.cgh),bb=clamp((+b.bbias||ideal*100)/100,0.4,0.9);
  b.bbk=clamp(Math.min(ideal/bb,(1-ideal)/(1-bb)),0.55,1);b.bbOver=clamp((ideal-bb)/0.15,-1,1); // >0 rear-biased

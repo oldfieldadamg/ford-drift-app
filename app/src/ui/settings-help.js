@@ -15,7 +15,7 @@ export const HELP = {
   tiltSens: 'Higher = less tilt for full lock.',
   tiltInv: 'Use this if tilting left steers right on your phone.',
   pedals: 'Thumb slider: slide up for gas and down for brake on one bar under your right thumb. The further you slide, the harder it pushes. With tilt steering and the phone upright, slide on to the handbrake (P) or the clutch beside the bar and the gas stays where it was.',
-  footTwo: 'In time trial, race and drag the brake gets its own bar under your left thumb, so you can brake and accelerate together. Best with tilt steering. Drift keeps one combined bar.',
+  footTwo: 'In time trial and race the brake gets its own bar under your left thumb, so you can brake and accelerate together. Best with tilt steering. Drift keeps one combined bar. The Drag Strip always has a gas slider and a brake pedal.',
   sSplit: 'How much of the combined slider is gas. The rest is brake.',
   swap: 'Pedals on the left, steering on the right.',
   camDr: 'Press C during a run to change it.',

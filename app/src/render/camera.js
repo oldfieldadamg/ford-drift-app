@@ -11,7 +11,7 @@ export const CAMERAS = [
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
   { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
 ];
-const TOWED = 45;
+const TOWED = 45, ASIDE = 1.2; // radians: during a burnout the camera stands beside the car, on the side that the smoke blows away from. Behind it there would be nothing but smoke
 const UPRIGHT = 1.6; // an upright picture is narrow: the close camera stands this much further back, so that a sliding car fits. Always the same: going back with the car's angle looked like zooming with every tilt of the phone
 const DEFAULTS = { camDr: 0, camGr: 4 };
 /** Drift and the other modes each remember their own camera, under the live game's names. */
@@ -28,7 +28,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov, fast }: kept between frames. The physics sets yaw on a reset and shake on a hit
  * car   pose from pose.js, plus len and h (car size), and maxSpeed. With tow, a trailer, the camera stands further back and higher, so that both fit
- * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills, upright: the picture is higher than wide }
+ * view  { camera: one of CAMERAS, zoom, burnout: the car stands on the Drag Strip with spinning wheels, time (seconds), random, hills, upright: the picture is higher than wide }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
  * seat  (cam, car, dt) => { eye, target, up }: the driver's eyes, for COCKPIT. From cockpit/cockpit.js
@@ -61,8 +61,9 @@ export function moveCamera(cam, car, view, dt) {
     return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
   }
 
-  const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
-  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (close && view.upright ? UPRIGHT : 1) / zoom, 58 + back * 0.7);
+  cam.aside = (cam.aside || 0) + ((view.burnout ? 1 : 0) - (cam.aside || 0)) * Math.min(1, 3 * dt); if (cam.aside < 0.002) cam.aside = 0;
+  const way = cam.yaw - ASIDE * cam.aside, cos = Math.cos(way), sin = Math.sin(way), roof = close ? car.h || 14 : 0;
+  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (close && view.upright ? UPRIGHT : 1) / zoom, 58 + back * 0.7) + 24 * cam.aside;
   const height = under((close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom), 27 + back * 0.1); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];

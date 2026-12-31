@@ -30,7 +30,7 @@ const ABOUT = {
   endless: 'Ground without an end. It counts how far you get, your average speed, flips and, in the dunes, airtime. In the Rockies you roam freely and find trails.',
   ta: 'Set the fastest laps you can. Your best run is kept per car and track, and comes back as a ghost.',
   race: 'First across the line after the final lap wins. Trading paint costs time.',
-  drag: 'Two lanes, start lights and a timing slip. Hold BRAKE and GAS while the ambers count down, and let go of the brake on green.',
+  drag: 'A prepped strip with start lights and a timing slip. First a burnout: hold BRAKE and GAS until the tires are warm. Then hold both again while the ambers count down, and let go of the brake on green.',
 };
 export const TAGS = { race: 'RACING', drift: 'DRIFT', off: 'DIRT', drag: 'DRAG' };
 const GROUPS = { drift: 'Drift courses', loop: 'Circuits', stage: 'Mountain roads', mine: 'My tracks' };

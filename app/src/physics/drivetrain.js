@@ -160,7 +160,7 @@ export function v4pDrive(sim,c,inp,vf,dt,off,dirt,ofr){
  const M=c.v4pM,S=c.v4pS;if(!M||!S)return vf;
  const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
  e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
- e.awdF=sim.P.drive==='awd'?sim.P.awdF:0;e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(sim,c);e.cut=!!(c.dg&&c.dg.fin!=null);
+ e.awdF=sim.P.drive==='awd'?sim.P.awdF:0;e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(sim,c);e.cut=!!(c.dg&&c.dg.fin!=null);if(c.dg?.line)e.noUp=true; // a burnout stays in its gear
  let a=v4pTick(M,S,inp.throttle,dt,e);
  if(S.v>0.5&&!(inp.brake>0))a-=(1-inp.throttle)*(0.03+0.07*Math.min(1,S.x))*V4P_G; // engine braking off the throttle
  // v4.4: wheelspin revs. When the tyres can't take the power the engine spins up to the limiter and bounces off it (sound, tach), instead of sitting at clutch-slip revs

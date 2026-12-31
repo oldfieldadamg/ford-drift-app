@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { roadAt, paces, turnOf } from './middle.js';
 import { createSim } from '../src/physics/sim.js';
+import { STRIP } from '../src/physics/burnout.js';
 import { heldInTest } from '../src/physics/grip.js';
 import { trackCum } from '../src/physics/track.js';
 import { data, seeded } from './load.js';
+import { toTheLine } from './strip-driver.js';
 
 const DEG = 57.3, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const make = save => createSim({ ...data, save, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
@@ -59,13 +61,14 @@ for (const car of REAR) {
   });
 }
 
-test('the Drag Strip times are the tested ones or a touch quicker', () => { // Adam, Dec 25: like Car and Driver's, "a squeak faster perhaps"
+test('on plain asphalt with warm tires the times are the tested ones or a touch quicker', t => { // Adam, Dec 25: like Car and Driver's, "a squeak faster perhaps". What the prepped strip makes of them: burnout.test.js
   let compared = 0;
+  const usual = { ...STRIP }; Object.assign(STRIP, { prep: 1, cold: 1 }); t.after(() => Object.assign(STRIP, usual));
   for (const car of ['mustang', ...Object.keys(data.cars)]) {
     const sim = make({ gm: { dOpp: 'none' } });
     sim.start({ car, track: 'drag', mode: 'drag' });
     const d = sim.state.dg, { info } = sim.state.v4pM;
-    for (let k = 0; k < 60 * 40 && sim.mode === 'play'; k++) sim.step(1 / 60, { throttle: 1, brake: d.left != null || d.clk >= d.green + 0.1 ? 0 : 1 });
+    for (let k = 0; k < 60 * 40 && sim.mode === 'play'; k++) sim.step(1 / 60, toTheLine(sim.state) || { throttle: 1, brake: d.left != null || d.clk >= d.green + 0.1 ? 0 : 1 });
     assert.ok(d.fin != null, `${car} did not get to the end`);
     if (!info.real) continue;
     const { t60, q, t100 } = info.sp;

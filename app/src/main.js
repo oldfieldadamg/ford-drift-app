@@ -13,7 +13,7 @@ import { endRun } from './core/results.js';
 import { openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
-import { mergeInput, stagingInput } from './input/input.js';
+import { mergeInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
 import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
@@ -424,8 +424,7 @@ async function start() {
   }
   const loop = createLoop(dt => {
     if (robot) { advance(dt, robot.hands(sim)); return; }
-    const now = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
-    advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
+    advance(dt, mergeInput(keys.read(), pad.read(), touch.read()));
   });
   blockZoom(window, () => touch.on && !paused);
   secondFinger(window);
