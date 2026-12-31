@@ -51,7 +51,7 @@ export const oneCard = (tracks, last = []) => [...new Set(tracks.map(id => { con
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE, ...CRUISES };
 
 /** Tracks that are places of the off-road park now: { [old track]: where a run begins there, see PLACES in physics/park-door.js }. */
-export const MOVED = { river: 'river', rocktrail: 'sandstone' };
+export const MOVED = { __proto__: null, river: 'river', rocktrail: 'sandstone' };
 
 /** The track Drift is at home on: where a new player starts, and where one lands when a track is gone. */
 export const HOME = 'motorland';
