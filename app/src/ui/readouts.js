@@ -17,7 +17,7 @@ export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear 
 
 /** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). */
 export function readouts(state, track, switches) {
-  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-', roam = track.crawl || track.rocks; // free roam has no clock, trails time themselves (trails.js)
+  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-', roam = track.crawl; // free roam has no clock, trails time themselves (trails.js)
   const out = {
     score: null, mode: null,
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),

@@ -13,12 +13,12 @@ export const CAMERAS = [
 ];
 const TOWED = 45;
 const UPRIGHT = 1.6; // an upright picture is narrow: the close camera stands this much further back, so that a sliding car fits. Always the same: going back with the car's angle looked like zooming with every tilt of the phone
-const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
-/** Drift, rock trails and the other modes each remember their own camera; the first and the last under the live game's names. */
-export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
+const DEFAULTS = { camDr: 0, camGr: 4 };
+/** Drift and the other modes each remember their own camera, under the live game's names. */
+export const cameraKey = mode => (mode === 'drift' ? 'camDr' : 'camGr');
 /** The saved camera. */
-export function savedCamera(opts, mode, rocks) {
-  const key = cameraKey(mode, rocks), byId = id => CAMERAS.find(c => c.id === id && (rocks || !c.around));
+export function savedCamera(opts, mode) {
+  const key = cameraKey(mode), byId = id => CAMERAS.find(c => c.id === id && !c.around);
   return byId(opts[key]) || byId(DEFAULTS[key]);
 }
 /** low: the truck has a low range here. */

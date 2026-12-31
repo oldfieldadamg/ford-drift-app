@@ -39,6 +39,7 @@ export function simpler(opts, phone) {
   if (!['clean', 'min'].includes(o.hudStyle)) delete o.hudStyle;
   if (typeof o.minimap === 'string') o.minimap = o.minimap !== 'off';
   if (o.musicSrc === 'file') o.musicSrc = 'radio';
-  for (const k of ['camDr', 'camGr', 'camCr']) if (o[k] === 1 || o[k] === 2) delete o[k]; // HIGH and TOP-DOWN
+  delete o.camCr; // the camera on the rock trail, while that was a track of its own
+  for (const k of ['camDr', 'camGr']) if (o[k] === 1 || o[k] === 2) delete o[k]; // HIGH and TOP-DOWN
   return o;
 }

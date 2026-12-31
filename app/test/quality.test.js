@@ -40,7 +40,7 @@ test('an older save: what was switched off for speed becomes Low, every pixel on
   assert.equal(quality({ detail: false }, false), 'low');
   assert.equal(quality({ quality: 'high', detail: false }, false), 'high'); // chosen since
   const old = { ...Object.fromEntries(GONE.map(k => [k, false])), hudStyle: 'classic', minimap: 'north', musicSrc: 'file', camDr: 2, camGr: 1, camCr: 3, zoom: 1.2 };
-  assert.deepEqual(simpler(old, true), { quality: 'low', minimap: true, musicSrc: 'radio', camCr: 3, zoom: 1.2 });
+  assert.deepEqual(simpler(old, true), { quality: 'low', minimap: true, musicSrc: 'radio', zoom: 1.2 });
   assert.deepEqual([simpler({ minimap: 'off' }).minimap, simpler({ hudStyle: 'min' }).hudStyle], [false, 'min']);
   assert.ok(GONE.every(k => !SETTINGS.some(s => s.key === k)));
   assert.deepEqual([firstDefaults({}, true).rebuild, firstDefaults({ rebuild: false, v37: 1, vtc2: 1 }, true).quality], [undefined, 'high']);

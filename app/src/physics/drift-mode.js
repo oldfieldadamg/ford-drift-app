@@ -23,7 +23,7 @@ export function angleOn(sim, c = running(sim)) {
 export function angleCounts(sim, c = running(sim)) {
   const mode = gameType(sim, c), T = sim.TRACK_DEFS[c ? c.track : sim.save.track], model = sim.save.opts.tyreModel;
   if (mode === 'drift') return true;
-  return (mode === 'ta' || mode === 'race') && !c?.bot && !(T?.crawl || T?.rocks) && !(T?.surf === 'dirt' && sim.P?.kit?.on.includes('trailer')) && model !== 'new' && model !== 'classic';
+  return (mode === 'ta' || mode === 'race') && !c?.bot && !T?.crawl && !(T?.surf === 'dirt' && sim.P?.kit?.on.includes('trailer')) && model !== 'new' && model !== 'classic';
 }
 /** Does the car drive as in Drift? Always in that game type, elsewhere with the angle kit. */
 export function driftOn(sim, c = running(sim)) {

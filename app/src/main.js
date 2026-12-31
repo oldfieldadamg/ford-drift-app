@@ -131,7 +131,7 @@ async function start() {
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, data.world));
     await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
-    if (savedCamera(save.opts, sim.state.gm, sim.track.rocks).cockpit) await stage.sit(sim);
+    if (savedCamera(save.opts, sim.state.gm).cockpit) await stage.sit(sim);
     warmed = true;
     begin();
     if (!want.draft && !free) bookends.before();
@@ -161,7 +161,7 @@ async function start() {
     document.body.classList.remove('inmenu');
     rivals.visible = true;
     denting.show(true);
-    camera = savedCamera(sim.save.opts, sim.state.gm, sim.track.rocks);
+    camera = savedCamera(sim.save.opts, sim.state.gm);
     controls();
     pause(false);
   }
@@ -360,8 +360,7 @@ async function start() {
   let sitting; // the driver's seat is being made ready
   function take(next) {
     camera = next;
-    const { rocks } = sim.track;
-    if (rocks || !camera.around) sim.save.opts[cameraKey(sim.state.gm, rocks)] = camera.id;
+    if (!camera.around) sim.save.opts[cameraKey(sim.state.gm)] = camera.id;
     unsaved = true;
     if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else { hud.toast({ text: `CAMERA: ${camera.name}` }); crawling.explain(); seating.explain(); }
   }

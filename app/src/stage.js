@@ -239,11 +239,11 @@ export function createStage(canvas, scenery) {
       if (state.judged && !zonePaint) renderer.scene.add((zonePaint = makeZonePaint(surfaces.shape)).mesh);
       zonePaint?.update(still ? null : state.judged, sim.track, track.land);
       guide.update(sim, still || view.plain || sim.track.course || sim.track.cruise ? 'off' : opts.line || 'full');
-      const dry = !still && !wet && !sim.as48 && (sim.track.surf === 'dirt' || !!sim.track.rocks);
+      const dry = !still && !wet && !sim.as48 && sim.track.surf === 'dirt';
       smoke.update(state.parts, dust.update(sim, dt, dry && opts.ambience !== false), view);
       earth.update(clockOf(state));
       river?.update(state, pose, shown?.meta.dims, dt);
-      const deep = draws.deepRuts && (sim.track.surf === 'dirt' || !!sim.track.rocks);
+      const deep = draws.deepRuts && sim.track.surf === 'dirt';
       if (deep !== track.land.soft) track.land.soften(deep);
       hollows.follow(state.soil?.map, pose, (x, y) => terrainAt(sim.track, x, y, state.gi).h);
       wild.update(pose, view, weatherNow, dt, !still && opts.ambience !== false, renderer.info.triangles, (state.dg?.opp ? [state.dg.opp] : state.bots || []).filter(b => !b.gone));
@@ -256,7 +256,7 @@ export function createStage(canvas, scenery) {
       if (draws.photos) loadPhotos(surfaces.photos, photographed);
       surfaces.photos.update(dt, draws.photos);
       track.detail(draws.detail, draws.shade);
-      surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey && !sim.track.rocks) && !inside, pose); // on the rock trail the camera comes closer instead
+      surfaces.see((sim.track.theme === 'touge' || !!sim.track.survey) && !inside, pose);
       sceneShade.update(dt || 0, draws.sceneShade, pose);
       worn.update(sim.track, draws.wornRoad, pose);
       poles.update(track, sim.track, lamps, draws.poleLight, state, pose, dt || 0);

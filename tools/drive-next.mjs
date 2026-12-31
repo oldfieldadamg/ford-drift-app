@@ -259,7 +259,7 @@ for (const low of [false, true]) { // without and with a truck's low range
   const bar = await page.locator('.tbar').boundingBox(), brakeAt = [bar.x + bar.width / 2, bar.y + bar.height - 12, 1], view = () => page.evaluate(() => [game.sim.save.opts.camDr, game.paused, game.touch.read().brake > 0.5]);
   const tap = async name => { const b = await page.locator(`[data-do="${name}"]:visible`).first().boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2, 2]; await touch('touchStart', [brakeAt, at]); await touch('touchEnd', [at]); return view(); };
   await touch('touchStart', [brakeAt]);
-  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera'), [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
+  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera').then(() => page.waitForFunction(was => game.sim.save.opts.camDr !== was, second, { timeout: 40000 }).then(view, view)), /* the driver's seat is made ready first */ [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
   await touch('touchEnd', []);
   check('the camera button and others work while a thumb brakes', first !== second && second !== third && braked && waits && !still, `${first}, ${second}, ${third}; ${braked ? 'braking on' : 'the brake let go'}; ${waits ? 'paused' : 'no pause'}, ${still ? 'no way back' : 'back in the run'}`);
 
@@ -294,7 +294,8 @@ async function fingers() {
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
   await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
-  await page.waitForFunction(() => document.querySelector('#touch').classList.contains('looking')); // the game sets that by itself
+  await page.evaluate(() => { game.camera = 5; }); // PAN-AROUND, as CAM does
+  await page.waitForFunction(() => document.querySelector('#touch').classList.contains('looking')); // the game sets that by itself then
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); // no more pictures: this is about fingers
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
   const now = () => page.evaluate(() => ({ ...game.around(), ...game.touch.read() })), begin = () => page.evaluate(() => game.around({ turn: 3, up: 0.3, near: 1 })), bad = [];
