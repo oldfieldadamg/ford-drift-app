@@ -56,7 +56,7 @@ float window(vec3 toEye, vec3 n, float rough) { // the cabin as a box: where the
   return textureLod(uOpen, vec2(atan(q.z, q.x) / 6.2831853 + 0.5, acos(clamp(q.y, -1.0, 1.0)) / 3.1415927), 0.5 + 4.0 * rough).r;
 }`;
 const HEAD = `
-uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uLook[${COUNT}], uOver[${COUNT}], uWear[${COUNT}]; varying vec2 vCloth; flat varying float vKind; vec4 look, over, wear, weave, large; float nap = 0.0;${OPEN}`;
+uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uLook[${COUNT}], uOver[${COUNT}], uWear[${COUNT}]; varying vec2 vCloth; varying float vKind; vec4 look, over, wear, weave, large; float nap = 0.0;${OPEN}`;
 const LOOK_UP = `#include <color_fragment>
 {
   int k = clamp(int(vKind + 0.5) - ${RACE_FROM}, 0, ${COUNT - 1}); look = uLook[k]; over = uOver[k]; wear = uWear[k];
@@ -87,8 +87,8 @@ export async function raceMaterials(plain) {
   fine.onBeforeCompile = (shader, renderer) => {
     plain.onBeforeCompile(shader, renderer);
     Object.assign(shader.uniforms, open.u, { uCloth: { value: map }, uLook: { value: pick(l => [l.mean || 1, l.rough || 0, l.metal || 0, l.shine ?? 1]) }, uOver: { value: pick(l => [...(l.over || [SMUDGE, 1, 0]), l.nap || 0]) }, uWear: { value: pick(l => [...(l.bare || [2, 0]), l.dust || 0, 0]) } });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying vec2 vCloth; flat varying float vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = uv * ${TILES}.0; vKind = kind;`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCloth; flat varying float vKind;').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${HEAD.replace('varying vec2 vCloth; flat varying float vKind; ', '')}`)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying vec2 vCloth; varying float vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = uv * ${TILES}.0; vKind = kind;`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCloth; varying float vKind;').replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${HEAD.replace('varying vec2 vCloth; varying float vKind; ', '')}`)
       .replace('#include <color_fragment>', LOOK_UP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(weave.a + look.y + (large.a - 0.5) * 0.3, 0.08, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = look.z;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${TILT}`)
       .replace('#include <opaque_fragment>', `${BALANCE}\n#include <opaque_fragment>`)

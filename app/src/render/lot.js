@@ -29,7 +29,7 @@ function solidMaterial(skin, plates) {
 float nearer = madeOf == ${PAINT} ? ${FORE} : 0.0; // trim just below a panel stays below it, though both have fewer triangles than the model
 ${skin ? `if (vPlate > -0.5 && vSkin < ${LAYERS} && abs(vSpot.x) > 0.8) { vec4 on = uPlates[vSkin * 2 + (vSpot.x > 0.0 ? 0 : 1)]; vec2 at = (vec2(0.5 - 0.5 * sign(vSpot.x) * vSpot.z / ${ROOM}, 1.0 - vSpot.y / ${ROOM}) - on.xy) / max(on.zw, vec2(0.0001)); if (min(at.x, at.y) > -0.05 && max(at.x, at.y) < 1.05 && madeOf != ${PAINT}) nearer = ${2.5 * FORE}; }` : ''}
 if (nearer > 0.0) { vec4 fore = projectionMatrix * vec4(mvPosition.xyz * (1.0 - nearer / max(1.0, length(mvPosition.xyz))), 1.0); gl_Position.z = fore.z / fore.w * gl_Position.w; }`);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nflat varying float vPlate; uniform vec4 uPlates[${LAYERS * 2}];`);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying float vPlate; uniform vec4 uPlates[${LAYERS * 2}];`);
     // paint seen at a slant has the picture of what lies above or behind it: only where a view meets it squarely are its gaps right
     shader.fragmentShader = shader.fragmentShader.replace('vec3 c = look.a > 0.004', `if (known && madeOf == ${PAINT} && max(abs(n.x), max(abs(n.y), abs(n.z))) < 0.8) { // the view from the next side has to agree
     bool ends = abs(n.x) > 0.36 && abs(n.x) > abs(n.z) * 1.1 && abs(n.x) > n.y * 0.42; float s = n.x > 0.0 ? -0.5 : 0.5; vec4 beside = ends ? ${tile('side')} : n.x > 0.0 ? ${tile('front')} : ${tile('rear')};
@@ -40,7 +40,7 @@ if (nearer > 0.0) { vec4 fore = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 
     vec4 on = uPlates[vSkin * 2 + (n.x > 0.0 ? 0 : 1)]; vec2 spot = (at.xy - on.xy) / max(on.zw, vec2(0.0001)), grid = vec2(${COLS}.0, ${ROWS}.0); float number = floor(vPlate + 0.5);
     if (on.z > 0.0 && min(spot.x, spot.y) > 0.0 && max(spot.x, spot.y) < 1.0) look = textureGrad(skins, vec3((vec2(mod(number, grid.x), floor(number / grid.x)) + mix(vec2(0.03), vec2(0.97), spot)) / grid, uPlateLayer), step2[0] / on.zw / grid, step2[1] / on.zw / grid);
   }
-  vec3 c = look.a > 0.004`).replace('#include <common>', `#include <common>\n${skin ? '' : 'const int vSkin = 255; float glows = 0.0;'} ${skin ? `flat varying float vPlate; uniform vec4 uPlates[${LAYERS * 2}]; uniform float uPlateLayer;` : ''} ${STILL_HEAD}`)
+  vec3 c = look.a > 0.004`).replace('#include <common>', `#include <common>\n${skin ? '' : 'const int vSkin = 255; float glows = 0.0;'} ${skin ? `varying float vPlate; uniform vec4 uPlates[${LAYERS * 2}]; uniform float uPlateLayer;` : ''} ${STILL_HEAD}`)
       .replace('float roughnessFactor', `if (made == ${PAINT} || made == ${CLOTH}) diffuseColor.rgb *= 0.88 - 0.24 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
 bool lens = vSkin < 255 && (madeOf == ${LIGHT} || madeOf == ${TAIL}); float open = vSkin < 255 ? smoothstep(0.15, 0.9, vColor.r) : 1.0;
 if (lens) { glows = 0.0; soft = 0.12; if (made == ${PAINT}) made = 0; }

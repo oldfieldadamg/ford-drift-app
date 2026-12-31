@@ -14,7 +14,7 @@ const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 export function wholeCar(options, name, lamps, skin, Type = MeshStandardMaterial) {
   const m = new Type({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; flat varying int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; varying vec4 vMade; int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
 vec4 own = vec4(ghostPaint, 1.0);
 #ifdef USE_BATCHING_COLOR
 own = getBatchingColor(getIndirectIndex(gl_DrawID));
@@ -25,10 +25,13 @@ if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;
 float shine = 1.0;
 if (madeOf >= ${FIRST}) { shine = own.a > 1.5 ? uBraking[madeOf - ${FIRST}] : uRolling[madeOf - ${FIRST}]; vColor.rgb *= shine; } // see core/lamp-jobs.js
 if (madeOf == ${JOBS.LID}) { madeOf = ${PAINT}; vColor.rgb *= own.rgb; }
-if (madeOf == ${JOBS.POD}) madeOf = 0;`)
+if (madeOf == ${JOBS.POD}) madeOf = 0;
+vMade = vec4(madeOf == ${PAINT}, madeOf == ${GLASS}, madeOf == ${METAL}, madeOf > ${METAL} && madeOf < ${FIRST} ? 0 : madeOf);`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (shine < 0.01) transformed = vec3(0.0);');
     Object.assign(shader.uniforms, { ghostPaint: { value: GHOST }, ...lamps });
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int madeOf;').replace('#include <map_fragment>', 'int made = madeOf; float soft = 0.65;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMade;')
+      // some triangles of the simplest shapes lie between two materials, and a number on its way from 1 to 4 would pass the lamps: so what often meets has a share of its own, and the triangle is half of each
+      .replace('#include <map_fragment>', `int madeOf = vMade.x > 0.5 ? ${PAINT} : vMade.y > 0.5 ? ${GLASS} : vMade.z > 0.5 ? ${METAL} : max(vMade.x, max(vMade.y, vMade.z)) > 0.001 ? 0 : int(vMade.w + 0.5), made = madeOf; float soft = 0.65;`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = made == ${PAINT} ? 0.28 : made == ${GLASS} ? 0.05 : made == ${METAL} ? 0.32 : soft;`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = made == ${METAL} ? 0.5 : 0.0;`)
