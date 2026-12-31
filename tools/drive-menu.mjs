@@ -68,7 +68,7 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|depot': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', looks: {}, presets: { mustang: [{ n: 'Custom (Grip 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|depot': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -315,7 +315,7 @@ async function picking({ newPage, origin, check }) {
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   const go = key => page.evaluate(s => document.querySelector(s).click(), press(key)), bar = () => page.textContent('#menu .what span'), trail = [await bar()];
-  await driveMode(page, 'Sport / Track');
+  await driveMode(page, 'Grip');
   trail.push(await bar());
   await go('start');
   await driving(page);
@@ -324,13 +324,13 @@ async function picking({ newPage, origin, check }) {
   await go('mode-race');
   await go('mode-drift');
   trail.push(await bar());
-  check('another drive mode for one run', trail.join('|') === 'MotorLand SP \u00b7 Drift|MotorLand SP \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|MotorLand SP \u00b7 Drift', trail.join('|'));
+  check('another drive mode for one run', trail.join('|') === 'MotorLand SP \u00b7 Drift|MotorLand SP \u00b7 Drift \u00b7 Grip|s:Grip|MotorLand SP \u00b7 Drift', trail.join('|'));
   const handles = () => page.evaluate(() => [game.choice.mode, game.sim.tuning.driveModes().find(m => m.on).name].join()), practice = [];
   await go('mode-practice');
   practice.push(await handles());
-  for (const mode of ['Sport / Track', 'Drift']) { await go('to-tuning'); await driveMode(page, mode); await page.evaluate(() => game.menu.show('drive')); practice.push(await handles()); }
+  for (const mode of ['Grip', 'Drift']) { await go('to-tuning'); await driveMode(page, mode); await page.evaluate(() => game.menu.show('drive')); practice.push(await handles()); }
   await go('mode-drift');
-  check('in Practice the drive mode says how the car handles', practice.join('|') === 'drift,Drift|ta,Sport / Track|drift,Drift', practice.join('|'));
+  check('in Practice the drive mode says how the car handles', practice.join('|') === 'drift,Drift|ta,Grip|drift,Drift', practice.join('|'));
   const settled = car => page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), car, WAIT), where = () => page.evaluate(() => [game.choice.track, game.choice.mode, document.querySelector('[data-key="start"]').textContent].join());
   await half(page, 'off');
   await settled('ford_bronco_4dr_2022');

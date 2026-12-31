@@ -1,11 +1,12 @@
 // What the garage shows and changes: figures, paint, looks, tyres and parts. No screen here.
-import { CAR, TYRES } from './car-data.js';
+import { CAR, soldOn, TYRES } from './car-data.js';
 import { colorOf, curCar, effParams, lookOf, mayDrive, refreshParams, setLook, v27DriveOf, v27DriveOfDefault, v48HasOffMode, v48NoKit } from './cars.js';
 import { v4pStop } from './brakes.js';
 import { placeOf } from './chassis.js';
 import { CRAWLERS, shod } from './crawler.js';
 import { V42_DCAP, V4P_TPL, v4pAutoCls, v4pEnv, v4pInfo, v4pModelOf, v4pRun } from './drivetrain.js';
 import { persist } from './events.js';
+import { skidpad } from './grip.js';
 import { hook } from './low-range.js';
 import { against, fitted, gear, isFree, kitOf, modeUnder, partsFor, trial, tuneIn } from './parts.js';
 import { v26Ensure } from './settings.js';
@@ -71,9 +72,9 @@ export function createGarage(sim) {
     get car() { const { id, name, desc = '', author = '', len, h } = cur(); return { id, name, desc, author, len, h }; },
     /** The car itself, for its sound. */
     get raw() { return cur(); },
-    /** The car's figures with its tune and parts: [[text, share of the bar]]. */
+    /** The car's figures with its tune and parts: [[text, share of the bar]]. Grip: what it holds in a corner on dry asphalt, as road tests give it. */
     figures() {
-      const c = cur(), b = effParams(sim), stock = +c.base?.power || CAR.base.power, hp = v4pInfo(sim, c).sp.hp * (+tuneIn(sim, c).power || stock) / stock + b.kit.hp, bars = [[`Power ${Math.round(hp)} hp`, hp / 1000], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${(b.grip / 1.4).toFixed(1)}/10`, b.grip / 14], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];
+      const c = cur(), b = effParams(sim), stock = +c.base?.power || CAR.base.power, hp = v4pInfo(sim, c).sp.hp * (+tuneIn(sim, c).power || stock) / stock + b.kit.hp, held = skidpad(c) * b.shod * b.kit.grip, bars = [[`Power ${Math.round(hp)} hp`, hp / 1000], [`Top speed ${Math.round(b.maxSpeed * 0.22)} mph`, b.maxSpeed / 1000], [`Grip ${held.toFixed(2)} g`, held / 1.4], ['Agility', b.steerRate / 4], ['Off-road', b.offroad]];
       return bars.map(([text, share]) => [text, clamp(share, 0, 1)]);
     },
 
@@ -127,7 +128,7 @@ export function createGarage(sim) {
       if (on) part('free')[id] = 1;
       else {
         delete part('free')[id];
-        setLook(sim, cur(), { tyre: modeUnder(sim, cur()).ty || 'sport' });
+        setLook(sim, cur(), { tyre: modeUnder(sim, cur()).ty });
         if (!Object.hasOwn(this.drives, save().driveBy?.[id])) delete part('driveBy')[id];
       }
       retuned(sim);
@@ -140,7 +141,7 @@ export function createGarage(sim) {
     /** What the car does with these parts, or with those on it now, like a road test: { hp, kg, t60, q: s, trap: mph }. Some 20 ms. */
     sprint(parts) {
       const c = cur(), own = trial(sim, c, { parts }), M = v4pModelOf(sim, c), stock = +c.base?.power || CAR.base.power;
-      own.save.lookBy = { ...save().lookBy, [c.id]: { ...save().lookBy?.[c.id], tyre: 'sport' } }; // on asphalt, whatever tyres the drive mode brings
+      own.save.lookBy = { ...save().lookBy, [c.id]: { ...save().lookBy?.[c.id], tyre: soldOn(c) } }; // on asphalt, whatever tyres the drive mode brings
       const e = v4pEnv(own, c, { gm: 'drag', track: 'drag' }), kit = kitOf(own, c), hp = M.sp.hp * (+tuneIn(own, c).power || stock) / stock + kit.hp;
       const { t60, q, trap } = v4pRun(M, 40, e);
       return { hp, kg: M.kg * e.m, t60, q, trap };

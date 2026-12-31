@@ -73,9 +73,9 @@ export function helmetFor(kinds) {
   const ROUGH = [0.3, 0.55, 0.25, 0.95, 0.35, 0.48, 0.05, 0.6], METAL = 2; // by driver.json's kinds
   const trim = clone(kinds[0], 'driver-trim', { vertexColors: true, envMapIntensity: 0.6 }, shader => {
     shader.uniforms.uTrim = { value: ROUGH };
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float sort, dim; flat varying int vSort; varying float vDim;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSort = int(sort + 0.5); vDim = dim;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nflat varying int vSort; varying float vDim; uniform float uTrim[8];')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uTrim[vSort];').replace('#include <metalnessmap_fragment>', `float metalnessFactor = vSort == ${METAL} ? 1.0 : 0.0;`)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float sort, dim; varying float vSort, vDim;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSort = sort; vDim = dim;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSort, vDim; uniform float uTrim[8];')
+      .replace('#include <roughnessmap_fragment>', 'int made = int(vSort + 0.5); float roughnessFactor = uTrim[made];').replace('#include <metalnessmap_fragment>', `float metalnessFactor = made == ${METAL} ? 1.0 : 0.0;`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vDim; reflectedLight.directDiffuse *= mix(0.35, 1.0, vDim); reflectedLight.indirectSpecular *= vDim; reflectedLight.directSpecular *= vDim;');
   });
   // What the visor mirrors is added to what is seen through it, never thinned out by how clear it is.

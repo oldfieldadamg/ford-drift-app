@@ -8,6 +8,7 @@ import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { hurtBy } from './hurt.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
+import { joinGrips } from './one-grip.js';
 import { shopMigrate, v48OffCtx, v51Drop } from './presets.js';
 import { aidsOf } from './road.js';
 import { gear, kitOf } from './parts.js';
@@ -51,6 +52,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
   Object.assign(sim, { anyCar, anyPart });
   for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
+  joinGrips(sim);
   shopMigrate(sim);
   refreshParams(sim);
   ready = true;

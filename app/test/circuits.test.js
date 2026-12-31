@@ -62,3 +62,7 @@ test('a driver who brakes on red gets round every one of them', () => {
     assert.ok(!lap.lost && lap.off < 0.05, `${key}: ${lap.time.toFixed()} s, ${lap.off.toFixed(2)} s off the road`);
   }
 });
+
+test('red starts early enough where bumps make the wheels light on the brakes', () => { // before the slowest corner of the Nürburgring. Three cars went straight on there up to 7.1
+  for (const car of ['ford_gt_2017', 'chevrolet_corvette_c8']) { const lap = follow(car, 'nurb'); assert.ok(!lap.lost && lap.off < 0.05, `${car}: ${lap.off.toFixed(2)} s off the road`); }
+});

@@ -33,6 +33,8 @@ It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or
 
 ## Why not only the steering angle
 
+The other mode for asphalt is Grip: the car as it comes. Up to 7.1 it was three, Sport / Track, Stock and Drag, which differed only in made-up grip (20 and 25% more, or none), without any part fitted. Adam had that removed on Dec 31. What is left of them in saves: `physics/one-grip.js`.
+
 Up to 7.0 the game type chose tires, differential and launch and the drive mode the 65 degrees. They could disagree: Drift with the Stock drive mode had 35 degrees, a time trial with the Drift mode 65 degrees on road tires.
 
 The angle alone does not make a car drift there. A handbrake turn, then full gas and still hands, 85% help, 30 runs each: how many slide between 15 and 70 degrees for 3 s, and in brackets how many spin.

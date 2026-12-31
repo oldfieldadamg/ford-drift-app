@@ -3,7 +3,7 @@ import { HOW } from './catch-up.js';
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v), same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b), number = v => typeof v === 'number' && Number.isFinite(v);
 const earned = (b, m, t) => (number(b) && number(m) && number(t) ? Math.max(0, t + m - b) : Math.max(+m || 0, +t || 0)); // what each tab has won or spent counts
-const ONE = ['wx', 'gmPick', 'before53', 'before62', 'sides']; // belong together: never half of each
+const ONE = ['wx', 'gmPick', 'before53', 'before62', 'before72', 'sides']; // belong together: never half of each
 
 function join(key, b, m, t) {
   if (same(m, b)) return t;
