@@ -1,7 +1,8 @@
 // The online boards, driver names and community tracks in the game. The rules are in online/, where nothing knows of the game.
 import cards from '../data/track-cards.json';
 import { keepResult } from './core/device-boards.js';
-import { NUMBER, OLD_SEASONS, SEASON, VERSION } from './core/version.js';
+import { HOME } from './core/choose.js';
+import { NUMBER, SEASON, VERSION } from './core/version.js';
 import { afterRun } from './online/after.js';
 import { boardFor, boardTracks, boardsOf } from './online/boards.js';
 import { createCommunity } from './online/community.js';
@@ -24,7 +25,7 @@ export function createConnecting(m) {
   const server = serverFor(location, m.storage), save = () => m.sim.save, isStage = id => !!cards[id]?.open;
   const picked = () => { const gm = v27GM({ save: structuredClone({ gm: save().gm }) }); return gm.practice ? { ...gm, taLaps: 0 } : gm; }; // practice has no last lap
   const usual = track => boardFor(track, isStage(track), save().opts.time, picked());
-  const view = { track: 'fair', board: '', season: SEASON, key: '' }, shared = { q: '', filter: 'all', said: '', list: undefined, error: '' };
+  const view = { track: HOME, board: '', key: '' }, shared = { q: '', filter: 'all', said: '', list: undefined, error: '' };
   const store = server && createStore({ server, fetch: (...a) => fetch(...a), storage: m.storage, makeRoom: m.makeRoom }), common = { store, save, changed: m.changed };
   const names = server && createNames(common), scores = server && createScores({ store, names, season: SEASON }), unsent = server && createUnsent({ storage: m.storage, season: SEASON, scores });
   const tracks = server ? createCommunity({ ...common, names, tracks: () => m.sim.tracks, version: NUMBER }) : { mine: () => false, local: () => undefined };
@@ -50,14 +51,13 @@ export function createConnecting(m) {
   }
   const online = {
     on: !!server, OFF: 'Online boards and shared tracks only work on the game\u2019s own page.', PREVIEW, season: SEASON, scores, unsent, tracks, view, shared, usual, isStage, askName,
-    seasons: Object.fromEntries([[SEASON, PREVIEW ? `${VERSION} (test)` : `${NUMBER} (this version)`], ...OLD_SEASONS.map(s => [s, s.slice(1)])]),
     get name() { const n = tidy(save().driver); return valid(n) ? n : ''; },
     get posting() { return save().opts.fblPost !== false; }, get sharing() { return save().opts.fctShare !== false; },
     keep: m.keepTrack, drive: m.driveTrack,
     /** Opens the boards at this track, or at the one that is picked. */
     look(track = m.choice.track, board) {
-      const t = Object.hasOwn(boardTracks, track) ? track : 'fair';
-      Object.assign(view, { track: t, board: board || usual(t), season: SEASON, key: '' });
+      const t = Object.hasOwn(boardTracks, track) ? track : HOME;
+      Object.assign(view, { track: t, board: board || usual(t), key: '' });
     },
     hasBoards: track => Object.hasOwn(boardTracks, track),
     /** After the results are on the screen. counts: false for a run that the page address chose. */

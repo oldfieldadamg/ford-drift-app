@@ -22,7 +22,6 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | 911 Turbo S | 3.7 flat six, two turbos | 7200 |
 | BMW 525i | 2.5 straight six | 6500 |
 | Silvia S13 K's | 2.0 four, one turbo (SR20DET) | 7500 |
-| Cartoon Sports Car | the same flat six: Adam sees it as a small 911 | 7000 |
 | AE86 | 1.6 with throttle bodies | 7600 |
 | AE86 BEAMS coupe | 2.0 four with throttle bodies (3S-GE) | 7700 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
@@ -166,4 +165,4 @@ Loudness: `AS_LOUD` makes it as loud as the loops on average over the cars, abou
 ## Known
 
 - Compared with real recordings: the 5.0 (5.1 dB off on average; the loops 8.5), the GT40's, the 911 Turbo S's, the Silvia's, the AE86 BEAMS coupe's and, only at idle, the BMW 525i's. Nobody but Adam has listened to the engines, and he heard them on the sample page, not in the game.
-- In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22, the GTD and the Cartoon Sports Car jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.
+- In Time Attack on the skid pad, at full gas in a straight line, the automatic gearbox of the RB22 and the GTD jumps between two gears many times a second (100 to 160 changes in 16 seconds, in a test that holds the car in place). The sound ignores it; the gearbox is not changed.

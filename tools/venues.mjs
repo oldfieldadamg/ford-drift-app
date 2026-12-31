@@ -2,11 +2,11 @@
 //   node tools/venues.mjs [track ...]   after a change to the pieces or to the plans below; without names all of them
 // Nothing stands on or close to any part of a track, in another solid thing, or in another piece. Which pieces belong to which region, and after which photos: docs/own-scenery.md.
 import fs from 'node:fs';
-import { onTrail, placeAt } from '../app/src/physics/rock-trail.js';
 import { joinSolid } from '../app/src/core/join-solid.js';
 import { inPolygon, laneEdge, pairs } from '../app/src/physics/circuit.js';
 import * as ground from '../app/src/physics/park.js';
 import { openGround } from '../app/src/physics/park-door.js';
+import { tracksIn } from '../app/src/core/layouts.js';
 import { createState } from '../app/src/physics/state.js';
 import { elevAt } from '../app/src/physics/terrain.js';
 import { edgeAt } from '../app/src/physics/survey.js';
@@ -27,8 +27,7 @@ openGround(ground);
 openPark(park);
 openSurveyed(surveyed);
 
-const METRE = 10.17, START_SPOT = 8, // metres along the Sandstone Trail
-  file = name => new URL(`../app/data/${name}`, import.meta.url), json = name => JSON.parse(fs.readFileSync(file(name)));
+const METRE = 10.17, file = name => new URL(`../app/data/${name}`, import.meta.url), json = name => JSON.parse(fs.readFileSync(file(name)));
 const info = Object.fromEntries(['desert', 'circuit', 'jp', 'gb', 'eu', 'us', 'rockies'].flatMap(s => Object.entries(json(`scenery/${s}.json`).models).filter(([n]) => !n.endsWith('.far')).map(([n, m]) => [`${s}/${n}`, m])));
 
 // ---- what belongs where
@@ -53,16 +52,16 @@ export const TRACKS = {
   brands: only('gb', { country: 'kent' }), lydden: only('gb', { country: 'kent', big: ['gb/marquee', 'gb/bus'] }),
   spa: only('eu', { country: 'ardennes', far: WAFFLES, flags: ['be', 'de'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }), zandvoort: only('eu', { country: 'dunes', far: WAFFLES, flags: ['nl', 'orange'], big: ['eu/concrete', 'eu/pagodas', 'circuit/screen'], stalls: ['eu/frites', 'eu/waffles', 'circuit/loos'] }),
   nurb: only('eu', { country: 'eifel', flags: ['de', 'de'] }), rbring: only('eu', { country: 'styria', flags: ['at', 'de'], big: ['eu/alp', 'eu/pagodas', 'circuit/screen'] }),
-  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), fair: only('us', { step: 0.7 }), depot: only('us', { step: 0.7 }), ridge: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), irwindale: only('us', { country: 'irwindale', speedway: true }), m1concourse: only('us', { country: 'pontiac', bare: true }),
-  motorland: { region: 'jp', country: 'aomori', motorland: true }, ebisuminami: { region: 'jp', minami: true }, rocktrail: { region: 'desert', desert: true }, park: { region: 'desert', rockies: true },
+  laguna: only('us', { country: 'monterey' }), roadatlanta: only('us', { country: 'georgia' }), depot: only('us', { step: 0.7 }), ddc: only('us', { country: 'dearborn', bare: true }), mcentral: only('us', { country: 'corktown', central: true }), mctoday: only('us', { country: 'corktown', central: true }), burnyard: only('us', { country: 'irwindale', yard: true }), irwindale: only('us', { country: 'irwindale', speedway: true }), m1concourse: only('us', { country: 'pontiac', bare: true }), usair: only('us', { country: 'shawano', built: true }),
+  motorland: { region: 'jp', country: 'aomori', motorland: true }, ebisuminami: { region: 'jp', minami: true }, park: { region: 'desert', rockies: true },
 };
 
 // ---- finding room
 
-const sim = createState({ save: undefined, colliders: {}, real: Object.fromEntries(fs.readdirSync(file('tracks/')).filter(n => n.startsWith('survey-')).map(n => [n.slice(7, -5), json(`tracks/${n}`)])), touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
+const sim = createState({ save: undefined, colliders: {}, real: Object.assign({}, ...fs.readdirSync(file('tracks/')).filter(n => n.startsWith('survey-')).map(n => tracksIn(n.slice(7, -5), json(`tracks/${n}`)))), touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
 
 function yard(key, country) {
-  const T = prepTrack(sim, key), n = T.pts.length, hw = T.width / 2, world = buildWorld({ key, track: T, pad: sim.SKID, zones: true, dressed: country && { country }, countryside }), rnd = mulberry(key.length * 131 + n), solid = joinSolid(json(`colliders/${key}.json`), { b: [], c: world.woods || [], city: world.city });
+  const T = prepTrack(sim, key), n = T.pts.length, hw = T.width / 2, world = buildWorld({ key, track: T, pad: sim.SKID, dressed: country && { country }, countryside }), rnd = mulberry(key.length * 131 + n), solid = joinSolid(json(`colliders/${key}.json`), { b: [], c: world.woods || [], city: world.city });
   const at = (i, along, across) => { i = T.open ? Math.max(0, Math.min(n - 1, Math.round(i))) : ((Math.round(i) % n) + n) % n; const p = T.pts[i], t = T.tan[i], q = T.nrm[i]; return [p[0] + t[0] * along + q[0] * across, p[1] + t[1] * along + q[1] * across, t, q]; };
   const cells = new Map(), CELL = 120, key2 = (x, y) => Math.floor(x / CELL) * 65536 + Math.floor(y / CELL);
   const block = (x, y, hx, hy, a, room) => { const r = Math.hypot(hx, hy) + 40, b = { x, y, hx: hx + room, hy: hy + room, c: Math.cos(a), s: Math.sin(a) }; for (let u = Math.floor((x - r) / CELL); u <= Math.floor((x + r) / CELL); u++) for (let v = Math.floor((y - r) / CELL); v <= Math.floor((y + r) / CELL); v++) { const k = u * 65536 + v; cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } };
@@ -73,7 +72,7 @@ function yard(key, country) {
   const hit = (x, y) => (cells.get(key2(x, y)) || []).some(b => { const dx = x - b.x, dy = y - b.y; return Math.abs(dx * b.c - dy * b.s) < b.hx && Math.abs(dx * b.s + dy * b.c) < b.hy; });
   const venue = { ...(country && { country, city: world.city }), names: [], things: [], b: [], c: [...(world.woods || [])] }, name = n1 => { const k = venue.names.indexOf(n1); return k < 0 ? venue.names.push(n1) - 1 : k; }, round = (v, k = 1) => Math.round(v * 10 ** k) / 10 ** k;
   const height = T.elev ? (x, y) => elevAt(T, x, y) : () => 0;
-  const away = T.survey && !T.rocks ? (x, y) => edgeAt(T, x, y) : (x, y, m) => trackQuery(sim, T, x, y, hw + m + 1).d - hw; // how far from the asphalt, at least up to m
+  const away = T.survey ? (x, y) => edgeAt(T, x, y) : (x, y, m) => trackQuery(sim, T, x, y, hw + m + 1).d - hw; // how far from the asphalt, at least up to m
   /** Puts a piece with its middle at x, y, its front turned by a. room: how far from the asphalt. track: how far from the track itself, for what stands on asphalt. slope: most difference of height under it, in metres. Returns whether there was room. */
   function put(what, x, y, a, { size = 1, room = 88, slope = 0.6, sink = 0, force = false, free = false, tight = 0, track = 0 } = {}) {
     const m = info[what], k = size * METRE, [x0, x1, z0, z1] = m.wide.map(v => v * k), c = Math.cos(a), s = Math.sin(a), hs = [];
@@ -192,39 +191,14 @@ function minami() { // on hills: only small things, where it is level
   return Y;
 }
 
-function desert() {
-  const Y = yard('rocktrail'), { T, rnd, put, height } = Y, M = METRE, pick = list => list[Math.floor(rnd() * list.length)], range = (n, name) => Array.from({ length: n }, (_, k) => `desert/${name}-${k + 1}`);
-  const trail = (x, y) => onTrail(x, y).d, mid = [T.ww / 2, T.wh / 2], some = (list, count, reach, keep, more, tries = 14) => { for (let k = 0, done = 0; done < count && k < count * tries; k++) { const x = mid[0] + (rnd() * 2 - 1) * (T.ww / 2 + reach * M), y = mid[1] + (rnd() * 2 - 1) * (T.wh / 2 + reach * M); if (trail(x, y) < keep) continue; const m = typeof more === 'function' ? more() : more; done += put(pick(list), x, y, m?.a ?? rnd() * 6.28, { room: -1e9, ...m }); } };
-  const by = (what, s, side, more = {}) => { const [x, y, way] = placeAt(s, side), to = side ? way - Math.PI / 2 * Math.sign(side) : way + Math.PI; return put(`desert/${what}`, x, y, Math.atan2(Math.cos(to), Math.sin(to)) + (more.turn || 0), { room: -1e9, slope: 2.2, sink: 0.05, force: !!more.force, ...more }); };
-  // the settlement at the foot of the hill
-  by('ranch', START_SPOT + 6, 0, { size: 1.75, force: true });
-  const town = [['tank', 26, 22], ['pump', 12, -24], ['cabin-logs', 34, -24], ['pickup', 18, 15], ['wagon', 6, 17], ['tank-small', 48, 28], ['headframe', 70, -34], ['cart', 62, -20], ['cabin-stone', 92, 32], ['barrels', 28, -15], ['crates', 31, 13.5], ['trough', 13, 12.5], ['skull', 21, -8.5], ['skull', 120, 9]];
-  for (const [what, s, side] of town) for (let k = 0; k < 24; k++) if (by(what, s + (k % 5 - 2) * 3, side * (1 + 0.12 * Math.floor(k / 5)), { slope: 1.4 + k * 0.1 })) { if (what === 'pump') { const t = Y.venue.things.at(-1); Y.venue.things.push([Y.venue.names.push('desert/pump-wheel') - 1, t[1] + 0.62 * M * Math.sin(t[3]), t[2] + 0.62 * M * Math.cos(t[3]), t[3], 1, Math.round(((t[5] || 0) + 9.62 * M) * 10) / 10]); } break; }
-  // cliffs and rocks, near ones first; the big ones stand out in the plain
-  const wide = Math.hypot(T.ww, T.wh) / 2;
-  [['cliff-long', 0.62, 1.12, 1.1], ['cliff-nose', 2.4, 1.06, 1.1], ['cliff-broken', 3.6, 1.1, 1.15], ['arch', 1.55, 0.88, 1.3], ['fins', 4.5, 0.86, 1.2], ['balanced', 5.6, 0.8, 1.1], ['ledge', 5.1, 0.78, 1], ['spires', 0.1, 0.95, 1.2], ['cliff-long', 5.1, 1.7, 1.5], ['cliff-nose', 1.1, 1.75, 1.5], ['cliff-broken', 0, 1.75, 1.6], ['mesa', 1.9, 5.2, 1], ['mesa', 4.1, 6.4, 1.25], ['butte', 0.35, 4.4, 1], ['butte', 3.1, 4.8, 0.85], ['butte', 5.4, 5.4, 1.1], ['mesa', 6, 7.4, 1.1]].forEach(([what, a, far, size]) => {
-    for (let k = 0; k < 14; k++) { const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.09, x = mid[0] + Math.cos(b) * wide * far * (1 + k * 0.03), y = mid[1] + Math.sin(b) * wide * far * (1 + k * 0.03); if (trail(x, y) < 14 + info[`desert/${what}`].reach * size * 0.9) continue; if (put(`desert/${what}`, x, y, Math.atan2(mid[0] - x, mid[1] - y) + 0.3 * (rnd() - 0.5), { room: -1e9, size, slope: 14, sink: far > 4 ? 0 : 0.6 })) return; }
-    console.log(`  rocktrail: no room for ${what}`);
-  });
-  some(['desert/goblins-1', 'desert/goblins-2'], 5, 30, 14, () => ({ slope: 1.5, sink: 0.2 }));
-  some([...range(5, 'rocks'), 'desert/slabs'], 52, 45, 8, () => ({ size: 0.7 + rnd() * 0.9, slope: 2.4, sink: 0.15 }));
-  // fences along the plain at the start, poles of the old telegraph line
-  for (const side of [-7.5, 7.5]) for (let k = 0; k < 3; k++) { const [x, y, way] = placeAt(START_SPOT + 11 + k * 9, side); put(`desert/fence-${k % 2 + 1}`, x, y, -way, { room: -1e9, slope: 1.2, sink: 0.1 }); }
-  for (let k = 0; k < 9; k++) put(`desert/pole-${k % 3 + 1}`, -260 + k * 42 * M, T.wh + 150 + 40 * Math.sin(k), 0.1, { room: -1e9, slope: 3 });
-  // plants: junipers on the rock, cacti and bushes in the plain, more of them near the trail
-  some(range(4, 'juniper'), 62, 60, 8, () => ({ size: 0.8 + rnd() * 0.7, slope: 2.6, sink: 0.12 })); some(range(2, 'snag'), 9, 40, 7, () => ({ slope: 2.2, sink: 0.1 }));
-  some(range(4, 'saguaro'), 15, 70, 12, () => ({ size: 0.85 + rnd() * 0.35, slope: 1.2 })); some([...range(2, 'ocotillo'), ...range(2, 'cholla'), ...range(2, 'barrel'), ...range(3, 'pear')], 70, 45, 6.5, () => ({ size: 0.9 + rnd() * 0.5, slope: 1, sink: 0.03 }));
-  some(range(4, 'sage'), 190, 45, 5.6, () => ({ size: 0.8 + rnd() * 0.7, slope: 1.3, sink: 0.04 })); some(range(3, 'yucca'), 60, 40, 5.6, () => ({ slope: 1, sink: 0.03 })); some(range(3, 'grass'), 190, 25, 5, () => ({ size: 0.9 + rnd() * 0.7, slope: 1 }));
-  return Y;
-}
-
-/** What the miners left in the Rocky Mountains of the off-road park. Each piece looks around its place for ground that has the slope it was made for, and keeps off the trails and the creeks. */
+/** What the miners left in the Rocky Mountains of the off-road park, and the old ranch at its Sandstone Trail. Each piece looks around its place for ground that has the slope it was made for, and keeps off the trails and the creeks. */
 function rockies() {
-  const Y = yard('park'), { T, venue, height, rnd } = Y, { park } = T, M = METRE, h = (x, z) => height(x * M, z * M) / M, round = (v, k = 1) => Math.round(v * 10 ** k) / 10 ** k, name = n => { n = `rockies/${n}`; const k = venue.names.indexOf(n); return k < 0 ? venue.names.push(n) - 1 : k; };
+  const nameOf = n => (n.includes('/') ? n : `rockies/${n}`);
+  const Y = yard('park'), { T, venue, height, rnd } = Y, { park } = T, M = METRE, h = (x, z) => height(x * M, z * M) / M, round = (v, k = 1) => Math.round(v * 10 ** k) / 10 ** k, name = n => { n = nameOf(n); const k = venue.names.indexOf(n); return k < 0 ? venue.names.push(n) - 1 : k; };
   const off = (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; }, taken = venue.clear = [];
   /** drop: how far its ground falls from back to front. room: how far around the place to look. turn: only this way, or all of them. keep: from the trail. */
   function site(what, [x0, z0], { drop = 0, room = 20, turn, keep = 1.2, sink = 0.1, size = 1, most = 1.2, solid = true, stone = false } = {}) {
-    const m = info[`rockies/${what}`], [a0, a1, b0, b1] = m.wide.map(v => v * size), spot = (x, z, a, u, v) => [x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a)];
+    const m = info[nameOf(what)], [a0, a1, b0, b1] = m.wide.map(v => v * size), spot = (x, z, a, u, v) => [x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a)];
     let best = Infinity, at;
     for (let r = 0; r <= room; r += 2) for (let q = 0; q < (r ? 12 : 1); q++) for (const by of turn === undefined ? Array.from({ length: 16 }, (_, k) => k * Math.PI / 8) : [-0.3, -0.15, 0, 0.15, 0.3].map(v => v + turn)) {
       const x = x0 + r * Math.cos(q * 0.5236), z = z0 + r * Math.sin(q * 0.5236), rest = []; let free = true;
@@ -243,8 +217,19 @@ function rockies() {
   for (const [what, at, more] of SITES) site(what, Array.isArray(at) ? at : by(...at.split(' ').map((v, i) => (i ? +v : v))), more);
   for (const t of park.trails) if (t.rocky && t.id === 'steps') for (let s = 40; s < t.length; s += 55) site('cairn', by(t.id, s, (s / 55 | 0) % 2 ? 3.4 : -3.4), { room: 3, keep: 0.5, solid: false, size: 0.8 + rnd() * 0.5, most: 1.6, stone: true });
   for (const t of park.trails) if (t.rocky && t.id !== 'canyon') for (let s = 25; s < t.length; s += 11) { const y = (rnd() < 0.5 ? -1 : 1) * (t.half + 2 + rnd() * 14), at = by(t.id, s, y), k = 1 + Math.floor(rnd() * 4); if (park.grows('talus', ...at) > 0.3 || park.bare(...at) > 0.4 || rnd() < 0.15) site(`rock-${k}`, at, { room: 0, turn: rnd() * 6.28, size: 0.7 + rnd() * 0.8, sink: 0.25, keep: 0.6, most: 5, stone: true, solid: k !== 4 }); }
+  // the ranch: its gate over the Sandstone Trail, everything looks at the trail
+  const facing = (s, y) => { const [x, z, way] = park.placeAt('sandstone', s, y); return [x / M, z / M, y ? Math.PI / 2 - way + Math.PI / 2 * Math.sign(y) : -Math.PI / 2 - way]; };
+  { const [x, z, a] = facing(11, 0), b = 3 * 1.75; venue.things.push([name('desert/ranch'), round(x * M), round(z * M), round(a, 3), 1.75, round((h(x, z) - 0.05) * M)]); for (const e of info['desert/ranch'].rounds) venue.c.push([(x + e[0] * 1.75 * Math.cos(a)) * M, (z - e[0] * 1.75 * Math.sin(a)) * M, e[2] * 1.75 * M].map(v => round(v, 2))); taken.push([round(x), round(z), b]); }
+  for (const [what, s, y, more] of RANCH) { const [x, z, turn] = facing(s, y), at = site(what, [x, z], { turn, room: 16, sink: 0.05, most: 2, ...more }); if (at && what === 'desert/pump') { const t = venue.things.at(-1); venue.things.push([name('desert/pump-wheel'), round(t[1] + 0.62 * M * Math.sin(t[3])), round(t[2] + 0.62 * M * Math.cos(t[3])), t[3], 1, round(t[5] + 9.62 * M)]); } }
+  for (const side of [-7.5, 7.5]) for (let k = 0; k < 3; k++) { const [x, z, way] = park.placeAt('sandstone', 17 + k * 9, side); venue.things.push([name(`desert/fence-${k % 2 + 1}`), round(x), round(z), round(-way, 3), 1, round(height(x, z) - 0.1 * M)]); }
+  for (let s = 4; s < 262; s += 5.2) { const y = (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * rnd() * 26), [x, z] = facing(s, y), k = 1 + Math.floor(rnd() * 6); site(`desert/${k > 5 ? 'slabs' : `rocks-${k}`}`, [x, z], { room: 0, turn: rnd() * 6.28, size: 0.7 + rnd() * 0.9, sink: 0.2, keep: 1.4, most: 5, stone: true }); }
   return Y;
 }
+/** The old ranch at the Sandstone Trail: [piece, s along the trail, y to its right, how to look for ground]. */
+const RANCH = [
+  ['desert/tank', 26, 22], ['desert/pump', 12, -24], ['cabin-logs', 34, -24, { most: 3 }], ['desert/pickup', 18, 15], ['desert/wagon', 6, 17], ['desert/tank-small', 48, 28, { most: 3 }], ['headframe', 70, -34, { most: 4 }], ['cart', 62, -20, { most: 3 }],
+  ['desert/barrels', 28, -15], ['desert/crates', 31, 13.5], ['desert/trough', 13, 12.5], ['desert/skull', 21, -8.5], ['desert/skull', 120, 9, { most: 3 }], ['desert/arch', 92, 44, { room: 30, most: 6, sink: 0.6 }], ['desert/balanced', 205, 30, { room: 30, most: 8, sink: 0.6 }], ['desert/goblins-1', 80, 24, { room: 20, most: 4, sink: 0.3 }], ['desert/snag-1', 40, 10, { most: 3 }], ['desert/snag-2', 170, -12, { most: 4 }],
+];
 /** [piece, "trail s y" or [x, z] in metres, how to look for ground]. The power house and the mines stand about where the real ones do. */
 const SITES = [
   ['power-house', [2931, 1272], { room: 60, most: 6, sink: 0 }],
@@ -288,7 +273,8 @@ const asked = process.argv.slice(2);
 fs.mkdirSync(file('venues'), { recursive: true });
 for (const [key, plan] of Object.entries(TRACKS)) {
   if (asked.length && !asked.includes(key)) continue;
-  const { venue } = plan.desert ? desert() : plan.rockies ? rockies() : plan.minami ? minami() : plan.motorland ? motorland() : plan.central ? central(key) : plan.yard ? burnYard() : plan.speedway ? speedway() : sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
+  const { venue } = plan.rockies ? rockies() : plan.minami ? minami() : plan.motorland ? motorland() : plan.central ? central(key) : plan.yard ? burnYard() : plan.speedway ? speedway() : plan.built ? yard(key, plan.country) : // everything there is built by world/build/raceway.js
+     sim.TRACK_DEFS[key].circuit ? mapped(key, plan) : circuit(key, plan), sets = [...new Set(venue.names.map(n => n.split('/')[0]))], out = { region: plan.region, sets: plan.rockies ? sets : plan.region === 'desert' ? ['desert'] : [...new Set([...sets, plan.region])], ...(Array.isArray(plan.flags) && { flags: { eu1: plan.flags[0], eu2: plan.flags[1] } }), ...venue };
   fs.writeFileSync(file(`venues/${key}.json`), `${JSON.stringify(out)}\n`);
   const count = {}; for (const [k] of venue.things) count[venue.names[k]] = (count[venue.names[k]] || 0) + 1;
   console.log(`${key}: ${venue.things.length} pieces, ${venue.b.length} boxes and ${venue.c.length} round things to hit`);

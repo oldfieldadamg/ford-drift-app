@@ -7,7 +7,7 @@ import { clamp } from './util.js';
 
 export const ONE_G=99.6; // real gravity, units/s2
 /** Gravity for jumps and the suspension: real, times the setting in Settings > Developer. v4.8 had 2.5 times as much, to keep flights off its tall ramps short. */
-export const jumpG=(sim)=>sim.as48?250*clamp(+sim.save.opts.jGrav||1,0.3,3):ONE_G*clamp(+sim.save.opts.airG||1,0.3,3);
+export const jumpG=(sim)=>ONE_G*clamp(+sim.save.opts.airG||1,0.3,3);
 /** Ramps, crests and bumps for real gravity: 0.75 s in the air at 60 mph off a table. apart: from one bump to the next. */
 const GENTLE={table:{h:13.5},crest:{h:14.5},whoops:{h:3,apart:60}};
 export const FEAT={table:{n:'Tabletop',len:470,h:24},crest:{n:'Crest',len:360,h:26},whoops:{n:'Whoops',len:480,h:6},mud:{n:'Mud pit',len:230,h:3,liq:'mud'},water:{n:'Water splash',len:210,h:5,liq:'water'}};
@@ -68,8 +68,7 @@ export function roadHeight(P,eh,i,x,z,open){
  }
  return h;
 }
-/** steps: with v4.8's steps in the road, for the recordings. */
-export function prepElev(T,steps){
+export function prepElev(T){
  const hm=T.hm,mp=T.map;if(!hmHasData(hm)||!mp)return null;
  const raw=(x,z)=>hmSample(hm,(x-T.ww/2)/mp.s+mp.cx,(z-T.wh/2)/mp.s+mp.cy);
  const roads=[T].concat(T.br||[]),hw=T.width/2,B0=hw+100,B1=hw+240;
@@ -81,7 +80,7 @@ export function prepElev(T,steps){
   const x=gx0+i*G,z=gz0+j*G;let at=nearestPoint(tree,x,z,B1*B1),road=null;const bd=nearestPoint.best;
   if(at>=0)for(const R of roads){if(at<R.pts.length){road=R;break;}at-=R.pts.length;}
   const r=raw(x,z);if(!road){g[j*nx+i]=r;continue;}
-  const bh=steps?road.eh[at]:roadHeight(road.pts,road.eh,at,x,z,road.open),d=Math.sqrt(bd),t=clamp((d-B0)/(B1-B0),0,1),s=t*t*(3-2*t);g[j*nx+i]=bh+(r-bh)*s;
+  const bh=roadHeight(road.pts,road.eh,at,x,z,road.open),d=Math.sqrt(bd),t=clamp((d-B0)/(B1-B0),0,1),s=t*t*(3-2*t);g[j*nx+i]=bh+(r-bh)*s;
  }
  return {g,nx,nz,x0:gx0,z0:gz0,G,raw};
 }
@@ -111,7 +110,7 @@ export function trackFeatures(sim,T){
   for(let i=0;i<F.length;i++){const a=F[i],b=F[(i+1)%F.length],st=a.s0+a.len+90,en=(i+1<F.length?b.s0:b.s0+L)-90;if(en-st>280)g.push([en-st,st]);}
   g.sort((a,b)=>b[0]-a[0]);['mud','water'].forEach((ty,k)=>{if(!g[k])return;const len=FEAT[ty].len,s0=(g[k][1]+g[k][0]/2-len/2)%L;F.push({ty,s0,len,h:FEAT[ty].h,auto:true});});
   F.sort((a,b)=>a.s0-b.s0);}}catch(e){logError(sim,e);}
- if(!sim.as48)for(const f of F)Object.assign(f,GENTLE[f.ty]);
+ for(const f of F)Object.assign(f,GENTLE[f.ty]);
  return F;
 }
 export function badlandsHM(){
@@ -121,8 +120,6 @@ export function badlandsHM(){
   bumps.forEach(([bx,by,r,a])=>{const q=((x-bx)**2+(y-by)**2)/(r*r);v+=a*Math.exp(-q);});d.push(Math.round(v));}
  return {w,h,x0,y0,x1,y1,d};
 }
-export function v48Pop(P){ // long-travel suspension (trucks/SUVs with real off-road ability) springs the body up off a lip
- const off=clamp(((P.dirtK!=null?P.dirtK:P.offroad)-0.45)/0.45,0,1),soft=clamp(((P.bodyK||1)-1)/1.2,0,1);return 1+0.42*off*soft;}
 export const V48_LIQ={mud:{grip:0.6,k0:0.45,k1:0.001,col:[.27,.19,.11],spray:[.32,.23,.14]},water:{grip:0.75,k0:0.15,k1:0.003,col:[.17,.32,.4],spray:[.82,.88,.95]}};
 export function v48LiqStep(sim,c,T,dt){ // drag and spray in mud and water (player and bots)
  if(!T||!T.feat||!T.feat.some(f=>FEAT[f.ty]&&FEAT[f.ty].liq))return;

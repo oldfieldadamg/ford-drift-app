@@ -17,7 +17,7 @@ const ends = ({ back, def: { min, max, easy = [min, max] } }) => ({ min: Math.mi
 const placeOf = s => { const { value, back } = s, { min, max } = ends(s); return (value >= back ? (max > back ? (value - back) / (max - back) : 0) : (back > min ? (value - back) / (back - min) : 0)) * STEPS; };
 const valueAt = (s, at) => { const { min, max } = ends(s); return s.back + (at >= 0 ? max - s.back : s.back - min) * clamp(at, -STEPS, STEPS) / STEPS; };
 
-/** tuning: from tuning.js. [{ id, name, low, high, help, value: -STEPS to STEPS, needs: the part that opens it, { id, n, have }, or null if there is none, set(value) }]. needs is undefined where it can be set. What nothing opens is left out. */
+/** tuning: from tuning.js. [{ id, name, low, high, help, value: -STEPS to STEPS, needs: the part that opens it, { id, n }, or null if there is none, set(value) }]. needs is undefined where it can be set. What nothing opens is left out. */
 export function simple(tuning) {
   const sliders = Object.fromEntries(tuning.sliders().map(s => [s.def.k, s])), shut = tuning.shut();
   return FIVE.map(({ ways, ...about }) => {

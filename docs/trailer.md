@@ -26,7 +26,7 @@ Time attack on dirt, Endless Dunes and Endless Trail. It stays at camp in Drift,
 | On the ball | [about 150 lb](https://www.rv.com/archive/tiny-trailers-turtleback-expedition-off-road-trailer/), weighed with water, gas, tent and awning on board, 2,470 lb in all. Most allowed: [Bronco 350 lb, 3,500 lb towed](https://www.vdm.ford.com/content/dam/brand_ford/en_us/brand/towing/pdf/2022-Ford-Bronco-Towing-Guide.pdf); Raptor R [8,700 lb towed](https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/specs/2024-Ford-Raptor-and-Raptor-R-Tech-Specs.pdf) | 143 lb without gear, 200 lb (8%) with 200 lb of gear in front |
 | Brakes | 10-inch electric; ["they would not manually lock off-road"](https://expeditionportal.com/home-on-the-range-the-overland-journal-trailer-test/) | 1,400 N m a wheel at full pedal: 87% of what holds on dirt, so they do not lock either |
 | Suspension | independent trailing arms, coils | independent, 1.5 Hz, 0.23 m of travel |
-| Price | [$26,995](https://www.turtlebacktrailers.com/trailer-comparison) | the same; 5,400 credits |
+| Price | [$26,995](https://www.turtlebacktrailers.com/trailer-comparison) | the same, to read |
 
 ## Formulas
 

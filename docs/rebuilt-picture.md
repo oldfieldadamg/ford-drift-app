@@ -1,6 +1,6 @@
 # A sharp picture from fewer pixels
 
-Setting `rebuild` (View, "Sharp picture from fewer pixels"), off until Adam has judged it. `render/rebuild.js` is fetched when it is turned on.
+`rebuild` in Settings, View, Picture quality (`core/quality.js`): on phones with Auto, everywhere with Low, never with High. `render/rebuild.js` is fetched when it is turned on.
 
 The idea is that of DLSS 2 and AMD's FSR 2, without NVIDIA's trained network, which no browser offers: **temporal upscaling**. Our own code. Strada (MIT) does the same in its own way; we read how it treats cars and sky, nothing was copied.
 

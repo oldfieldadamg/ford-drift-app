@@ -2,7 +2,7 @@
 //   node tools/ae86.mjs toyota_ae86_sprinter_trueno_zenki.glb
 // The file (43 MB) is not in the repo. "Toyota AE86 Sprinter Trueno Zenki" by Martin Trafas, CC BY 4.0:
 // https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
-// v4.8 and the recordings go on using cars/Toyota_AE86_Sprinter_Trueno.drcar.json, which has the same size and wheels.
+// v4.8 goes on using cars/Toyota_AE86_Sprinter_Trueno.drcar.json, which has the same size and wheels.
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';

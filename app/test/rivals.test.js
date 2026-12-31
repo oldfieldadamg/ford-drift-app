@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { modesFor, TRACKS } from '../src/core/choose.js';
+import { cardFor, modesFor, TRACKS } from '../src/core/choose.js';
 import { listedFor, trackAfter } from '../src/core/sides.js';
 import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
@@ -11,7 +11,7 @@ import { ghostPose } from '../src/modes/ghost.js';
 import { createSim } from '../src/physics/sim.js';
 import { rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
-import { framing, mapMode } from '../src/ui/minimap.js';
+import { framing } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
 
 const folder = new URL('../data/models-small/', import.meta.url), ids = Object.keys(data.models);
@@ -87,7 +87,7 @@ test('race types per track, and the next track with the same one', () => {
   assert.ok(modesFor('depot').includes('tandem') && !modesFor('spa').includes('tandem'));
   assert.equal(trackAfter({ track: 'drag', mode: 'drag' }), undefined);
   for (const mode of ['drift', 'race', 'tandem']) {
-    const all = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode) && listedFor(t, mode === 'race' ? 'race' : 'drift', 'on')), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
+    const all = Object.keys(TRACKS).filter(t => cardFor(t) === t && modesFor(t).includes(mode) && listedFor(t, mode === 'race' ? 'race' : 'drift', 'on')), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
     for (let t = all[0]; !seen.has(t); t = trackAfter({ track: t, mode })) { seen.add(t); assert.ok(all.includes(t)); }
     assert.equal(seen.size, all.length);
   }
@@ -109,7 +109,7 @@ test('start lights: staged, ambers, green, and red for leaving early', () => {
   assert.ok(early.includes('red') && !early.includes('green'), early.join());
 });
 
-test('tandem and slope readouts, and which minimap a track gets', () => {
+test('tandem and slope readouts', () => {
   const lead = start('depot', 'drift', { opts: { v39Tandem: true }, gm: { tandem: 1 } });
   Object.assign(lead.state, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } } });
   assert.match(readouts(lead.state, lead.track).tandem.detail, /18 m behind · 12\.0 s/);
@@ -117,8 +117,7 @@ test('tandem and slope readouts, and which minimap a track gets', () => {
   assert.deepEqual(readouts(lead.state, lead.track).tandem, { on: false, title: 'YOU LEAD', detail: 'Door to door · 12.0 s' });
   const dirt = start('offroad', 'ta', undefined, 'f150_raptor_r');
   assert.match(incline(dirt.state, dirt.track).detail, /^ROLL \d+°/);
-  assert.equal(incline(start('fair', 'ta').state, start('fair', 'ta').track), null);
-  assert.deepEqual(['auto', undefined, 'follow', 'rotate', 'north', 'off'].map(mapMode), ['follow', 'follow', 'follow', 'rotate', 'north', 'off']);
+  assert.equal(incline(start('depot', 'ta').state, start('depot', 'ta').track), null);
 });
 
 test('the minimap shows more the faster the car goes, and most of it lies where the car is going', () => {

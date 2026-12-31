@@ -8,7 +8,7 @@ import { buildWorld } from '../app/src/world/build/scene.js';
 const sim = createSim(data);
 for (const [key, file] of Object.entries(data.colliders)) {
   const car = ['mustang', 'f150_raptor_r'].find(id => { try { sim.start({ car: id, track: key, mode: key === 'drag' ? 'drag' : 'ta' }); return sim.state.track === key; } catch { return false; } });
-  const { solid } = buildWorld({ key, track: sim.track, pad: sim.pad, zones: true });
+  const { solid } = buildWorld({ key, track: sim.track, pad: sim.pad });
   if (!car || solid.b.length !== file.b.length || solid.b.some((b, i) => Math.hypot(b[0] - file.b[i][0], b[1] - file.b[i][1]) > 0.5)) throw new Error(`${key}: the boxes are not the ones in the file`);
   const { concrete, ...rest } = file, now = solid.concrete || [];
   console.log(key.padEnd(12), String(now.length).padStart(5), 'of', file.b.length, JSON.stringify(concrete || []) === JSON.stringify(now) ? '' : 'new');

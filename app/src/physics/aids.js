@@ -43,8 +43,3 @@ export function aidList(sim, car) {
   return now && AID_DEFS.map(d => ({ ...d, value: now[d.k], text: aidText(d.k, now[d.k]), usual: usual[d.k](car), changed: now[d.k] !== usual[d.k](car) }));
 }
 export const aidText = (k, v) => (!v ? 'Off' : k === 'abs' ? 'On' : k === 'tcs' ? `${v} \u00b7 ${Math.round(slipAt(v) * 10)}% wheelspin` : `${v}`);
-/** In a few words, such as "ABS, TC 10, ESC 5". */
-export function aidWords(sim, car) {
-  const now = aidLevels(sim, car);
-  return now ? `${now.abs ? 'ABS' : 'ABS off'}, TC ${now.tcs || 'off'}, ESC ${now.esc || 'off'}` : 'no driver aids';
-}

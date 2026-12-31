@@ -44,12 +44,12 @@ test('the brake slider counts in the middle of a run, also after the first braki
 
 test('what was bought or tuned in the menu counts when the run goes on', () => {
   const gained = change => {
-    const sim = started({ track: 'drag', mode: 'ta' }, { credits: 1e6 });
+    const sim = started({ track: 'drag', mode: 'ta' });
     drive(sim, 0.2, BRAKE);
     sim.leave();
     sim.choose({ car: TRUCK }); // looking at another car
     sim.choose({ car: 'mustang' });
-    if (change) for (const id of ['pulley', 'gears', 'a055']) assert.ok(sim.garage.buy(id));
+    if (change) for (const id of ['pulley', 'gears', 'a055']) assert.ok(sim.garage.fit(id));
     sim.back();
     const from = sim.state.sp;
     drive(sim, 5, GAS);
@@ -112,13 +112,13 @@ test('the drag slider is the air the car pushes through', () => {
 
 test('a slider or a part that changes nothing where the player drives says so', () => {
   const idle = (want, opts = {}) => { const sim = make({ opts }); sim.choose(want); return sim.tuning.sliders().filter(s => s.idle).map(s => s.def.k).join(); };
-  assert.equal(idle({ track: 'fair', mode: 'drift' }), 'oversteer,steerRate,yawResp');
-  assert.equal(idle({ track: 'fair', mode: 'drift', car: TRUCK }), 'oversteer,steerRate,yawResp,awdF');
+  assert.equal(idle({ track: 'fair', mode: 'drift' }), '');
+  assert.equal(idle({ track: 'fair', mode: 'drift', car: TRUCK }), 'awdF');
   assert.equal(idle({ track: 'fair', mode: 'drift' }, { tyreModel: 'new' }), '');
   assert.equal(idle({ track: 'fair', mode: 'ta' }), '');
-  assert.equal(idle({ track: 'offroad', mode: 'ta', car: TRUCK }), 'oversteer,steerRate,yawResp');
+  assert.equal(idle({ track: 'offroad', mode: 'ta', car: TRUCK }), '');
   const parts = (car, want) => { const sim = make({}); sim.choose({ car, ...want }); return sim.garage.parts().filter(p => p.idle).map(p => p.id).join(); };
-  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), 'nitrous'); // tires and wings count in Drift since it has the car's own grip
+  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), ''); // tires and wings count in Drift since it has the car's own grip
   assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'ta' }), '');
 });
 

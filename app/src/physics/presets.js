@@ -5,7 +5,7 @@ import { angleIn } from './drift-mode.js';
 import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v27DriveOfDefault, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
 import { isEndless } from './endless-door.js';
 import { persist, toast } from './events.js';
-import { isFree, isOpen, modeUnder } from './parts.js';
+import { isFree, isOpen, MADE_UP, modeUnder } from './parts.js';
 import { v26Ensure } from './settings.js';
 import { v48OffTrack } from './track.js';
 import { clamp } from './util.js';
@@ -31,7 +31,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune
  const t={};for(const k in p.t){const d=PARAM_DEFS.find(x=>x.k===k);if(d&&isFinite(+p.t[k]))t[k]=clamp(+p.t[k],d.min,d.max);}
- Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,car.id,t);const ty=sim.as48||isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
+ Object.assign(t,setupTune(p.t),angleIn(p.t));setTune(sim,car.id,t);const ty=isFree(sim,car)?p.ty:modeUnder(sim,car).ty;if(ty&&TYRES[ty])setLook(sim,car,{tyre:ty});
  refreshParams(sim);persist(sim);
  if(sim.mode!=='menu'){toast(sim,'PRESET: '+p.n.toUpperCase(),'#4aa3ff');if(sim.G)sim.G.v48off=v48OffCtx(sim,sim.G);}
 }
@@ -49,16 +49,16 @@ export function v38Use(sim,car,key,force){ // make the car's tune match the choi
  const p=v38Find(sim,car,key);if(!p)return;
  if(cur==='mine')sim.save.myTune[car.id]={t:Object.assign({},tuneOf(sim,car.id)),ty:lookOf(sim,car).tyre||'sport'};
  else keepEdits(sim,car,cur);
- const own=!sim.as48&&(sim.save.edits||{})[car.id],e=own&&own[key];sim.save.tuneTag[car.id]=key;
+ const own=(sim.save.edits||{})[car.id],e=own&&own[key];sim.save.tuneTag[car.id]=key;
  v26ApplyPreset(sim,car,e?{...p,t:{...p.t,...e.t},ty:e.ty||p.ty}:p);
 }
 /** What the player set on top of a drive mode or an own tune stays with it, until it is reverted. */
 function keepEdits(sim,car,key){
- if(sim.as48)return;const p=v38Find(sim,car,key);if(!p)return;
+ const p=v38Find(sim,car,key);if(!p)return;
  const t=Object.fromEntries(Object.entries(tuneOf(sim,car.id)).filter(([k,v])=>v!==p.t[k])),ty=lookOf(sim,car).tyre,all=((sim.save.edits||={})[car.id]||={});
  if(Object.keys(t).length||(p.ty&&ty!==p.ty))all[key]={t,ty};else delete all[key];}
 export function v38Mode(sim){ // which drive-mode choice counts: the race type, or the ground: the off-road park, dirt tracks
- const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:isEndless(sim.save.track)||['offroad','dirttest','proving','rocktrail','river','park'].includes(sim.save.track)?'offroad':'dirt';
+ const m=(sim.save.gm&&sim.save.gm.mode)||'drift';return m==='drag'||!v48OffTrack(sim,sim.save.track)?m:isEndless(sim.save.track)||['offroad','dirttest','proving','park'].includes(sim.save.track)?'offroad':'dirt';
 }
 /** The drive mode the race type (or the ground) starts this car on. */
 export function v51Default(sim,car){v38State(sim);const id=v38Mode(sim);return v48Key(car,sim.save.gmTune[id]||V38_DEF[id]||'mine');}
@@ -72,25 +72,21 @@ export function v47Migrate(sim){v38State(sim);if(sim.save.gmTuneV>=47)return;
  for(const id in sim.save.tuneTag){const t=sim.save.tuneTag[id];if(ren[t])sim.save.tuneTag[id]=ren[t];}
  Object.assign(sim.save.gmTune,{drift:V38_DEF.drift,offroad:V38_DEF.offroad,ta:V38_DEF.ta,race:V38_DEF.race,drag:V38_DEF.drag}); // each game mode starts on its drive mode
  sim.save.gmTuneV=47;persist(sim);}
-const KIT=5000; // what a Rally kit cost
 export function v51Drop(sim){const p=sim.save.gmPick;if(p&&p.for!==pickFor(sim,curCar(sim)))delete sim.save.gmPick;} // after the player chose another car, track or race type: it does not come back with the old one
-export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is for every car, so Rally kits are paid back
+export function v51Migrate(sim){ // v5.1: each race type leads again, and Dirt is for every car, without a kit
  const s=sim.save;if(s.gmTuneV>=51)return;
  for(const id in s.tuneTag)if(s.tuneTag[id]==='s:Rally')s.tuneTag[id]='s:Dirt';
  s.gmTune={...V38_DEF};
- const kits=Object.values(s.rally&&typeof s.rally==='object'?s.rally:{}).filter(Boolean).length;
- if(kits)s.credits=Math.max(0,Math.floor(+s.credits||0))+KIT*kits;
  delete s.rally;
  if(s.opts.csHelp===0.8)delete s.opts.csHelp; // the old default
  s.gmTuneV=51;persist(sim);}
 export function v53Migrate(sim){const s=sim.save;if(s.gmTuneV>=53)return; // v5.3: the list "Start on" is gone, so what was picked there could not be changed any more
  s.gmTune={...V38_DEF};s.gmTuneV=53;persist(sim);}
-/** The SHOP came: upgrades for every car are paid back, and a car keeps all of its sliders (Free build) if the player had moved one that a part opens now. */
+/** The SHOP came: the upgrades in levels are gone, and a car keeps all of its sliders (Free build) if the player had moved one that a part opens now. */
 export function shopMigrate(sim){const s=sim.save;if(s.shop&&!s.up)return;
- for(const n of Object.values(s.up||{}))for(let l=0;l<Math.min(5,Math.floor(+n)||0);l++)s.credits=(Math.floor(+s.credits)||0)+Math.round(15*Math.pow(l+1,1.8))*10; // what each level cost
  delete s.up;delete s.upOff;if(s.shop){persist(sim);return;} // progress from v4.8 can come later
  for(const car of Object.values(sim.CARS)){
-  const under=modeUnder(sim,car),stock={...CAR.base,...car.base},shut=t=>Object.keys(t||{}).filter(k=>!isOpen(sim,car,k)),off=(a,b)=>!(Math.abs(a-b)<=Math.abs(b)*1e-4+1e-9);
+  const under=modeUnder(sim,car),stock={...CAR.base,...car.base},shut=t=>Object.keys(t||{}).filter(k=>!MADE_UP.includes(k)&&!isOpen(sim,car,k)),off=(a,b)=>!(Math.abs(a-b)<=Math.abs(b)*1e-4+1e-9);
   const moved=(t,b)=>shut(t).some(k=>off(t[k],b[k]??stock[k])),own=[...(s.presets?.[car.id]||[]),s.myTune?.[car.id]].filter(Boolean),starters=[{t:{}},...v26Starter(car)];
   const tag=s.tuneTag?.[car.id]||'mine',ty=lookOf(sim,car).tyre;
   if(moved(tuneOf(sim,car.id),under.t)||(tag[0]==='s'&&under.ty&&ty!==under.ty)||own.some(p=>starters.every(q=>moved(p.t,q.t)))||(s.driveBy?.[car.id]&&s.driveBy[car.id]!==v27DriveOfDefault(car)&&!(s.driveBy[car.id]==='rwd'&&v48HasOffMode(car))))(s.free||={})[car.id]=1;}

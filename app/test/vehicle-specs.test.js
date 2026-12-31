@@ -9,7 +9,7 @@ import { FIGURES, compare, real, tests } from './real-cars.js';
 const cars = Object.keys(real.cars);
 
 test('every car has its real figures listed, with sources', () => {
-  for (const id of Object.keys(STOCK)) assert.ok(real.cars[id] || real.notChecked[id], `${id}: add it to app/data/real-cars.json`);
+  for (const id of Object.keys(STOCK)) assert.ok(real.cars[id], `${id}: add it to app/data/real-cars.json`);
   for (const id of cars) {
     const { from, real: r } = real.cars[id];
     assert.ok(from.length && from.every(s => real.sources[s]), `${id}: a source is missing`);
@@ -37,7 +37,7 @@ test('the list in docs is the one of today', () => {
 });
 
 test('every car drives with its published wheelbase and track, not with the outline of its 3D model', () => {
-  for (const id of Object.keys(STOCK)) if (!real.notChecked[id]) assert.ok(SIZE[id], `${id}: add it to physics/car-size.js`);
+  for (const id of Object.keys(STOCK)) assert.ok(SIZE[id], `${id}: add it to physics/car-size.js`);
   for (const id of cars) {
     const { wheelbase, trackFront, trackBack } = real.cars[id].real, { L, tw } = sizeOf({ id, len: 99, wid: 99 });
     assert.equal(Math.round(L * 1000), wheelbase, id);

@@ -12,8 +12,8 @@ const REAR = ['mustang', ...Object.values(data.cars).filter(p => (p.drive || 'rw
 const slip = c => Math.abs(Math.atan2(c.vy * Math.cos(c.a) - c.vx * Math.sin(c.a), c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a))) * DEG;
 
 /** Drives for some seconds. input: time => pedals and steering. see: called after every step. */
-function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, as48 = false, help, input, see = () => {} }) {
-  const sim = createSim({ ...data, anyCar: true, as48, save: { padLayout: 'open', opts: { time: 0, ...(help != null && { csHelp: help }) } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, help, input, see = () => {} }) {
+  const sim = createSim({ ...data, anyCar: true, save: { padLayout: 'open', opts: { time: 0, ...(help != null && { csHelp: help }) } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
   const c = sim.state;
   Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });
@@ -70,11 +70,6 @@ for (const car of REAR) {
     }
   });
 }
-
-test('v4.8 smoked on the spot there', () => {
-  const c = drive({ mph: 40, seconds: 5, as48: true, input: flick({ throttle: 1 }) });
-  assert.ok(slip(c) > 40 && c.sp * MPH < 40);
-});
 
 test('the rear wheels never turn much faster than the gear allows', () => {
   for (const car of REAR) drive({ car, mph: 45, seconds: 4, input: flick({ throttle: 1, steer: 0.7 }), see(c, t) {

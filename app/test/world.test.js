@@ -16,7 +16,7 @@ const near = (a, b, what, by = 1e-6) => {
 const sim = createSim(data);
 const build = (key, more) => {
   sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
-  return buildWorld({ key, track: sim.track, pad: sim.pad, zones: true, ...(sim.track.circuit && { dressed: {}, countryside }), ...(key === 'park' && { dressed: pieces }), ...more });
+  return buildWorld({ key, track: sim.track, pad: sim.pad, ...(sim.track.circuit && { dressed: {}, countryside }), ...(key === 'park' && { dressed: pieces }), ...more });
 };
 
 for (const [key, want] of Object.entries(data.colliders)) test(`${key}: everything the car can hit is drawn at its place`, () => {

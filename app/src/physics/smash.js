@@ -1,5 +1,5 @@
 // What gives way when a car hits it: how much energy its hold in the ground takes, when it falls apart, and how its pieces fly and land. Figures and sources: docs/destructible.md.
-// Everything stands solid and costs nothing until it is hit (collide.js); then it becomes one of the things of props.js, and its pieces are the ones here. Off for the recordings (as48).
+// Everything stands solid and costs nothing until it is hit (collide.js); then it becomes one of the things of props.js, and its pieces are the ones here.
 import { elevAt } from './terrain.js';
 import { CAP_KIND } from './track-data.js';
 
@@ -51,7 +51,7 @@ export const KINDS = {
   hay: { ...CAP_KIND.hay, mu: 0.7, hold: 0, snap: 6, parts: [2, 2, 1], full: 1, tone: 160 },
   hoard: { ...CAP_KIND.hoard, m: 60, mu: 0.5, hold: 0, tone: 520 },
   flag: { ...CAP_KIND.flag, mu: 0.6, hold: 0, tone: 900 }, bill: { ...CAP_KIND.bill, mu: 0.6, hold: 0, tone: 300 }, light: { ...CAP_KIND.light, mu: 0.6, hold: 0, tone: 220 },
-  glh: { ...CAP_KIND.glh, mu: 0.6, hold: 0, tone: 300 }, zflag: { ...CAP_KIND.zflag, mu: 0.6, hold: 0, tone: 1000 }, flood: { ...CAP_KIND.flood, mu: 0.6, hold: 0, tone: 220 },
+  glh: { ...CAP_KIND.glh, mu: 0.6, hold: 0, tone: 300 }, flood: { ...CAP_KIND.flood, mu: 0.6, hold: 0, tone: 220 },
 };
 const OLD = new Set(Object.keys(CAP_KIND)); // tipV of these is in game units
 

@@ -21,6 +21,7 @@ export const GROVES = {
   royaloak: { kinds: [['maple', 0.52, 7, 15], ['redoak', 0.2, 11, 18], ['crabapple', 0.12, 4, 6], ['bluespruce', 0.08, 7, 13], ['birch', 0.08, 7, 12]], bushes: [['yew', 0.6, 0.8, 1.5], ['dogwood', 0.4, 1, 2]], thick: 0.2, scrub: 0, straw: 0.12 },
   dearborn: { kinds: [['maple', 0.4, 9, 16], ['redoak', 0.24, 11, 18], ['whitepine', 0.12, 10, 17], ['bluespruce', 0.12, 8, 14], ['crabapple', 0.07, 4, 6], ['birch', 0.05, 8, 13]], bushes: [['dogwood', 0.7, 1.2, 2.6], ['yew', 0.3, 0.8, 1.6]], thick: 0.3, scrub: 0, straw: 0.15 },
   pontiac: { kinds: [['maple', 0.4, 8, 17], ['redoak', 0.24, 11, 19], ['bluespruce', 0.16, 8, 14], ['whitepine', 0.12, 10, 17], ['crabapple', 0.05, 4, 6], ['birch', 0.03, 8, 13]], bushes: [['dogwood', 0.8, 1.2, 2.6], ['yew', 0.2, 0.8, 1.6]], thick: 0.3, scrub: 0, straw: 0.1 },
+  shawano: { kinds: [['maple', 0.42, 9, 18], ['redoak', 0.18, 11, 19], ['birch', 0.2, 8, 16], ['whitepine', 0.14, 12, 22], ['bluespruce', 0.06, 8, 14]], bushes: [['dogwood', 0.8, 1.2, 2.6], ['yew', 0.2, 0.8, 1.6]], thick: 0.7, scrub: 0.2, straw: 0.25 },
   corktown: { kinds: [['maple', 0.5, 9, 18], ['redoak', 0.3, 12, 20], ['crabapple', 0.12, 4, 7], ['birch', 0.08, 8, 13]], bushes: [['dogwood', 0.8, 1.2, 2.6], ['yew', 0.2, 0.8, 1.6]], thick: 0.3, scrub: 0, straw: 0.3 },
 };
 
@@ -43,5 +44,6 @@ export const LOOK = {
   royaloak: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.31, 0.42, 0.19], runoff: [0.35, 0.46, 0.21], asphalt: [0.53, 0.53, 0.51], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
   pontiac: { light: 'ddc', peaks: 0, fogDen: 5e-5, ground: [0.31, 0.43, 0.17], runoff: [0.3, 0.44, 0.16], asphalt: [0.52, 0.505, 0.485], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
   corktown: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.39, 0.42, 0.25], runoff: [0.35, 0.43, 0.2], asphalt: [0.44, 0.44, 0.435], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
+  shawano: { light: 'ddc', peaks: 0, fogDen: 5e-5, ground: [0.31, 0.44, 0.17], runoff: [0.33, 0.47, 0.17], asphalt: [0.47, 0.455, 0.43], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['worn', 'lawn', 'chips', 'cast', 'sheets'] },
   dearborn: { light: 'ddc', peaks: 0, fogDen: 6e-5, ground: [0.32, 0.43, 0.19], runoff: [0.33, 0.45, 0.2], asphalt: [0.46, 0.46, 0.46], trap: [0.55, 0.52, 0.46], kerbs: RED, photos: ['race', 'lawn', 'chips', 'cast', 'sheets'] },
 };

@@ -2,14 +2,14 @@
 // A choice is { car, track, mode, practice }: mode is what the physics drive (choose.js), practice means without a clock. What the player picks from are the few game types below.
 import { CRAWLERS } from '../physics/crawler.js';
 import { ENDLESS, isEndless } from '../physics/endless-door.js';
-import { CARS, CRUISES, HOME, ONLY_LOW, TRACKS, choose, isDirt, modesFor, namesRun } from './choose.js';
+import { CARS, CRUISES, HOME, MOVED, ONLY_LOW, TRACKS, cardFor, choose, isDirt, judged, modesFor, namesRun } from './choose.js';
 
 /** { side: its name } */
 export const SIDES = { on: 'On-road', off: 'Off-road' };
 /** The game types of each side. Tandem and the Drag Strip are options of Drift and Race. A cruise is a drive along a real street. */
 export const TYPES = { on: { drift: 'Drift', race: 'Race', ta: 'Time trial', cruise: 'Cruise', practice: 'Practice' }, off: { race: 'Race', roam: 'Free roam', practice: 'Practice' } };
 const FIRST = { on: { car: 'mustang', track: HOME }, off: { car: 'ford_bronco_4dr_2022', track: 'park' } };
-const PADS = ['skid', 'motorlandsp'], GROUNDS = ['dirttest', 'proving']; // made to try things out: there is never a clock
+const PADS = ['skid'], GROUNDS = ['dirttest', 'proving']; // made to try things out: there is never a clock
 const STARTS = { drift: { on: HOME }, practice: { on: 'skid', off: 'dirttest' }, roam: { off: 'park' } }; // the first track of a type, where nothing was driven yet
 
 export const sideOf = (track, own) => (isDirt(track, own) ? 'off' : 'on');
@@ -35,7 +35,7 @@ export function listedFor(track, type, side, own = {}) {
   if (type === 'cruise' || Object.hasOwn(CRUISES, track)) return type === 'cruise' && Object.hasOwn(CRUISES, track);
   if (type === 'practice') return !ONLY_LOW.includes(track) && track !== 'drag' && !isRoadOnly(track, own);
   if (PADS.includes(track) || GROUNDS.includes(track) || ONLY_LOW.includes(track)) return false;
-  return modes.includes(type) || (type === 'race' && track === 'drag');
+  return (modes.includes(type) && (type !== 'drift' || judged(track))) || (type === 'race' && track === 'drag');
 }
 /** Roads that are driven once, from start to finish, have no laps to practise. */
 const isRoadOnly = (track, own) => (Object.hasOwn(own, track) ? !!own[track].opts?.open : ['haruna', 'irohadown', 'irohaup'].includes(track));
@@ -45,10 +45,12 @@ export function tidy({ practice, ...choice }, own = {}) {
   const { track } = choice, modes = modesFor(track, own);
   let { mode } = choice;
   if (!modes.includes(mode)) mode = mode === 'tandem' && modes.includes('drift') ? 'drift' : modes.find(m => m === { drag: 'race', race: 'ta' }[mode]) || modes[0];
-  const type = typeOf({ track, mode, practice }, own), free = type === 'cruise' || (type === 'practice' && listedFor(track, type, sideOf(track, own), own));
+  const type = typeOf({ track, mode, practice: practice || (mode === 'drift' && !judged(track)) }, own), free = type === 'cruise' || (type === 'practice' && listedFor(track, type, sideOf(track, own), own));
   if (free && mode !== 'drift') mode = mode === 'tandem' ? 'drift' : 'ta';
   return { ...choice, mode, practice: free };
 }
+/** The race type of Practice once a drive mode is picked (its key in physics/presets.js): Drift slides, the others grip. Anywhere else, and with a tune of the player's own, it stays as it is. */
+export const practiceMode = ({ track, mode, practice }, key, own) => (practice && key.startsWith('s:') && !PADS.includes(track) && modesFor(track, own).includes('drift') ? (key === 's:Drift' ? 'drift' : 'ta') : mode);
 /** The same choice on another track, still the same game type if that track has it. */
 export function withTrack(choice, track, own = {}) {
   const type = typeOf(choice, own), race = type === 'race' && choice.mode === 'drag' ? 'race' : choice.mode;
@@ -88,7 +90,7 @@ export const roadCar = save => [save?.sides?.on?.car, ...(Array.isArray(save?.re
 export function trackAfter(choice, own = {}, allowed = () => true) {
   const { track, mode } = choice, type = typeOf(choice, own), side = sideOf(track, own);
   if (isEndless(track)) return Object.keys(ENDLESS).find(t => t !== track && allowed(t));
-  const list = Object.keys({ ...TRACKS, ...own }).filter(t => listedFor(t, type, side, own) && modesFor(t, own).includes(mode) && !isEndless(t)), at = list.indexOf(track);
+  const list = Object.keys({ ...TRACKS, ...own }).filter(t => listedFor(t, type, side, own) && modesFor(t, own).includes(mode) && !isEndless(t) && cardFor(t) === t), at = list.indexOf(cardFor(track));
   return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(allowed);
 }
 
@@ -106,6 +108,14 @@ export function newHome(save) {
   const own = save.custom || {}, drifts = (track, mode, practice) => !!track && !own[track] && typeOf({ track, mode, practice }, own) === 'drift', on = save.sides?.on;
   if (drifts(save.track, save.gm?.mode, save.gm?.practice)) save.track = HOME;
   if (on && drifts(on.track, on.mode, on.practice)) save.sides = { ...save.sides, on: { ...on, track: HOME } };
+}
+/** Whoever was on a track that is a place of the off-road park now, or opens its old address, begins there. Changes the save. */
+export function newPlaces(search, save) {
+  if (!save) return;
+  const off = save.sides?.off, asked = MOVED[new URLSearchParams(search).get('track')], start = asked || MOVED[save.track] || MOVED[off?.track];
+  if (start) save.parkStart = start;
+  if (MOVED[save.track]) save.track = 'park';
+  if (MOVED[off?.track]) save.sides = { ...save.sides, off: { ...off, track: 'park' } };
 }
 /** What is picked when the page opens, see choose(). A page address decides everything; a save gets a car, a track and a game type of one side, also if it is from before there were sides. */
 export function opening(search, save, saved) {

@@ -55,7 +55,7 @@ export function offsets(d, j, style = 'te37') {
 export const HUBS = {
   mustang: { et: [25, 46] }, ford_mustang_dark_horse_2024: { et: [24, 48] }, ford_mustang_mach1_2021: { et: [40, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_shelby_gt500_2020: { et: [32, 48] }, ford_gt_2017: { et: [45, 40] }, ford_gt40_1968: { et: [0, 0] },
   chevrolet_corvette_c8: { et: [52, 64], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 }, bmw_525i_e34_1990: { et: [20, 20], pcd: 120 }, toyota_ae86_trueno_coupe_beams: { et: [-3, -3], lugs: 4 }, nissan_silvia_s13_1992: { et: [45, 45], lugs: 4 },
-  cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [30, 30], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
+  f150_raptor_r: { et: [30, 30], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
 export const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
 /** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. */

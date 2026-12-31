@@ -1,7 +1,7 @@
 // The driving model on its own: every track and mode, a new player, two runs side by side.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, recordings, replay, seeded } from './load.js';
+import { data, newSave48, seeded } from './load.js';
 import { createSim } from '../src/physics/sim.js';
 
 const raise = (type, d) => { if (type === 'error') throw d.error; };
@@ -10,9 +10,9 @@ const drive = (sim, seconds) => { for (let i = 0; i < seconds * 60; i++) sim.ste
 
 test('every built-in track starts and drives in every mode', () => {
   const tracks = Object.keys(data.colliders);
-  assert.equal(tracks.length, 36);
+  assert.equal(tracks.length, 32);
   const sim = make();
-  for (const track of tracks) for (const mode of track === 'drag' ? ['drag'] : ['rocktrail', 'river', 'park'].includes(track) ? ['ta'] : ['drift', 'ta', 'race']) {
+  for (const track of tracks) for (const mode of track === 'drag' ? ['drag'] : track === 'park' ? ['ta'] : ['drift', 'ta', 'race']) {
     sim.start({ car: 'f150_raptor_r', track, mode });
     const from = { x: sim.state.x, y: sim.state.y };
     drive(sim, 5);
@@ -23,13 +23,8 @@ test('every built-in track starts and drives in every mode', () => {
   }
 });
 
-test('a new player with no save drives like the live game does for a new player', () => {
-  const rec = recordings['mustang-fair-ta'];
-  assert.deepEqual(replay(rec, { save: undefined }).samples, replay(rec).samples);
-});
-
 test('the player\'s save is not changed', () => {
-  const save = structuredClone(recordings['ae86-depot-drift'].save), before = JSON.stringify(save);
+  const save = structuredClone(newSave48), before = JSON.stringify(save);
   const sim = make({ save });
   sim.start({ car: 'toyota_ae86_trueno', track: 'depot', mode: 'drift' });
   drive(sim, 1);
@@ -50,7 +45,7 @@ test('two runs at the same time do not disturb each other', () => {
 test('a car that may not go off-road is refused, and unknown names are errors', () => {
   const sim = make();
   assert.throws(() => sim.start({ car: 'redbull_rb22_2026', track: 'offroad', mode: 'ta' }), /not allowed/);
-  for (const car of ['mustang', 'cartoon_sports_car_orig', 'toyota_ae86_trueno']) assert.throws(() => sim.start({ car, track: 'proving', mode: 'ta' }), /not allowed/);
+  for (const car of ['mustang', 'toyota_ae86_trueno']) assert.throws(() => sim.start({ car, track: 'proving', mode: 'ta' }), /not allowed/);
   for (const car of ['f150_raptor_r', 'ford_bronco_4dr_2022']) sim.start({ car, track: 'proving', mode: 'ta' });
   assert.throws(() => sim.start({ car: 'nope', track: 'depot', mode: 'ta' }), /Unknown car/);
   assert.throws(() => sim.start({ car: 'mustang', track: 'nope', mode: 'ta' }), /Unknown track/);

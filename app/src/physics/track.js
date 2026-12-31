@@ -2,24 +2,20 @@
 import { circuitEdge } from './circuit.js';
 import { v27ColFinish } from './collide.js';
 import { isEndless } from './endless-door.js';
-import { padDist, padLay, padSet, skidCones } from './pad.js';
+import { padDist, skidCones } from './pad.js';
 import { nearestPoint, pointTree } from './nearest.js';
-import { v27GM } from './settings.js';
 import { madeOf } from './smash.js';
 import { prepElev, sanitizeHM, trackFeatures } from './terrain.js';
 import { edgeAt, surveyElev } from './survey.js';
 import { v30PrepDem } from './touge.js';
-import { CAP_KIND, V43_BY } from './track-data.js';
+import { V43_BY } from './track-data.js';
 import { spline, splineOpen } from './track-gen.js';
 import { clamp } from './util.js';
 
 export function buildScene(sim,key){
- const T=sim.TRACK_DEFS[key],R=sim.env.colliders[key];if(T.pad){T.layout=padLay(sim,T);padSet(sim,T);}prepTrack(sim,key);
+ const T=sim.TRACK_DEFS[key],R=sim.env.colliders[key];if(T.pad)T.layout=sim.save.padLayout;prepTrack(sim,key);
  T.cones=T.pad?skidCones(sim,T.layout):(R&&R.cones||[]);if(R&&R.walls)T._walls=R.walls;
- T._cap=(R&&R.props||[]).filter(p=>p.kind!=='zflag'||(sim.as48&&v27GM(sim).mode==='drift'&&sim.save.opts.zones!==false)).map(p=>{
-  if(!sim.as48)return {D:madeOf(p.kind,p.hx,p.hz,p.h),x:p.x,y:p.y,yb:p.yaw};
-  const D=Object.assign({shape:'b',hx:p.hx,hz:p.hz,h:p.h,kind:p.kind},CAP_KIND[p.kind]);D.r=Math.min(D.hx,D.hz);D.I=D.m*(D.hx*D.hx+D.hz*D.hz)/3;
-  return {D,x:p.x,y:p.y,yb:p.yaw};});
+ T._cap=(R&&R.props||[]).map(p=>({D:madeOf(p.kind,p.hx,p.hz,p.h),x:p.x,y:p.y,yb:p.yaw}));
  if(R&&!T.colG)v27ColFinish(sim,T,R);
 }
 function prepPath(pts,open){
@@ -43,7 +39,7 @@ export function prepTrack(sim,key){
  D.pts=R.pts;D.tan=R.tan;D.nrm=R.nrm;D.kap=R.kap;D.len=R.len;
  D.br=(D.branches||[]).map(c=>prepPath(splineOpen(c),true));
  if(D.circuit)D.survey.exact=circuitEdge(D);
- if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D,sim.as48):null;}}}
+ if(!D.pad){if(!D.feat)D.feat=trackFeatures(sim,D);if(D.elev===undefined){if(D.survey)D.elev=surveyElev(D);else if(D.dem)D.elev=v30PrepDem(sim,D);else{D.hm=D.hm?sanitizeHM(D.hm):null;D.elev=D.hm?prepElev(D):null;}}}
  return D;
 }
 /** Distance to the nearest road (d) and to the main one (md), and its nearest point (mi). limit: for who only wants to know what is nearer than this; the answer may then be Infinity. */
@@ -55,7 +51,7 @@ export function trackQuery(sim,T,x,y,limit=Infinity){
  return {...q,d:Math.min(q.d,T.width/2+Math.hypot(Math.max(A.x0-x,0,x-A.x1),Math.max(A.z0-y,0,y-A.z1)))}; // a pad beside the road counts as road
 }
 export function roadQuery(sim,T,x,y,limit){ // distance to any road, plus nearest main-road index
- if(T.pad){padSet(sim,T);const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
+ if(T.pad){const d=T.width/2-10+padDist(sim,x,y);return {d,md:d,mi:0};}
  const g=T._qg&&T._qg.of===T.pts?T._qg:(T._qg={of:T.pts,main:pointTree([T.pts]),side:T.br&&T.br.length?pointTree(T.br.map(b=>b.pts)):null});
  const mi=Math.max(nearestPoint(g.main,x,y),0),bm=nearestPoint.best; // always the true one, also beyond the limit: some callers compare two of them
  const ba=g.side&&nearestPoint(g.side,x,y,bm)>=0?nearestPoint.best:bm;

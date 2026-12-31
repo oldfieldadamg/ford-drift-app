@@ -31,7 +31,7 @@ function follow(sim, { angle = 1, aside = 0, spin } = {}, runs = 1) {
 
 test('every drift map has judged runs, but not the skid pads and the Burn Yard', () => {
   const without = maps.filter(id => !judged.some(j => j.id === id));
-  assert.deepEqual(without.filter(id => !['skid', 'motorlandsp'].includes(id)), ['burnyard']);
+  assert.deepEqual(without.filter(id => id !== 'skid'), ['burnyard']);
 });
 
 test('zones lie on the road, one after the other, and long ones are judged in pieces', () => {

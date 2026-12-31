@@ -46,7 +46,7 @@ export function createOwnTracks(sim) {
       delete own()[id];
       delete sim.broken[id];
       if (sim.TRACK_DEFS[id]?.custom) delete sim.TRACK_DEFS[id];
-      if (sim.save.track === id) sim.save.track = 'fair';
+      if (sim.save.track === id) sim.save.track = 'motorland'; // HOME in core/choose.js
     },
   };
 }

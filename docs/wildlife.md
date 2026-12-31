@@ -21,7 +21,7 @@ After a change: `node --test app/test/wildlife.test.js` (20 s), then `node tools
 
 | Place | Deer | Squirrel | Hawk |
 |---|---|---|---|
-| Woods (Endless Trail, the west of the park, River Crossing) | white-tailed; mule deer in Timber Ridge, whose ground is from the Cascades | yes, only beside trees thick enough to climb, 5 to 20 m from the trail | yes |
+| Woods (Endless Trail, the west of the park) | white-tailed; mule deer in Timber Ridge, whose ground is from the Cascades | yes, only beside trees thick enough to climb, 5 to 20 m from the trail | yes |
 | Red rock, desert, dry hills | mule deer: grayer, white rump, thin tail with a black tip | no | yes |
 | Dunes | no | no | yes |
 | Snow | mule deer, half as many | few | yes |

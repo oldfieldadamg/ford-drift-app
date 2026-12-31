@@ -1,20 +1,21 @@
 // Our own scenery (tools/scenery/): which pieces stand on a track, their models and pictures. Fetched with the track that has them; without them the game goes on, with nothing there and nothing to hit.
 import { SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter, Texture } from 'three';
 import { THEMES } from '../world/themes.js';
+import { placeOf } from './layouts.js';
 
 const venues = import.meta.glob('../../data/venues/*.json', { import: 'default' });
 const metas = import.meta.glob('../../data/scenery/*.json', { import: 'default' });
 const bins = import.meta.glob('../../data/scenery/*.bin', { import: 'default', query: '?url' });
 const pictures = import.meta.glob('../../data/scenery/*.webp', { import: 'default', query: '?url' });
 
-const CITY = ['mctoday', 'depot', 'motorlandsp', 'skid', 'fair', 'ddc', 'drag']; // tracks under the hazy, bright sky of a city at night; any other can join, it needs nothing else
+const CITY = ['mctoday', 'depot', 'skid', 'ddc', 'drag']; // tracks under the hazy, bright sky of a city at night; any other can join, it needs nothing else
 const FLOODLIT = ['irwindale']; // tracks whose floodlights light all of it after dark
 const sets = new Map(), jobs = new Map(), ready = new Map(), pieces = new Map();
 /** What is there for a track: { venue, kit: world/venue-kit.js, sets: { [name]: { meta, buffer } }, cells, texture }, or undefined. */
-export const venueOf = track => ready.get(track);
+export const venueOf = track => ready.get(placeOf(track));
 /** Sky, light and ground of a track: of its theme, or those of its region (world/build/regions.js). */
 export function themeOf(track, theme) {
-  const own = ready.get(track), look = own?.venue.country && own.kit.countryside.LOOK[own.venue.country];
+  const own = venueOf(track), look = own?.venue.country && own.kit.countryside.LOOK[own.venue.country];
   return { ...(look ? { ...THEMES[look.light], ...look } : THEMES[theme]), ...(CITY.includes(track) && { city: 1 }), ...(FLOODLIT.includes(track) && { flood: 1 }) };
 }
 
@@ -34,7 +35,8 @@ export const sceneryOf = name => pieces.get(name);
 export const loadScenery = (name, bytes) => loadSet(name, bytes).then(s => { pieces.set(name, s); }).catch(e => { console.info(e); });
 
 /** bytes: from load.js. Returns the venue, for joinSolid in join-solid.js. */
-export function loadVenue(track, bytes) {
+export function loadVenue(of, bytes) {
+  const track = placeOf(of);
   const get = venues[`../../data/venues/${track}.json`];
   return get && once(jobs, track, async () => {
     const venue = await get(), names = venue.sets, [kit, cells, texture, ...made] = await Promise.all([import('../world/venue-kit.js'), metas[file('cloths.json')](), loadPicture(venue.region, bytes), ...names.map(n => loadSet(n, bytes))]);

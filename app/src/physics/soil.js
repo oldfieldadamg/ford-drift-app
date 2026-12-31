@@ -1,11 +1,10 @@
-// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on tracks with a dirt surface, also the player's own, only under the player's car, and not in v4.8's recordings.
+// Soft ground: tyres press ruts into it, spinning wheels dig themselves in and throw earth, and pushing a rut costs speed. Only on tracks with a dirt surface, also the player's own, and only under the player's car.
 // The soils and formulas are measured ones from off-road engineering; sources and what is our own choice: docs/soft-ground.md. Lengths in this file are metres, forces kN, unless a name says units.
 import { V4PU } from './drivetrain.js';
 import { CRAWLERS } from './crawler.js';
 import { createEarthMap } from './earth-map.js';
 import { emitClod, emitRut } from './events.js';
 import { provingSoil } from './proving.js';
-import { trailSoil } from './rock-trail.js';
 import { ROLLS, dirty } from './grime.js';
 import { density, enters, pack, pulls, pushes, rides, STANDS, closes } from './mud.js';
 import { lay, lift, sideways, wallOf } from './plough.js';
@@ -81,7 +80,6 @@ export function groundAt(sim, T, x, y, at) {
   if (at.ty === 'table' || at.ty === 'crest') return { soil: SOILS.loam, deep: PACKED };
   const beside = clamp((trackQuery(sim, T, x, y, T.width / 2 + SHOULDER + 1).d - T.width / 2) / SHOULDER, 0, 1), deep = lerp(ROAD, FIELD, beside * beside);
   if (T.ground) { const own = T.ground(x, y); return { soil: SOILS[own.soil], deep: own.deep, grip: own.grip, base: own.base, wood: own.wood }; } // the off-road park
-  if (T.rocks) { const own = trailSoil(x, y); return { soil: SOILS[own.soil], deep: own.deep }; }
   if (T.loose) return { soil: SOILS.loam, deep: T.loose(x, y) };
   if (T.course) { const own = provingSoil(x, y); return { soil: SOILS[own.soil] || SOILS.loam, deep: Math.max(own.deep, beside ? deep : 0) }; }
   return { soil: SOILS.loam, deep };

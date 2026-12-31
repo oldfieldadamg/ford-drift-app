@@ -370,7 +370,7 @@ export function createRenderer(canvas) {
       alone.remove(mesh);
       return target;
     },
-    /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
+    /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost), so that its first appearance does not hold up a run. */
     warm: told => make(scene, null, told),
     /** The same for the driver's cabin, or for a part that is not in it yet. */
     seat: (group = cabin, told) => make(group, null, told, cabin),

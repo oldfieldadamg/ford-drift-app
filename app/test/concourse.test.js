@@ -12,7 +12,7 @@ import { data } from './load.js';
 
 const M = 10.17, sim = createSim(data); sim.start({ car: 'mustang', track: 'm1concourse', mode: 'drift' });
 const T = sim.track, { site } = T.circuit, off = (x, y) => roadQuery(null, T, x, y, 900).d - T.width / 2;
-const world = buildWorld({ key: 'm1concourse', track: T, pad: sim.pad, zones: true, groves: 'pontiac', dressed: { country: 'pontiac' }, countryside });
+const world = buildWorld({ key: 'm1concourse', track: T, pad: sim.pad, groves: 'pontiac', dressed: { country: 'pontiac' }, countryside });
 
 test('the lap has the length, width and heights of the real one', () => {
   assert.ok(Math.abs(T.len / M - 2289) < 5, `${T.len / M} m`); assert.ok(Math.abs(T.width / M - 9) < 0.05);

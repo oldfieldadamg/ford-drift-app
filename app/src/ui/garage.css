@@ -57,8 +57,6 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 .strip .what b { display: none; }
 #menu.strip .what:not(.warn) { display: none; }
 .strip .what.warn { padding: 4px 8px; border-radius: 8px; background: rgb(var(--ink)/.8); }
-/* Buying needs the credits, nothing else does. */
-#menu.strip .side:has(.page.shop) header { display: block; top: calc(env(safe-area-inset-top) + 50px); right: var(--right); min-height: 0; text-shadow: 0 1px 3px #000; }
 
 @media (orientation: landscape) {
   #menu.strip { --foot: 0px; }

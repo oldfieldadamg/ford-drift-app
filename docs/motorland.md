@@ -1,6 +1,6 @@
 # MotorLand SP: the course that Drift starts on
 
-The real drift course in Nanbu near Hachinohe, Aomori, Japan (40.4330 N, 141.3970 E), which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). Track id `motorland`, `T.survey` with `T.venue.site`. Drift, Tandem and Time trial. Adam, Dec 30: "Let's make this the default track for drifting and make it detailed." The older open pad with five painted layouts is another track, `motorlandsp`.
+The real drift course in Nanbu near Hachinohe, Aomori, Japan (40.4330 N, 141.3970 E), which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). Track id `motorland`, `T.survey` with `T.venue.site`. Drift, Tandem and Time trial. Adam, Dec 30: "Let's make this the default track for drifting and make it detailed."
 
 The drift line, the judged run and the tandem drivers on it: `docs/tandem.md` and `docs/drift-zones.md`.
 

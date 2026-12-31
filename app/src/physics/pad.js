@@ -1,12 +1,10 @@
-// The skid pad and the MotorLand pad: layouts, cones, edges.
+// The skid pad: layouts, cones, edges.
 import { CAR } from './car-data.js';
 import { toast } from './events.js';
-import { ML_GEOM, ML_LAYOUTS, ML_ROUTES, SKID_BASE } from './track-data.js';
-import { clamp } from './util.js';
 
-export function padDist(sim,x,z){if(sim.SKID.poly)return padPolyDist(x,z,sim.SKID.poly);const dx=Math.max(sim.SKID.x0-x,0,x-sim.SKID.x1),dz=Math.max(sim.SKID.z0-z,0,z-sim.SKID.z1);return Math.hypot(dx,dz);}
+export function padDist(sim,x,z){const dx=Math.max(sim.SKID.x0-x,0,x-sim.SKID.x1),dz=Math.max(sim.SKID.z0-z,0,z-sim.SKID.z1);return Math.hypot(dx,dz);}
 export function skidCones(sim,L){
- if(ML_LAYOUTS[L])return mlCones(L);L=L||sim.save.padLayout||'fig8';
+ L||=sim.save.padLayout||'fig8';
  const C=[],ring=(c,r,step,skip)=>{const N=Math.max(3,Math.round(6.28319*r/step));for(let k=0;k<N;k++){const a=k/N*6.28319,x=c[0]+Math.cos(a)*r,z=c[1]+Math.sin(a)*r;if(skip&&skip(x,z))continue;C.push([x,z]);}};
  const gate=(x,z,a,w)=>{const nx=-Math.sin(a),nz=Math.cos(a);C.push([x+nx*w/2,z+nz*w/2],[x-nx*w/2,z-nz*w/2]);};
  if(L==='fig8'){ring(sim.SKID.c1,200,44);ring(sim.SKID.c2,200,44);
@@ -22,20 +20,6 @@ export function skidCones(sim,L){
  }
  return C.filter(p=>padDist(sim,p[0],p[1])===0);
 }
-export function padKey(T){return T&&T.padKey==='ml'?'ml':'skid';}
-export function padLay(sim,T){if(padKey(T)==='ml'){if(!ML_LAYOUTS[sim.save.mlLayout])sim.save.mlLayout='mlfull';return sim.save.mlLayout;}return sim.save.padLayout;}
-export function padSet(sim,T){const k=padKey(T);if(sim.SKID._k===k)return;Object.assign(sim.SKID,SKID_BASE,k==='ml'?ML_GEOM:{});sim.SKID._k=k;}
-export function mlSpawn(L){const r=ML_ROUTES[L]||ML_ROUTES.mlfull,a=r[0],b=r[1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);return [a[0]-Math.cos(h)*30,a[1]-Math.sin(h)*30,h];}
-export const ML_HW=60;
-function mlCones(L){ // cones on the inside edge of the tighter corners
- const r=ML_ROUTES[L];if(!r)return [];const n=r.length,C=[];
- for(let i=0;i<n;i+=2){const a=r[(i-3+n)%n],b=r[i],c=r[(i+3)%n],t1=Math.atan2(b[1]-a[1],b[0]-a[0]),t2=Math.atan2(c[1]-b[1],c[0]-b[0]);let dt=t2-t1;dt=Math.atan2(Math.sin(dt),Math.cos(dt));
-  const ds=Math.hypot(c[0]-a[0],c[1]-a[1]),k=dt/Math.max(ds,1);if(Math.abs(k)<1/450)continue;
-  const tx=Math.cos(t1),tz=Math.sin(t1),s=k>0?1:-1;C.push([b[0]-tz*s*(ML_HW+10),b[1]+tx*s*(ML_HW+10)]);}
- return C;
-}
-function padInPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
-function padPolyDist(x,z,P){if(padInPoly(x,z,P))return 0;let m=1e18;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);m=Math.min(m,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));}return m;}
 export function conesInit(T){return (T.cones||[]).map(p=>({x:p[0],y:p[1],x0:p[0],y0:p[1],vx:0,vy:0,tilt:0,tv:0,dir:0,spin:0,hit:false}));}
 export function conesStep(sim,c,dt){
  const CC=c.car||CAR,hl=CC.len/2,hwd=CC.wid/2,R=3.8,ca=Math.cos(c.a),sa=Math.sin(c.a);

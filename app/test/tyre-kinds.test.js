@@ -9,14 +9,14 @@ import { NONE, openShelves } from '../src/physics/parts.js';
 import { createSim } from '../src/physics/sim.js';
 import { SOILS, tyreOf } from '../src/physics/soil.js';
 import { testDrive } from '../src/physics/test-drive.js';
-import { AS_SOLD, KINDS } from '../src/physics/tyre-kinds.js';
+import { KINDS } from '../src/physics/tyre-kinds.js';
 import { STOCK, heft, tall } from '../src/physics/tyre-size.js';
 import { data } from './load.js';
 
 openShelves(find);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a.toFixed(3)}, wanted ${b} within ${by}`);
-const make = (car, { fit, parts = {}, as48, mode = 'ta', track = 'fair' } = {}) => {
-  const sim = createSim({ ...data, as48, save: { credits: 1e6, shop: 1, parts: { [car]: parts }, lookBy: fit && { [car]: { fit } } }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+const make = (car, { fit, parts = {}, mode = 'ta', track = 'fair' } = {}) => {
+  const sim = createSim({ ...data, save: { shop: 1, parts: { [car]: parts }, lookBy: fit && { [car]: { fit } } }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.choose({ car, track, mode });
   return sim;
 };
@@ -54,11 +54,6 @@ test('only wider tyres in the back make a car push at the front, not corner hard
   assert.ok(two.spare > one.spare + 1.5, `${one.spare.toFixed(1)} and ${two.spare.toFixed(1)}%`);
   near(two.side / one.side, 1, 0.015, 'side');
   assert.equal(back[0], 315);
-});
-
-test('sizes change nothing in the recordings of v4.8', () => {
-  const sim = make('mustang', { as48: true, fit: wider('mustang', 40) });
-  assert.equal(sim.params.size, AS_SOLD);
 });
 
 test('a truck on 40-inch tyres stands higher in low range, with its bumpers', () => {

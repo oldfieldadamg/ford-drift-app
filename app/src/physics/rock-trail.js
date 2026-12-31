@@ -1,10 +1,11 @@
-// The Sandstone Trail: a short climb up a red rock hill, for trucks in low range. Alternating moguls, boulders, a steep slab, ledges, a side slope and a last climb, one after the other.
+// The Sandstone Trail of the off-road park (park.js): a short climb up a red rock hill in the flat wood south of Hell's Gate, for trucks in low range. Alternating moguls, boulders, a steep slab, ledges, a side slope and a last climb, one after the other.
 // Every height is a formula of the place, and the tyres and the picture both read it here. Lengths in this file are metres, s along the trail and y to the right of its middle; a grade is rise over run.
-import { road } from './dirt-test.js';
 import { smoothAt } from './survey.js';
 import { clamp } from './util.js';
 
-const METRE = 10.17, HALF = 5.6, LANE = 8, WIDE = [325, 145]; // HALF: how far to each side the rock is drawn finely. LANE: width of the trail itself. WIDE: size of the map
+const METRE = 10.17, HALF = 5.6, WIDE = [325, 145]; // HALF: how far to each side boulders and ledges reach. WIDE: size of the map of the hill
+/** Where that lies in the park, metres. */
+export const AT = [880, 1190];
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, between = (s, a, b, over = 3) => ease((s - a) / over) * ease((b - s) / over);
 export const chance = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 /** Smooth noise, -1 to 1, one bump about every 2 units. Whoever draws the ground asks for one place after the other, mostly between the same four numbers as before: they are kept for each k. */
@@ -93,7 +94,7 @@ function made() {
   const long = [0];
   for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   // two maps of 2 m squares: the nearest point of the trail, and the hill
-  const nx = Math.ceil(WIDE[0] / CELL) + 41, nz = Math.ceil(WIDE[1] / CELL) + 41, from = -40, near = new Int16Array(nx * nz), h = new Float32Array(nx * nz);
+  const nx = Math.ceil(WIDE[0] / CELL) + 41, nz = Math.ceil(WIDE[1] / CELL) + 41, from = -40, near = new Int16Array(nx * nz), h = new Float32Array(nx * nz), far = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const px = from + i * CELL, pz = from + j * CELL;
     let best = 0, least = Infinity, sum = 0, all = 0;
@@ -103,10 +104,10 @@ function made() {
       sum += w * climbAt(long[k]); all += w;
     }
     const d = Math.sqrt(least), out = ease(1 - (d - 14) / 62);
-    near[j * nx + i] = best;
+    near[j * nx + i] = best; far[j * nx + i] = d;
     h[j * nx + i] = out * (sum / all + 4.2 * ease((d - 9) / 16) * (0.35 + noise(px / 17, pz / 17, 6)) + 1.1 * noise(px / 6, pz / 6, 7) * ease((d - 8) / 8)); // domes around the trail, and down to the plain
   }
-  return shape = { pts, long, near, hill: { x0: from, z0: from, G: CELL, nx, nz, h } };
+  return shape = { pts, long, near, hill: { x0: from, z0: from, G: CELL, nx, nz, h }, far: { x0: from, z0: from, G: CELL, nx, nz, h: far } };
 }
 /** From the map to the trail: { s, y, d: how far from its middle }, in metres. */
 export function onTrail(x, z) {
@@ -143,34 +144,16 @@ export function trailHeight(x, z) {
   const away = ease((p.d - 8) / 16);
   return METRE * (h * (1 - away) + wide * away);
 }
-/** How far a point is from the edge of the finely drawn rock, in game units, minus on it. */
-export function trailEdge(x, z) {
-  const e = (onTrail(x, z).d - HALF) * METRE;
-  return e > 125 ? Infinity : e;
-}
 /** The last climb is earth washed down from above, not rock: 0 to 1. EARTH: metres of it. */
-export const earthAt = s => between(s, 198, 225, 5);
-const EARTH = 0.08;
-/** For soil.js: what is under a point on the map, and how deep it is loose. */
-export function trailSoil(x, z) {
-  const { s, d } = onTrail(x, z), deep = EARTH * earthAt(s) * ease((5.5 - d) / 2);
-  return { soil: 'red', deep: deep < 0.004 ? 0 : deep };
-}
-/** What the rock looks like at a point: { d: metres from the middle, s, rock, id }. */
-export function trailLook(x, z) {
-  const p = onTrail(x, z);
-  return p.d > HALF ? { ...p, rock: 0, id: 0 } : { ...p, ...rockAt(p.s, p.y) };
-}
+export const earthAt = s => between(s, 198, 225, 5), EARTH = 0.08;
 
-export const rockTrail = () => {
-  const cell = METRE / 5, none = [];
-  return {
-    name: 'Sandstone Trail', stars: 3, width: LANE * METRE, theme: 'canyon', surf: 'dirt', ww: WIDE[0] * METRE, wh: WIDE[1] * METRE, open: true, practice: true, rocks: true, tags: ['off'],
-    desc: 'A climb up a red rock hill at walking pace, for trucks with a low range: moguls that lift a wheel, boulders, a 40% slab, ledges, a side slope and a 50% climb on loose earth. Soft gas, a lot of steering, and lock the differentials when a wheel hangs in the air.',
-    ctrl: road(START.map(v => v * METRE), WAY.map(([size, ...turn]) => [size * METRE, ...turn])),
-    elev: { f: trailHeight, raw: trailHeight, x0: 0, z0: 0, G: 16, nx: 0, nz: 0 }, feat: none,
-    survey: { exact: trailEdge, drawn: trailHeight, edge: { x0: 0, z0: 0, G: cell, nx: Math.round(WIDE[0] * 5), nz: Math.round(WIDE[1] * 5) } }, // drawn and driven like a measured track, but its heights are formulas
-    course: true,
-    venue: { green: none, white: none, kerbs: none, walls: none, stands: none, buildings: none, open: none },
-  };
-};
+/** For park.js: the trail as in its file, [x, z, ...] in centimetres on the park's map, a point every 2 m. */
+export const stonePath = () => Array.from({ length: Math.floor(longest() / 2) + 1 }, (_, k) => { const [x, z] = placeAt(2 * k, 0); return [x / METRE + AT[0], z / METRE + AT[1]]; }).flat().map(v => v * 100);
+/** Quickly: is a point of the park on the hill? */
+export const onHill = (x, z) => x > AT[0] - 39 && x < AT[0] + WIDE[0] + 39 && z > AT[1] - 39 && z < AT[1] + WIDE[1] + 39;
+/** How much higher the hill makes the park at a point, metres. */
+export const hillAt = (x, z) => trailHeight((x - AT[0]) * METRE, (z - AT[1]) * METRE) / METRE;
+/** About how far a point of the park is from the trail, metres. */
+export const fromTrail = (x, z) => smoothAt(made().far, x - AT[0], z - AT[1]);
+/** What lies on the trail at s, y: { h, rock: 0 to 1, id: which boulder, mud, earth: 0 to 1 }. Its height is already in the hill's. */
+export const stoneLies = (near, s, y) => { const { rock, id } = Math.abs(y) > HALF ? { rock: 0, id: 0 } : rockAt(s, y); return { h: 0, rock, id, mud: 0, earth: earthAt(s) * ease((5.5 - Math.abs(y)) / 2) }; };

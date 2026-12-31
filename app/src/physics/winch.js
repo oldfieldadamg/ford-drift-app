@@ -38,7 +38,7 @@ function anchor(c, T, s) {
   }
   if (best) return best;
   const px = x + cx * SPADE, py = y + cy * SPADE;
-  return { x: px, y: py, z: high(px, py) + (T.rocks ? 0.35 : 0.1), what: T.rocks ? 'rock' : 'spade', r: 0 };
+  return { x: px, y: py, z: high(px, py) + 0.1, what: 'spade', r: 0 };
 }
 
 /** The rope between the bumper and what it is hooked to. pull() is called in each small step of crawler.js. */
@@ -70,7 +70,7 @@ export function askWinch(sim) {
   const c = sim.G, s = c?.crawl;
   if (sim.mode !== 'play' || !c) return;
   if (c.rope) { unhook(sim, c, 'WINCH OFF'); return; }
-  if (!s?.truck.winch && Math.hypot(c.vx, c.vy) > 20) return; // X on the gamepad is also the boost
+  if (!s?.truck.winch && Math.hypot(c.vx, c.vy) > 20) return;
   if (!s?.truck.winch) { v26Sub(sim, 'The winch works in low range', '#cfe3ff', 2.5); return; }
   const at = anchor(c, sim.TRACK_DEFS[c.track], s);
   s.rope = c.rope = createRope(at, fairlead(s));

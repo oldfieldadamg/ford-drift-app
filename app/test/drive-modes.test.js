@@ -25,7 +25,7 @@ test('the race type picks the mode, and the start uses it', () => {
   ]) {
     const sim = make({});
     sim.choose({ car, track, mode });
-    assert.deepEqual([first(sim), now(sim), sim.tuning.next().name], [want, want, want], `${car} ${track} ${mode}`);
+    assert.deepEqual([first(sim), now(sim)], [want, want], `${car} ${track} ${mode}`);
     sim.start({ car, track, mode: mode === 'tandem' ? 'drift' : mode });
     assert.equal(sim.save.tuneTag[car], `s:${want}`, `${car} ${track} ${mode}`);
   }
@@ -35,7 +35,7 @@ test('a pick counts for this car, track and race type only', () => {
   const sim = make({}), t = sim.tuning;
   sim.choose({ car: 'mustang', track: 'fair', mode: 'ta' });
   t.pickMode('s:Drag');
-  assert.deepEqual([now(sim), first(sim), t.next().name], ['Drag', 'Sport / Track', 'Drag']);
+  assert.deepEqual([now(sim), first(sim)], ['Drag', 'Sport / Track']);
   sim.start({ car: 'mustang', track: 'fair', mode: 'ta' });
   assert.equal(sim.save.tuneTag.mustang, 's:Drag');
   for (const change of [{ track: 'depot' }, { mode: 'race' }, { car: TRUCK }]) {
@@ -84,12 +84,12 @@ test('low speed: the steering follows a little later, the same at every frame ra
   assert.ok(Math.abs(reach(3, 0.9, 1 / 60) - reach(3, 0.9, 1 / 240)) < 0.02);
 });
 
-test('a save from 5.0: Rally kits are paid back once, and the race types lead again', () => {
+test('a save from 5.0: Rally kits are gone, and the race types lead again', () => {
   const old = { credits: 100, gmTuneV: 47, gmTune: { drift: 'mine', race: 's:Drift' }, tuneTag: { mustang: 's:Rally' }, rally: { mustang: 1, ford_gt_2017: 1 }, opts: { csHelp: 0.8 } }, sim = make(old);
-  assert.deepEqual([sim.garage.credits, sim.save.rally, sim.save.tuneTag.mustang, sim.save.opts.csHelp, sim.save.gmTune.race], [10100, undefined, 's:Dirt', undefined, 's:Sport / Track']);
+  assert.deepEqual([sim.save.rally, sim.save.tuneTag.mustang, sim.save.opts.csHelp, sim.save.gmTune.race], [undefined, 's:Dirt', undefined, 's:Sport / Track']);
   sim.tuning.setStart('race', 's:Drag');
   const again = make(sim.save);
-  assert.deepEqual([again.garage.credits, again.save.gmTune.race], [10100, 's:Drag']);
+  assert.equal(again.save.gmTune.race, 's:Drag');
   assert.equal(make({ opts: { csHelp: 0.3 } }).save.opts.csHelp, 0.3);
 });
 

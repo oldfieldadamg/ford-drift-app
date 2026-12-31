@@ -159,10 +159,4 @@ export const CARS = {
   ford_gt40_1968: { pick: [{ job: BEAM, of: [2], y: [4, 6], hue: 'pale', paint: WARM }, { job: TAIL, of: [3], paint: RED }] },
   /* No brake light: FIA cars have none. */
   redbull_rb22_2026: { pick: [{ job: RAIN, of: [3], paint: RED }] },
-  cartoon_sports_car_orig: {
-    pick: [{ job: TAIL, of: [0, 2, 3], x: [-22, -16], y: [5.5, 7.3], z: [8.15, 9.1], hue: 'orange', paint: RED }, { job: TAIL, of: [0, 2, 3], x: [-22, -16], y: [5.5, 7.3], z: [8.15, 9.1], hue: 'red', paint: RED }],
-    draw: [
-      { job: BEAM, paint: WARM, disc: [8.05, 8, 1.05], front: true }, { job: BACK, paint: WARM, on: 'back', disc: [6.5, 6.35, 0.4], front: true },
-    ],
-  },
 };

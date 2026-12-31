@@ -40,26 +40,18 @@ test('a hit from the side does not turn the lead car round at once', () => {
   assert.ok(most < 12, `it turned at ${most.toFixed(0)} rad/s`);
 });
 
-test('RECOVER brings the car back from beside a pad', () => {
-  for (const track of ['skid', 'motorlandsp']) {
-    const sim = started({ track, mode: 'drift' }), c = sim.state, start = [c.x, c.y, c.a];
-    for (let t = 0; t < 1.2; t += DT) sim.step(DT, {});
-    Object.assign(c, { x: 100, y: 100, a: -2.3 });
-    sim.step(DT, {});
-    assert.equal(c.on, false);
-    sim.reset();
-    assert.deepEqual([c.x, c.y, c.a], start);
-    for (let t = 0; t < 1.2; t += DT) sim.step(DT, { throttle: 1 });
-    const here = [c.x, c.y];
-    sim.reset(); // on the pad the car stays where it is
-    assert.deepEqual([c.x, c.y], here);
-  }
-});
-
-test('a pad has the same cones after another pad as in a new game', () => {
-  const sim = started({ track: 'motorlandsp', mode: 'drift' }), cones = s => s.state.cones.map(k => [k.x0, k.y0]);
-  sim.start({ car: 'mustang', track: 'skid', mode: 'drift' });
-  assert.deepEqual(cones(sim), cones(started({ track: 'skid', mode: 'drift' })));
+test('RECOVER brings the car back from beside the Skid Pad', () => {
+  const sim = started({ track: 'skid', mode: 'drift' }), c = sim.state, start = [c.x, c.y, c.a];
+  for (let t = 0; t < 1.2; t += DT) sim.step(DT, {});
+  Object.assign(c, { x: 100, y: 100, a: -2.3 });
+  sim.step(DT, {});
+  assert.equal(c.on, false);
+  sim.reset();
+  assert.deepEqual([c.x, c.y, c.a], start);
+  for (let t = 0; t < 1.2; t += DT) sim.step(DT, { throttle: 1 });
+  const here = [c.x, c.y];
+  sim.reset(); // on the pad the car stays where it is
+  assert.deepEqual([c.x, c.y], here);
 });
 
 test('brushing a rail costs speed, but does not hold the car', () => {

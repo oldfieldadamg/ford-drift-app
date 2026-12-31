@@ -80,8 +80,8 @@ export function v34Step(sim,c,T,dt){ // drive(), and what a rollover changes aro
   c.pl=c.pr=null;
   c.x=s0.x;c.y=s0.y;c.vx=s0.vx+(c._dvx||0);c.vy=s0.vy+(c._dvy||0);c.a=s0.a;c.av=s0.av*Math.exp(-2.5*dt);c.a+=c.av*dt;
   const still=v34Roll(sim,c,dt,T,true);
-  c.x+=c.vx*dt;c.y+=c.vy*dt;v27Static(c,T,true,sim.as48);tellStruck(sim,c);
-  if(!sim.as48)mapEdge(c,T); // else a car on its roof between a wall and the end of the map gets faster in every step: drive() turns it back there, and only the wall's push was kept
+  c.x+=c.vx*dt;c.y+=c.vy*dt;v27Static(c,T,true);tellStruck(sim,c);
+  mapEdge(c,T); // else a car on its roof between a wall and the end of the map gets faster in every step: drive() turns it back there, and only the wall's push was kept
   c.sp=Math.hypot(c.vx,c.vy);c.slip=0;c.drifting=false;c._dvx=c._dvy=0;
   if(!still&&c.ro==null){c.steer=0;c.vsteer=0;}
   return;}
@@ -110,9 +110,9 @@ function v34RollStep(sim,o,dt,T,isP){
   let vs=r.full?o.vx*lx+o.vy*ly:0;
   let al=-g*lo.u/kp; // gravity about the pivot
   if(r.full&&Math.abs(vs)>2)al+=Math.sign(vs)*mu*g*(-lo.y)/kp; // ground friction drags the bottom and spins the car on
-  if(r.full&&(Math.abs(vs)>2||!sim.as48)){ // and slows it, whichever way it slides
+  if(r.full){ // and slows it, whichever way it slides
    const sp=Math.hypot(o.vx,o.vy),dec=Math.min(sp,mu*g*h*1.2);if(sp>0){o.vx-=o.vx/sp*dec;o.vy-=o.vy/sp*dec;}}
-  if(r.full&&isP&&!sim.as48&&asphalt&&!G4.wheel.includes(lo.i)){ // its side or roof slides on asphalt
+  if(r.full&&isP&&asphalt&&!G4.wheel.includes(lo.i)){ // its side or roof slides on asphalt
    const side=vs+r.w*lo.y,along=o.vx*ca+o.vy*sa,at=somewhere(o)*0.6*(o.car?.len||52);
    grinds(o,mu*g*Math.hypot(side,along)*h,o.x+lx*lo.u+ca*at,o.y+ly*lo.u+sa*at,0.4,lx*side+ca*along,ly*side+sa*along);}
   r.w+=al*h;r.w*=Math.exp(-(Math.abs(r.w)<1?2.2:0.35)*h);
@@ -124,8 +124,8 @@ function v34RollStep(sim,o,dt,T,isP){
   r.phi=phiN;r.yc=-ln.y;
   if(ln.i!==lo.i){ // a new corner touches down: impact
    const wheel=G4.wheel.includes(ln.i),e=wheel?0.32:0.45,iw=Math.abs(r.w);r.w*=e;
-   if(r.full&&(iw>0.3||sim.as48)){o.vx*=0.9;o.vy*=0.9;} // a hit takes speed. Lying flat it rocks from corner to corner without hitting anything: that stopped a car on its roof from 50 mph in 0.3 s
-   if(isP&&!wheel&&!sim.as48){const up=[0,Math.sin(r.phi)*r.s,Math.cos(r.phi)],v=iw*Math.abs(ln.u)/10;blow(sim,up,up.map(q=>-q*v));} // for the damage: which way is up, seen from the car, and how fast this corner comes down
+   if(r.full&&iw>0.3){o.vx*=0.9;o.vy*=0.9;} // a hit takes speed. Lying flat it rocks from corner to corner without hitting anything: that stopped a car on its roof from 50 mph in 0.3 s
+   if(isP&&!wheel){const up=[0,Math.sin(r.phi)*r.s,Math.cos(r.phi)],v=iw*Math.abs(ln.u)/10;blow(sim,up,up.map(q=>-q*v));} // for the damage: which way is up, seen from the car, and how fast this corner comes down
    if(iw>1.2)v34Hit(sim,o,iw,wheel,isP);}
   if(!r.full&&Math.abs(r.phi)>G4.th0){r.full=true;v34Start(sim,o,isP);}
  }

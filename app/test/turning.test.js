@@ -12,7 +12,7 @@ test('the outer front wheel draws the published turning circle at 5 mph within a
   for (const car of cars('road')) {
     const at = createHolder(car, 'road'), radii = [5, 12, 20, 28].map(mph => at(mph, 1).radius);
     if (radii.some((r, i) => i && r < radii[i - 1] * 0.95)) wrong.push(`${car}: ${radii.map(r => r.toFixed(1)).join(', ')} m at 5, 12, 20 and 28 mph`);
-    if (!CIRCLE[car]) { if (car !== 'cartoon_sports_car_orig') wrong.push(`${car} has no turning circle in turning.js`); continue; }
+    if (!CIRCLE[car]) { wrong.push(`${car} has no turning circle in turning.js`); continue; }
     sim.start({ car, track: 'suzuka', mode: 'ta' });
     const { L, b, tw } = v46Geo({ P: sim.params }, sim.state), round = 2 * Math.hypot(Math.sqrt(radii[0] ** 2 - b * b) + tw / 2, L);
     if (Math.abs(round / CIRCLE[car] - 1) > 0.125) wrong.push(`${car}: ${round.toFixed(1)} m, really ${CIRCLE[car]}`);

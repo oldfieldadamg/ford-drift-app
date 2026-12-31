@@ -51,25 +51,22 @@ test('the numbers of the game in those of the soft body', () => {
   const stake = { ...h, kg: 2 }; assert.ok(joules(stake) < LITTLE, 'a stake bends no steel');
 });
 
-test('a run tells how it hit a wall and another car, and v4.8 does not', () => {
-  const list = [], drive = as48 => { const sim = createSim({ ...data, save: { opts: {}, gm: { bots: 1 } }, random: seeded(3), as48, onEvent(type, d) { if (type === 'struck') list.push(d); } }); sim.choose({ car: 'mustang', track: 'spa', mode: 'race' }); sim.start({ car: 'mustang', track: 'spa', mode: 'race' }); sim.state.cd = 0; return sim; };
-  for (const as48 of [false, true]) {
-    list.length = 0; const sim = drive(as48), c = sim.state, b = c.bots[0]; Object.assign(c, { x: b.x - Math.cos(b.a) * 58, y: b.y - Math.sin(b.a) * 58, a: b.a, vx: Math.cos(b.a) * 150, vy: Math.sin(b.a) * 150, sp: 150 });
-    for (let i = 0; i < 60; i++) sim.step(1 / 120, {});
-    if (as48) { assert.equal(list.length, 0); continue; }
-    assert.ok(list.length && list[0].other && list[0].speed > 40 && list[0].speed < 100, `half of 33 mph each: ${list[0]?.speed * 0.22}`);
-    const o = sim.track.colL.find(k => k.t === 1 && !k.loose && k.hx > 20 && k.hz > 2); list.length = 0;
-    Object.assign(c, { x: o.x - o.s * (o.hz + 40), y: o.z - o.c * (o.hz + 40), a: Math.atan2(o.c, o.s) }); Object.assign(c, { vx: Math.cos(c.a) * 200, vy: Math.sin(c.a) * 200, sp: 200, av: 0, z: null });
-    for (let i = 0; i < 60; i++) sim.step(1 / 120, {});
-    assert.ok(list.some(d => d.thing && d.speed > 60), `the wall was not told: ${list.map(d => `${d.thing?.loose?.kind} ${d.speed}`)}`);
-  }
+test('a run tells how it hit a wall and another car', () => {
+  const list = [], drive = () => { const sim = createSim({ ...data, save: { opts: {}, gm: { bots: 1 } }, random: seeded(3), onEvent(type, d) { if (type === 'struck') list.push(d); } }); sim.choose({ car: 'mustang', track: 'spa', mode: 'race' }); sim.start({ car: 'mustang', track: 'spa', mode: 'race' }); sim.state.cd = 0; return sim; };
+  const sim = drive(), c = sim.state, b = c.bots[0]; Object.assign(c, { x: b.x - Math.cos(b.a) * 58, y: b.y - Math.sin(b.a) * 58, a: b.a, vx: Math.cos(b.a) * 150, vy: Math.sin(b.a) * 150, sp: 150 });
+  for (let i = 0; i < 60; i++) sim.step(1 / 120, {});
+  assert.ok(list.length && list[0].other && list[0].speed > 40 && list[0].speed < 100, `half of 33 mph each: ${list[0]?.speed * 0.22}`);
+  const o = sim.track.colL.find(k => k.t === 1 && !k.loose && k.hx > 20 && k.hz > 2); list.length = 0;
+  Object.assign(c, { x: o.x - o.s * (o.hz + 40), y: o.z - o.c * (o.hz + 40), a: Math.atan2(o.c, o.s) }); Object.assign(c, { vx: Math.cos(c.a) * 200, vy: Math.sin(c.a) * 200, sp: 200, av: 0, z: null });
+  for (let i = 0; i < 60; i++) sim.step(1 / 120, {});
+  assert.ok(list.some(d => d.thing && d.speed > 60), `the wall was not told: ${list.map(d => `${d.thing?.loose?.kind} ${d.speed}`)}`);
 });
 
 // ---- what it does to the driving: src/physics/hurt.js
 const G = 9.81, wheel = (front, side, o) => ({ front, side, bend: 0, toe: 0, back: 0, ...o }), told = (o, { fL, fR, rL, rR } = {}) => ({ wheels: [wheel(true, 1, fL), wheel(true, -1, fR), wheel(false, 1, rL), wheel(false, -1, rR)], stack: 0, room: 0.27, engine: 0, jolt: 0, ...o });
 /** Drives on the skid pad, kept in its place. Returns the state, what was said, and how the car turned. */
-function drive(hurt, { car = 'mustang', mode = 'ta', mph = 45, seconds = 3, input = () => ({}), as48 = false } = {}) {
-  const notes = [], sim = createSim({ ...data, as48, save: { opts: { time: 0 } }, random: seeded(5), onEvent(type, d) { if (type === 'note') notes.push(d.text); if (type === 'error') throw d.error; } });
+function drive(hurt, { car = 'mustang', mode = 'ta', mph = 45, seconds = 3, input = () => ({}) } = {}) {
+  const notes = [], sim = createSim({ ...data, save: { opts: { time: 0 } }, random: seeded(5), onEvent(type, d) { if (type === 'note') notes.push(d.text); if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'fair', mode }); sim.start({ car, track: 'fair', mode }); const c = sim.state, { x, y, a } = c; c.cd = 0; notes.length = 0; if (hurt) sim.hurt(hurt);
   c.vx = mph / 0.22 * Math.cos(a); c.vy = mph / 0.22 * Math.sin(a); for (let t = 0; t < seconds; t += 1 / 120) { Object.assign(c, { x, y }); sim.step(1 / 120, input(c, t)); }
   return { sim, c, notes, turned: (c.a - a) * 57.3, mph: Math.hypot(c.vx, c.vy) * 0.22 };
@@ -109,7 +106,6 @@ test('a hard hit cuts the fuel for a moment, a very hard one ends the drive', ()
   const full = () => ({ throttle: 1 }), short = drive(told({ jolt: 20 * MPH }), { mph: 0, seconds: 6, input: full }), late = drive(null, { mph: 0, seconds: 3, input: full });
   assert.match(short.notes[0], /Fuel/); assert.ok(Math.abs(short.mph - late.mph) < 3, `${short.mph}, three seconds late: ${late.mph}`);
   for (const [why, h] of Object.entries({ 'too damaged to drive': told({ jolt: 36 * MPH }), 'engine is damaged': told({ stack: 0.3 }), 'suspension is damaged': told({}, { fR: { bend: 1, toe: -0.12 } }) })) { const d = drive(h, { mph: 0, input: full }); assert.ok(d.mph < 0.5, `${why}: it still drives, ${d.mph} mph`); assert.match(d.notes[0], new RegExp(why)); assert.match(d.notes[0], /RECOVER/); assert.doesNotMatch(d.notes.join(' '), /broken|wrecked/i, 'Adam: "xx is damaged", not broken'); }
-  assert.equal(drive(told({ jolt: 36 * MPH }), { as48: true }).c.hurt, undefined);
 });
 
 // ---- the ground itself: rolling over, falling on the nose, landing hard

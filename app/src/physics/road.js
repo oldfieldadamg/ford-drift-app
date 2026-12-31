@@ -31,7 +31,6 @@ export const ROAD = {
   launch: 1.75,    // a tyre pulls away with at most this many times the grip of the published stop
   circle: 1.03,    // the published cornering figure is what a whole car holds on a circle, with the gas on and the front wheels turned. Its tyres need this much more
   even: 0.99,      // of that grip, so that launches with traction control come out as published
-  loose: 0.14,     // what the slider "Power oversteer" takes from the sideways grip of the rear tyres, from where the drive mode has it to its end. What they hold against the front ones: rear in chassis.js
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
   push: 0.8, spare: 0.1, pushing: 0.81, // the last part of the steering turns the front wheels past their best slip, by up to this many times that slip: they are seen and heard to push, and hold a little less. Which share of the steering does this; rad/s: 720 degrees a second at a steering wheel of 15.5:1, as in NHTSA's rollover test
@@ -56,10 +55,8 @@ export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   const all = aidLevels(sim, car);
   return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
-/** Sideways grip of the rear tyres for their load against the front ones', with the slider "Power oversteer". ch: from chassisOf(). */
-export const rearOf = (ch, P) => ch.rear - ROAD.loose * (P.looser || 0);
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
-export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
+export const roadOn = (sim, c) => (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
 
 /** Grip of the tyres of this car on this surface: sideways, pulling away and braking, as shares of the load on them. */
 export function gripOf(sim, c, gS, surface, g) {
@@ -89,7 +86,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
-  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = rearOf(ch, P) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
+  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = ch.rear * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
   S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre

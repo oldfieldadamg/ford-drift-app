@@ -3,7 +3,7 @@
 // The Mustang Dark Horse comes out of v4.8 (there under the name `mustang`), the others from cars/. The Dark Horse SC is made from it: node tools/dark-horse-sc.mjs. The format is described in app/src/core/model.js.
 // The small copies for the other cars in a race go to app/data/models-small/.
 // Dense models lose triangles that nobody can see: see app/src/core/lighter.js.
-// Not the AE86, the F1 car, the GTD, the Mach 1 and the Bronco: those in cars/ are only for v4.8 and the recordings, the game's own come from tools/ae86.mjs, rb22.mjs, gtd.mjs, mach1.mjs and bronco.mjs.
+// Not the AE86, the F1 car, the GTD, the Mach 1 and the Bronco: those in cars/ are only for v4.8, the game's own come from tools/ae86.mjs, rb22.mjs, gtd.mjs, mach1.mjs and bronco.mjs.
 // The cars' settings in app/data/cars/ come from tools/golden.mjs.
 import fs from 'node:fs';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';

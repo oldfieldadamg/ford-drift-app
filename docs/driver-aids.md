@@ -29,7 +29,7 @@ Also new: a limited-slip differential (since corrected, see `suspension.md`), a 
 |---|---|---|
 | Launch grip | worked back from the published 0-60 and quarter mile times (`drivetrain.js`) | 0 to 6% quicker than them, see below |
 | Braking grip | published stops from 60 or 70 mph (`brakes.js`) | with ABS the Mustang needs 85 ft on its Sport tyres, before 82; without ABS about 100 |
-| Cornering grip | published skid pad figures x 1.25, Adam's choice (`grip.js`) | held on a circle within 6% |
+| Cornering grip | published skid pad figures (`grip.js`), without the 25% that the game gave on top from 5.3 to 7.1 | held on a circle within 6% |
 | ABS rhythm on a stop from 80 mph | 2 to 4 times a second in front, 4 to 6 behind ([Day and Roberts, SAE 2002-01-0559](https://www.edccorp.com/library/TechRefPdfs/EDC-0033.pdf), asphalt) | 3.6 to 4.3 in front, 3.8 to 6.5 behind |
 | ABS pressure | let go about 70 MPa/s, built up at 35 and then 3.5 MPa/s (same source; its figure for letting go is printed in two units that disagree, this is the larger) | 7, 3.5 and 0.6 (behind 1) locking pressures a second, with about 10 MPa for one. The slow part is quicker than the source, or the front would pulse less than twice a second |
 | ABS off | - | stops 12 to 18% longer |
@@ -105,7 +105,6 @@ Seconds, traction control on, both with the clock started after 1 foot of rollou
 | Bronco | 6.2, 15.0 | Car and Driver, 2021 Wildtrak four-door, 2.7 V6 | 6.00, 14.60 | 6.02 |
 | AE86 | 8.2, 16.0 | estimate. The UK Corolla GT with this engine: 8.6, 16.4 (Autocar, 1984), 8.7, 16.4 (Motor), probably from a standstill without rollout, which is 0.3 to 0.4 s here | 7.92, 16.13 | 7.95 |
 | RB22 | 2.5 | estimate from typical F1 figures | 2.45 | 2.49 |
-| Cartoon Sports Car | none | a made-up car | 3.23, 11.07 | 3.27 |
 
 The AE86 has no traction control, so its tyres need their real grip. The fit to its times had given them 0.71 g for pulling away, against 1.16 g for braking, and had let all of the engine's 118 hp reach the road; without traction control it then spun its wheels up to 60 mph and needed 9.8 s. Now it has the grip of its stops and 73% of the power (losses, and the driver's weight), for the same times.
 
@@ -122,7 +121,7 @@ The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls ju
 ## Our own choices, not measured
 
 - The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
-- The rear tyres hold at least 2% more for their load than the front ones (`CHASSIS.settled`), also where width and weight say less: the next section. "Power oversteer" takes up to 14% away, counted from where the drive mode has it.
+- The rear tyres hold at least 2% more for their load than the front ones (`CHASSIS.settled`), also where width and weight say less: the next section.
 - The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
 - The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide. The wheels go past the angle of a steady bend within 0.06 s, not 0.25 as at first, and the hands feel whether the nose lags behind or comes round too fast (`hands`, `feel` in `ROAD`).
 - The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.
@@ -141,7 +140,7 @@ W: weight on an axle, w: width of its tyres as sold (`sizesOf()`), -0.2: how gri
 | GT500, BEAMS coupe, Mach 1, AE86 | 1.15 to 1.17 | 1.08, 1.07, 1.06, 1.06 |
 | Dark Horse and SC, BMW, Silvia | 1.13 to 1.16 | 1.05, 1.05, 1.04, 1.04 |
 | F1 car, GTD | 1.15, 1.16 | 1.03, 1.02 |
-| C8, GT40, Ford GT, both 911s, cartoon car | 1.14 to 1.17 | 1.02 (the least) |
+| C8, GT40, Ford GT, both 911s | 1.14 to 1.17 | 1.02 (the least) |
 
 **What it does.** A bend of 40 m, taken from 62 mph by a program that trails the brakes into it and gives gas on the way out, in eight ways. At its deepest the BMW stands 7 degrees across its way (4 before; the middle of the eight), the Silvia 6 (3), the BEAMS coupe 6 (4), the GT40 9 (3), the Mach 1 3 (2) and the C8 4 (3). The wheels of the first four are within 1.5 degrees of straight for 0.4 to 0.7 s on the way.
 
