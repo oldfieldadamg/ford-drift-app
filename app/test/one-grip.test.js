@@ -93,6 +93,14 @@ test('the car stands on the old Drag mode with changes, and Sport / Track had ot
   assert.deepEqual([save.tune, save.presets.mustang.map(p => [p.n, p.t]), save.edits.mustang], [{ psiF: 31 }, [['Drag setup', { psiR: 18 }]], {}]);
 });
 
+test('a set-up for the drag strip does not get into races by itself: it is a tune, unless the car stands on it', () => {
+  const edits = { mustang: { 's:Drag': { t: { psiR: 18 }, ty: 'semi' } } };
+  for (const key of ['s:Stock', 's:Sport / Track', 's:Drift']) {
+    const { save } = open({ tuneTag: { mustang: key }, tune: {}, edits });
+    assert.deepEqual([save.tune.psiR, save.edits.mustang['s:Grip'], save.presets.mustang.map(p => [p.n, p.t])], [undefined, undefined, [['Drag setup', { psiR: 18 }]]], key);
+  }
+});
+
 test('own tunes made from an old mode are made from Grip, and in Free build tires that the player chose stay', () => {
   const presets = { mustang: [{ n: 'A', t: { psiF: 30 }, ty: 'semi', from: 's:Sport / Track' }, { n: 'B', t: {}, ty: 'rally', from: 's:Stock' }, { n: 'C', t: {}, ty: 'drift', from: 's:Drift' }] };
   const free = open({ free: { mustang: 1 }, tuneTag: { mustang: 's:Drag' }, lookBy: { mustang: { tyre: 'street' } }, presets }).save, shut = open({ tuneTag: { mustang: 'u:A' }, presets }).save;
