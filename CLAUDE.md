@@ -90,7 +90,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/drive-next.mjs saves    # only two tabs, full or blocked storage, damaged saves, results without a connection, 1 min; run after any change to saves
     node tools/drive-next.mjs screens  # every page, popup, run and phone layout on 16 screen sizes: cut-off, covered, too small or too pale; run after any change to how something looks. All of it takes about 10 min, so name what you need: --size="iphone upright" --part=menus,others,builder,runs,races,layouts --all
     node tools/drive-next.mjs spa ford_gt_2017 # only these tracks or cars; --shots=folder saves pictures
-    node tools/drive-next.mjs modes --jobs=1 # one page at a time instead of four: on a slow computer cars otherwise do not reach 20 mph in 30 s ("DOES NOT MOVE")
+    node tools/drive-next.mjs modes --jobs=1 # one page at a time instead of four: on a slow computer cars otherwise do not reach 20 mph in 30 s ("DOES NOT MOVE"); also for cockpit, 15 min
     node tools/frame-cost.mjs          # picture, code, garbage and memory on the heaviest runs, 2 min; --root=folder measures another build to compare. Nothing else may run beside it
     node tools/smoke-shots.mjs <folder> # tyre smoke of a simulated drift from any build: pictures, films (--film=4) or times (--cost), 30 s; its first lines have the views
     node tools/pop-in.mjs              # how much scenery appears at once off-road, 11 places, 3 min; --only=forest one place, --steps=60, --root=folder measures another build, --shots=folder saves the worst pictures

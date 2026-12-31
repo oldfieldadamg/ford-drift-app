@@ -71,7 +71,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
       const gl = document.querySelector('canvas').getContext('webgl2');
       return { moved: before !== g.shown, mph: +mph, real, there: !!g.mesh.parent, error: gl.getError() };
     });
-    check('the dials of a car\u2019s own interior work', !problems.length && s.moved && s.there && s.real > 20 && Math.abs(s.mph - s.real) <= 1 && !s.error, problems[0] || `${s.mph} mph on the dial at ${s.real}`);
+    check('the dials of a car\u2019s own interior work', !problems.length && s.moved && s.there && s.real > 20 && Math.abs(s.mph - s.real) <= 1 && !s.error, problems[0] || JSON.stringify(s));
     const colour = await page.evaluate(async () => {
       const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }), x = c.getContext('2d');
       x.fillStyle = '#00ff00'; x.fillRect(0, 0, 4, 4);
@@ -191,5 +191,5 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
   const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive, mirrors]; // --only=budget: draws and triangles only, 1 min; --only=dials: only that they move, 20 s; --only=mirrors: also a lost picture, 20 s; --car=id: only this car's, for a slow computer, where four races at once run out of time
   const jobs = process.argv.includes('--only=dials') ? [gauges] : process.argv.includes('--only=mirrors') ? [mirrors] : process.argv.includes('--only=choosing') ? [choosing] : [...parts, ...(!one || BUDGETS.some(b => b[2] === one) ? BUDGETS.filter(b => !one || b[2] === one) : [['haruna', 'race', one]]).map(b => () => budget(...b))];
-  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
+  await Promise.all(Array.from({ length: +process.argv.find(a => a.startsWith('--jobs='))?.slice(7) || 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }
