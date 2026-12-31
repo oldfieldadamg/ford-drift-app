@@ -2,13 +2,11 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 31, 2026. **7.0.1 is live** (7.0 plus the new DDC, main 40f872c6, Dec 31, 11:29 AM ET). **7.1 is on `/test/`** from `claude/project-thread-ddwlg6` and waits for Adam: they have not said that it may be released, or named a version for the driver. Adam wants to try each version from one page, not many.
+**Updated:** Dec 31, 2026. **7.1 is live** (from `claude/project-thread-ddwlg6`), after Adam's "Yes all of it" (Dec 31, 12:02 PM ET) to "Should all of 7.1 go live, or only the new tandem?". It holds 7.0.1 (the new DDC, `docs/ddc.md`). Adam wants to try each version from one page, not many.
 
-## DDC: live as 7.0.1
+**For the version after it, each on its own branch and not in 7.1:** the simpler game with one drive mode, Grip (`claude/project-thread-gh6wmu`), the prepped drag strip with burnouts (`claude/project-thread-coevhd`), USAIR and Grange (`claude/project-thread-trbno4`), the drawing of the Ackermann angles (`claude/project-thread-l0id4v`).
 
-- The whole proving ground around the DDC handling track (`docs/ddc.md`) went live by itself on top of 7.0 on Dec 31, 11:29 AM ET (main 40f872c6), after Adam's "Good ship". This branch has the same on top of 7.1: join it here, and at the join with `main` rebuild `next/` and `index.html`. Not measured on a phone.
-
-## Now: 7.1, on trial
+## In 7.1, now live
 
 - **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).
 - **Steering wheel that may be let go** (1f3144e8 of `claude/project-thread-877kah`, "When the driver lets go" in `docs/suspension.md`; Adam: "feels much more realistic"). With it come side changes from tires, weight and steering alone, and cars that resist turning as much as real ones.
@@ -20,11 +18,12 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Quicker loading** (59c5771a of `claude/project-thread-prw9sn`; "Nothing may hold up the page" in `CLAUDE.md`): shaders made one by one before they are seen, tracks built faster. The driver's and the parked cars' are made ahead too, since the join. Not measured on a phone.
 - **Drift zones** and Irwindale (`ow8w11`, `docs/drift-zones.md`, `docs/irwindale.md`): not judged.
 - `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
-- Nothing of 7.1 has been measured on a phone. Before a release: every car and track in `drive-next.mjs`.
+- On a phone only MotorLand SP was measured (mid 40s at the heaviest).
+- Other cars no longer stutter at uneven frame rates (`nextPose()` in `render/pose.js`, from the drag strip's branch; not judged).
 - A hard hit on the roof lets something black from the cabin show through the SC's roof (since 7.0, not looked into).
 - **Tandem with the Dark Horse SC draws 5 to 7% more than the limit of 520,000 triangles** in Detroit, at Irwindale and MotorLand SP (up to 554,000; 546,000 in 7.0). `drive-next.mjs modes` only tries the AE86 there, so it doesn't show. The SC and its wheels as seen from outside would have to get lighter.
 
-## In 7.0, now live
+## In 7.0
 
 - In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked"), the new people (`docs/people.md`; "A real upgrade, good") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).
 - Joined after Adam's "Yes" of Dec 30, 9:35 AM ET (to the question whether what they drove that morning goes into 7.0; it releases nothing): real grip in Drift, counter-steer help as caster (Adam: "it's much much more controllable now"), factory set-ups, caster, camber and pressure sliders, units (all in `docs/suspension.md`), from 1d110ce2 of `claude/project-thread-877kah`. With it came the two Dark Horses (`docs/dark-horse.md`); Adam on the SC: "Is good ship".
@@ -35,7 +34,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - **Adam has to publish `firebase/firestore.rules` by hand** in the Firebase console: shortest laps for mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s. Boards work without it.
 - The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with two heavy cars Detroit and the Burn Yard take 535,000 to 570,000 (two regular Dark Horses on today's Michigan Central are the most). `drive-next.mjs` waits for the people since then.
 
-## Waits for Adam's word, not in 7.0 or 7.1
+## Waits for Adam's word, not in 7.1
 
 - Crash test dummy ("Tbd") and stiffer doors: only on `/test-crash/`, `claude/project-thread-hxqnjt`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.

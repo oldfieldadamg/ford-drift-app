@@ -2,7 +2,7 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v7.0).
+A drift and racing game that runs in your browser, built with three.js (current version: v7.1).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
@@ -56,6 +56,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Angle kit.** One switch for everything that makes a car drift, in any game type (`docs/drift-mode.md`), with Ackermann in degrees; without it each car has its factory Ackermann (`docs/suspension.md`).
 - **Slip angles.** Shallow slides can be held in Drift, and outside Drift the balance of each car follows its tire widths and weight (`docs/drift-evidence.md`, `docs/suspension.md`).
 - **Quicker loading.** Tracks are built faster, and shaders are made before they are first seen.
+- **Other cars without stutter.** Opponents, the tandem car and the drag rival are drawn between two steps of the physics, like the player's car.
 - **A driver** in every cockpit and behind the windows, with race seating, shifting, and hands that drive differently in Drift (`docs/driver.md`). GARAGE, Driver has the outfit.
 - **A steering wheel that may be let go** in Drift: the front tires turn it by their trail, faster than hands can (`docs/suspension.md`). The game no longer helps to turn the car when it changes sides, and cars resist turning as much as real ones do.
 - **Nissan Silvia S13:** steering wheel made again after photos from straight ahead.

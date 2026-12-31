@@ -41,6 +41,11 @@ export function rivalPose(o, state, track, last, out = {}) {
   return out;
 }
 
+/** The last two poses of another car, for blendPose(): { before, after, now }. */
+export function firstPose(o, state, track) { const p = rivalPose(o, state, track); return { before: p, after: { ...p }, now: {} }; }
+/** After every physics step. The new pose goes into the older of the two. Up to 7.0 it went into the newer one, so both were the same and nothing was blended: whenever the frame rate was not an even 60, the others stuttered. */
+export function nextPose(p, o, state, track) { [p.before, p.after] = [p.after, rivalPose(o, state, track, p.after, p.before)]; }
+
 export function blendPose(a, b, t, out = {}) {
   if (Math.hypot(b.x - a.x, b.y - a.y) > JUMP) t = 1;
   for (const f of FIELDS) out[f] = a[f] + (b[f] - a[f]) * t;

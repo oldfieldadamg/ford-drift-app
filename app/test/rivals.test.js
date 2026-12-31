@@ -9,7 +9,7 @@ import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
 import { ghostPose } from '../src/modes/ghost.js';
 import { createSim } from '../src/physics/sim.js';
-import { rivalPose } from '../src/render/pose.js';
+import { blendPose, firstPose, nextPose, rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
 import { framing, mapMode } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
@@ -80,6 +80,16 @@ test('a rival stands on the road, and its heading never jumps by a turn', () => 
   assert.ok(Math.abs(pose.z - sim.state.z) < 60, `${pose.z} next to ${sim.state.z}`);
   const next = rivalPose({ ...b, a: b.a + Math.PI * 2 + 0.01 }, sim.state, sim.track, pose);
   assert.ok(Math.abs(next.a - pose.a - 0.01) < 1e-9);
+});
+
+test('the others are drawn between the last two steps, like the player, at any frame rate', () => {
+  for (const [track, mode] of [['drag', 'drag'], ['suzuka', 'race']]) {
+    const sim = start(track, mode), c = sim.state, o = c.dg?.opp || c.bots[0], pose = firstPose(o, c, sim.track);
+    let was, now = o.x, fast = 0;
+    for (let k = 0; k < 120 * 20 && fast < 0.5; k++) { sim.step(1 / 120, { throttle: 1, brake: c.dg && c.dg.clk < c.dg.green ? 1 : 0 }); nextPose(pose, o, c, sim.track); [was, now] = [now, o.x]; fast = Math.abs(now - was); }
+    assert.ok(fast >= 0.5, `${track}: it drives`);
+    for (const share of [0, 0.25, 0.5, 1]) assert.ok(Math.abs(blendPose(pose.before, pose.after, share).x - (was + (now - was) * share)) < 1e-6, `${track}, ${share} of the way`);
+  }
 });
 
 test('race types per track, and the next track with the same one', () => {
