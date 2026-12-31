@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { AT, each, FACTORY, gapOf, meanLock, shareFor, shareOf } from '../src/physics/ackermann.js';
 import { createSim } from '../src/physics/sim.js';
 import { readPose } from '../src/render/pose.js';
+import { drawn, wheelsAt } from '../src/ui/ackermann-view.js';
 import { data, seeded } from './load.js';
 
 const RAD = 57.2958, S13 = 'nissan_silvia_s13_1992', near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b}`);
@@ -100,4 +101,14 @@ test('each front wheel is drawn at its own angle', () => {
   near(c.d46 + pose.ack0, c.fronts[0], 1e-9, 'right'); near(c.d46 + pose.ack1, c.fronts[1], 1e-9, 'left');
   assert.ok(Math.abs(pose.ack0) > 0.03 && Math.abs(pose.ack0 + pose.ack1) < 1e-9);
   assert.equal(readPose({ ...c, crawl: {} }).ack0, 0, 'low range steers by itself');
+});
+
+test('the drawing under the slider has both wheels at the angles that they are driven with', () => {
+  for (const gap of [-10, 0, 6.5, 24]) {
+    const { inside, outside } = wheelsAt(gap), sim = game(S13, { tune: { ack: gap } }); sim.step(1 / 120, {});
+    const { share } = sim.state.chassis.ackermann, g = sim.state.chassis.g, [right, left] = each(meanLock(AT / RAD, share, g.tw / g.L), share, g.tw / g.L).map(v => v * RAD);
+    near(inside, right, 0.03, `inside at ${gap}`); near(outside, left, 0.03, `outside at ${gap}`);
+    assert.ok(!/NaN|undefined/.test(drawn(gap)) && drawn(gap).includes(`${Math.abs(gap).toFixed(1)}\u00b0`));
+  }
+  near(game(S13).tuning.trueAckermann, 21.6, 0.1, 'true Ackermann of the Silvia');
 });

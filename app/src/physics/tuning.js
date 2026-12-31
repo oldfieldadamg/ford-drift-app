@@ -1,7 +1,7 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { aidLevels, aidList, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
-import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
+import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune, trueAckermann } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { angleCounts, angleIn, angleOn } from './drift-mode.js';
 import { retuned, unused } from './garage.js';
@@ -65,6 +65,7 @@ export function createTuning(sim) {
     },
     /** The car's own Ackermann, which it has without the kit, in the degrees of the kit's slider (ackermann.js). */
     get ackermann() { return setupOf(sim, car(), {}, v27DriveOf(sim, car()), { ...placeOf(sim), kit: false }).ack; },
+    get trueAckermann() { return trueAckermann(sim, car(), v27DriveOf(sim, car())); },
     setAngle(on) {
       const t = tuneOf(sim, car().id);
       delete t.angle;

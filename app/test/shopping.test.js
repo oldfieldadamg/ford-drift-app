@@ -61,3 +61,13 @@ test('the car goes into the shop with its pages and comes back out', async () =>
   button.press();
   assert.equal(lift.up, true);
 });
+
+test('while Ackermann is set, the front wheels of the car in the shop turn, each to its own angle, and back when the page is left', async () => {
+  const lift = { up: false, step() { return 0; } }, room = { lift, scene: {} }, poses = [], sim = { lock: 35 / 57.2958 }, m = { page: 'tuning', sim, button: { show() {} }, screen: { animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand() {}, standing: { enter() {} }, drawIn: (_, pose) => poses.push([pose.vsteer * sim.lock * 57.2958 + pose.ack0 * 57.2958, pose.vsteer * sim.lock * 57.2958 + pose.ack1 * 57.2958]) } };
+  const s = createShopping(m, true, async () => room), draw = n => { for (let i = 0; i < n; i++) s.draw({ len: 47 }, 0.05); return poses.at(-1).map(v => Math.round(-v * 10) / 10 + 0); };
+  s.draw({}, 0.05); await new Promise(r => { setTimeout(r); });
+  assert.deepEqual(draw(2), [0, 0]);
+  s.steers(6.5); assert.deepEqual(draw(20), [58.5, 65]); // right, left: they are turned to the left
+  s.steers(-4); assert.deepEqual(draw(1), [65, 61]);
+  m.page = 'garage'; assert.deepEqual(draw(20), [0, 0]);
+});

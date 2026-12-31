@@ -273,6 +273,7 @@ async function start() {
     ahead: ids => cars.ahead(ids),
     changed() { unsaved = true; },
     dressed(extras) { stage.dress(sim, extras && { ...sim.car, extras }); }, // extras: accessories that are only being looked at
+    steered(gap) { shopping.steers(gap); }, // Ackermann: the car in the shop turns its front wheels
     set(key, value, now) {
       sim.save.opts[key] = value;
       unsaved = true;
