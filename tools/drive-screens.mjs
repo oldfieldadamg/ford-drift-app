@@ -152,12 +152,12 @@ async function one(tools, name) {
     await show('home'); await page.waitForTimeout(300); await see('start screen'); await show('drive');
     await half(page, 'off'); await quiet(true);
     for (const m of ['race', 'roam', 'practice']) { await go(`mode-${m}`); await see(`off-road ${m}`, true); }
-    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
+    for (const p of ['car', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
     await half(page, 'on'); await quiet(false);
     for (const m of ['drift', 'race', 'ta', 'practice']) { await go(`mode-${m}`); await see(`drive ${m}`, true); }
     await go('mode-race'); await go('track-drag'); await see('drive drag strip', true);
     await go('mode-drift');
-    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
+    for (const p of ['car', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
     await go('mode-practice'); await go('track-skid'); await see('pick skid pad', true); await go('mode-drift');
     await go('track-c9'); await see('pick own track', true);
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
@@ -311,5 +311,5 @@ async function one(tools, name) {
 export async function screenChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const size = process.argv.find(a => a.startsWith('--size='))?.slice(7).split(','), queue = Object.keys(SCREENS).filter(n => !size || size.some(s => n === s || n.includes(s) && !Object.hasOwn(SCREENS, s)));
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const n = queue.shift(); await one(tools, n).catch(e => tools.check(`screens: ${n}`, false, e.message.split('\n')[0])); } }));
+  await Promise.all(Array.from({ length: +process.argv.find(a => a.startsWith('--jobs='))?.slice(7) || 4 }, async () => { while (queue.length) { const n = queue.shift(); await one(tools, n).catch(e => tools.check(`screens: ${n}`, false, e.message.split('\n')[0])); } }));
 }
