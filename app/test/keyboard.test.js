@@ -12,9 +12,9 @@ function setup() {
 
 test('arrows and WASD drive the car', () => {
   const { keys, send } = setup();
-  assert.deepEqual(keys.read(), { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, clutch: false });
-  for (const c of ['ArrowUp', 'KeyD', 'Space', 'ShiftLeft', 'KeyQ']) send('keydown', c);
-  assert.deepEqual(keys.read(), { steer: 1, throttle: 1, brake: 0, hand: true, boost: true, clutch: true });
+  assert.deepEqual(keys.read(), { steer: 0, throttle: 0, brake: 0, hand: false, clutch: false });
+  for (const c of ['ArrowUp', 'KeyD', 'Space', 'KeyQ']) send('keydown', c);
+  assert.deepEqual(keys.read(), { steer: 1, throttle: 1, brake: 0, hand: true, clutch: true });
   send('keydown', 'ArrowLeft');
   assert.equal(keys.read().steer, 0);
   send('keyup', 'KeyD');

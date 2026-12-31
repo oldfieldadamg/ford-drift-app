@@ -15,7 +15,7 @@ import { ML_ROUTES, OFFROAD_SKETCH, PAD_LAYOUTS, SKID_BASE, builtInTracks } from
 import { addOwn } from './own-tracks.js';
 import { genTrack, trackDefFrom } from './track-gen.js';
 
-const newSave = () => ({credits:500,track:'fair',car:'mustang',color:CAR.color,tune:{},tuneBy:{},colorBy:{},up:{},best:{},opts:{time:90,zoom:1,vol:0.6,eng:1,skid:1,mute:false,help:true,cam:4,camV:4,res:1,touchMode:'auto',steerMode:'stick',tsize:1,tiltSens:1,tiltInv:false,swap:false,fs:true}});
+const newSave = () => ({track:'fair',car:'mustang',color:CAR.color,tune:{},tuneBy:{},colorBy:{},up:{},best:{},opts:{time:90,zoom:1,vol:0.6,eng:1,skid:1,mute:false,help:true,cam:4,camV:4,res:1,touchMode:'auto',steerMode:'stick',tsize:1,tiltSens:1,tiltInv:false,swap:false,fs:true}});
 
 export function loadSave(from) {
   const save = newSave(), opts = save.opts;

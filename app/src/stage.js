@@ -167,7 +167,7 @@ export function createStage(canvas, scenery) {
     },
     /** The car in that room. view: { eye, target, fov, aside, near }. both: with the trailer behind it. */
     drawIn(sim, pose, view, both) {
-      car.update(pose, { lock: sim.lock, hand: false, boosting: false, braking: false, cgHeight: 5, inside: false, open: false });
+      car.update(pose, { lock: sim.lock, hand: false, braking: false, cgHeight: 5, inside: false, open: false });
       passenger.update(0, false);
       kinds.grime.update(false, car.inner, car.wheels, 0);
       towing.park(both && pose, room.scene);
@@ -219,7 +219,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save, draws = pictureOf(opts, phone);
       inside = !!view.inside; ago = dt;
       const wheel = steering.turn(pose.vsteer, sim.lock, dt, state.car.kind === 'open');
-      car.update(pose, { lock: sim.lock, wheel, hand: state.hand, boosting: !still && state.boosting, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      car.update(pose, { lock: sim.lock, wheel, hand: state.hand, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       passenger.update(wheel, !inside && (car.seeThrough || state.car.kind === 'open'), dt, still ? undefined : driveOf(state, sound.revs.rpm / sound.revs.engine.red));
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);

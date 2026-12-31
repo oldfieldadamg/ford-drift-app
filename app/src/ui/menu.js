@@ -25,7 +25,7 @@ export function createMenu(root, game, still) {
   const views = { drive: driveView(), garage: garageView(), shop: {}, tuning: tuningView(), workshop: workshopView(), bests: {} }, make = { drive: drivePage, garage: garagePage, shop: shopPage, tuning: (g, again, view) => tuningPage(g, again, undefined, view), settings: settingsPage, help: helpPage, workshop: workshopPage, boards: boardsPage, community: communityPage, bests: bestsPage };
   let at = 'home', busy = false, ready = false, drawn; // ready: the first picture is there
   const small = window.matchMedia(STRIP), facts = el('div.facts');
-  const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), credits = el('div.credits'), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
+  const area = el('div.view', { title: 'Drag to turn the car' }), name = el('div.carname', { 'aria-live': 'polite' }), page = el('div.page', { tabIndex: -1 }), what = el('div.what');
   const resume = button('RESUME', { key: 'resume', onclick: () => (own() ? own().other[1]() : game.resume()) }), start = button('START', { key: 'start', onclick: () => (own() ? own().main[1]() : game.start()) }, 'main');
   const act = button('', { key: 'act', hidden: true, onclick: () => views[at].act?.run() }, 'main'); // what a page wants to have beside START: views[page].act = { text, run, off: true if it cannot be pressed }
   const own = () => at === 'workshop' && game.workshop.bar; // the car on the bench has buttons of its own
@@ -36,7 +36,7 @@ export function createMenu(root, game, still) {
   resume.dataset.do = 'resume';
   const hints = padHints({ ok: 'Select', back: 'Back', pages: 'Pages', go: 'Drive' });
   area.append(name);
-  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, back), credits), el('nav', { 'aria-label': 'Pages' }, tabs), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start)), hints.box));
+  root.append(home.box, area, el('div.side', {}, el('header', {}, el('h1', {}, back)), el('nav', { 'aria-label': 'Pages' }, tabs), facts, page, el('footer', {}, what, el('div.buttons', {}, act, resume, start)), hints.box));
 
   function bar() {
     const side = sideOf(game.choice.track, game.sim.tracks.good);
@@ -46,8 +46,6 @@ export function createMenu(root, game, still) {
     back.setAttribute('aria-label', `${SIDES[side]}. Back to the start screen`);
     back.disabled = busy;
     const { garage } = game.sim, { choice } = game, allowed = busy ? 'yes' : garage.allowed(choice.track), chosen = game.sim.tuning.driveModes().find(m => m.on && !m.isDefault);
-    credits.textContent = `\u2605 ${garage.credits.toLocaleString('en-US')}`;
-    credits.setAttribute('aria-label', `${garage.credits} credits`);
     const person = at === 'garage' && views.garage.part === 'driver';
     name.textContent = busy ? 'Loading' : person ? 'Your driver' : garage.car.name;
     const told = page.querySelector('.told'); // what a page has to say about the car
@@ -61,7 +59,7 @@ export function createMenu(root, game, still) {
     const extra = views[at]?.act;
     act.hidden = !extra;
     start.classList.toggle('main', !extra);
-    if (extra) { act.textContent = extra.text; act.disabled = busy || !!extra.off; start.hidden = game.canResume; } else start.hidden = false;
+    if (extra) { act.textContent = extra.text; act.disabled = busy; start.hidden = game.canResume; } else start.hidden = false;
     if (!own()) return;
     const { name: car, line, main, other } = own();
     name.textContent = busy ? 'Working' : car;

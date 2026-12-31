@@ -1,4 +1,4 @@
-// The SHOP: parts for the car in use, by group. Picking one shows what the car does with it before it is paid: figures like those of a road test, and the silent test drive of SETUP. The button that fits it stands beside START (view.act in menu.js).
+// The SHOP: parts for the car in use, by group. Picking one shows what the car does with it before it goes on: figures like those of a road test, and the silent test drive of SETUP. The button that fits it stands beside START (view.act in menu.js).
 // On a phone it is a strip along the bottom edge, like the garage, with the figures beside the car (.told in menu.js).
 import { find, GROUPS } from '../physics/catalog.js';
 import { openShelves } from '../physics/parts.js';
@@ -10,7 +10,7 @@ import './shop.css';
 
 openShelves(find);
 
-const price = n => `\u2605 ${n.toLocaleString('en-US')}`;
+const price = p => `$${p.usd.toLocaleString('en-US')}`; // about what it costs in real life. Here every part is free
 const ROAD_TEST = [
   { k: 'hp', name: 'POWER', text: v => `${v.toFixed(0)} hp`, step: 1, by: v => v.toFixed(0), more: 1 },
   { k: 'kg', name: 'WEIGHT', unit: 'weight', more: -1 },
@@ -40,7 +40,6 @@ function brief(p, units) {
   const list = opens(p);
   if (p.says) return p.says;
   if (list.length) return `Opens ${list.join(', ')}`;
-  if (p.shot) return `+${p.shot} hp while you hold it`;
   if (p.more) return `+${Math.round(p.more * 100)}% power`;
   if (p.hp) return signed(p.hp, 'hp');
   if (p.final) return `Gears ${Math.round((p.final - 1) * 100)}% shorter`;
@@ -64,7 +63,7 @@ export function shopPage(game, redraw, view) {
   if (!part) part = here[0];
   view.at = part.id;
 
-  const pick = id => { view.at = id; redraw(); }, state = p => (p.on ? 'On the car' : p.have ? 'Yours' : price(p.price));
+  const pick = id => { view.at = id; redraw(); }, state = p => p.on ? 'On the car' : price(p);
   const cards = here.map(p => el(p.on ? 'button.part.on' : 'button.part', { key: `item-${p.id}`, 'aria-pressed': p === part, onclick: () => pick(p.id) }, el('b', {}, p.n), el('small', {}, brief(p, units)), el('span', {}, state(p))));
 
   // With the part and without it. What stands there is the car with it, also if it is on the car now.
@@ -87,10 +86,10 @@ export function shopPage(game, redraw, view) {
 
   const tried = part.acc && !part.on ? garage.wears(on) : undefined; // the truck wears what is looked at
   if (`${tried || ''}` !== (view.tried || '')) { view.tried = `${tried || ''}`; game.dressed(tried); }
-  const poor = !part.have && garage.credits < part.price, off = part.off.join(' and ');
-  view.act = { text: part.on ? 'TAKE OFF' : part.have ? 'FIT' : `FIT ${price(part.price)}`, off: poor || !!part.lacks, run() { if (part.have) garage.fit(part.id, !part.on); else garage.buy(part.id); view.tried = ''; game.dressed(); redraw(); } };
+  const off = part.off.join(' and ');
+  view.act = { text: part.on ? 'TAKE OFF' : 'FIT', run() { garage.fit(part.id, !part.on); view.tried = ''; game.dressed(); redraw(); } };
   const told = el(part.acc ? 'div.told.shopped.across' : 'div.told.shopped', { 'aria-live': 'polite' }, el('h2', {}, part.n), el('p', {}, part.d),
-    [part.idle, part.lacks && `Needs the ${lower(part.lacks)}.`, !part.lacks && poor && `You have ${price(garage.credits)} of ${price(part.price)}. Driving earns more.`, !part.on && off && `${off} ${part.off.length > 1 ? 'come' : 'comes'} off for it, and stays yours.`, part.on && part.with.length > 0 && `${part.with.join(' and ')} ${part.with.length > 1 ? 'come' : 'comes'} off with it.`].filter(Boolean).map(t => el('p.warn', {}, t)),
+    [part.idle, !part.on && part.brings && `The ${lower(part.brings)} goes on with it.`, !part.on && off && `${off} ${part.off.length > 1 ? 'come' : 'comes'} off for it.`, part.on && part.with.length > 0 && `${part.with.join(' and ')} ${part.with.length > 1 ? 'come' : 'comes'} off with it.`].filter(Boolean).map(t => el('p.warn', {}, t)),
     el('div.figures', {}, rows.map((r, i) => el('div', {}, el('span', {}, r.name), values[i].value, values[i].by))),
     el('p.from', {}, `Figures: ${part.src}.${part.est ? ` Estimated: ${part.est}.` : ''}`));
   return [groups && parts('Kinds of parts', groups, view.group, id => { view.group = id; view.at = ''; redraw(true); }), el('div.lane', {}, el('div.shelf', { role: 'group', 'aria-label': GROUPS[view.group] }, cards)), told];

@@ -26,7 +26,6 @@ function drive(save) {
   assert.match(sim.garage.paint, /^#/);
   sim.garage.figures();
   for (const s of sim.tuning.sliders()) assert.ok(Number.isFinite(s.value), s.def.k);
-  sim.tuning.next();
   sim.tuning.suggestName();
   for (const mode of ['drift', 'ta', 'race']) {
     sim.start({ car, track: 'fair', mode });
@@ -61,13 +60,12 @@ test('one damaged value never stops the game, and costs nothing else', () => {
     color: [null, {}, 7], v40d: ['x', 5], 'opts.time': [null, 'x', {}, -5], 'opts.zoom': ['x', 1e300], 'tune.grip': ['x', {}], 'up.engine': ['x', {}], 'best.mustang|fair': ['x', {}],
     'presets.mustang': ['x', 5, {}, [null], [{}], ['x'], [{ n: 5 }]], 'gm.diff': ['x', 5, {}], 'gm.taLaps': [-1, 1e300, 'x'], 'laps.mustang|fair': [5, {}, { t: 'x' }, { t: 60, sp: 'x' }], 'wx.sky': [7], tuneBy: [[], 'x'], recentT: ['x', [null]], lb: [[], { 'ta|fair|3': [{ t: -1 }, null] }],
   };
-  const REFUND = Object.values(OLD['4.8'].up).flatMap(n => Array.from({ length: n }, (_, l) => Math.round(15 * (l + 1) ** 1.8) * 10)).reduce((a, b) => a + b, 0); // what v4.8 charged for its upgrades
   for (const [path, values] of Object.entries(bad)) for (const v of values) {
     const s = structuredClone(good), keys = path.split('.'), last = keys.pop();
     keys.reduce((o, k) => o[k], s)[last] = v;
     const file = openSave(storage({ [SAVE_KEY]: text(s) })), sim = drive(file.data);
-    assert.ok(sim.save.credits >= good.credits, path);
-    if (path !== 'up.engine') assert.ok(sim.save.up === undefined && sim.save.credits >= good.credits + REFUND, path);
+    assert.equal(sim.save.credits, good.credits, path);
+    if (path !== 'up.engine') assert.equal(sim.save.up, undefined, path);
   }
 });
 

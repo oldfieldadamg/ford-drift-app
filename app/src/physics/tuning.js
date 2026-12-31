@@ -1,11 +1,11 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
-import { aidLevels, aidList, aidWords, hasAids, setAid } from './aids.js';
+import { aidLevels, aidList, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
 import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { angleCounts, angleIn, angleOn } from './drift-mode.js';
-import { gearboxOf, retuned, unused } from './garage.js';
-import { isFree, isOpen, kitOf, partsFor, trial, tuneIn } from './parts.js';
+import { retuned, unused } from './garage.js';
+import { isFree, isOpen, kitOf, MADE_UP, partsFor, trial, tuneIn } from './parts.js';
 import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { reads } from './units.js';
@@ -44,8 +44,8 @@ export function createTuning(sim) {
   return {
     /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
-      const { list, where, aids, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
-      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', stability: () => !aids && hasAids(car()), soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
+      const { list, where, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
+      const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', soft: () => !road }; // each spring and bar has a slider of its own, but for v4.8's older tyres in Drift
       return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(d => {
         const def = reads(d, sim.save.opts);
         const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
@@ -71,12 +71,12 @@ export function createTuning(sim) {
       if (angleOn(sim) !== !!on) t.angle = on ? 1 : 0; // as usual here: nothing to keep, so it follows the game type
       retuned(sim);
     },
-    /** The parts that open more settings than there are now: [{ id, n: name, have, opens: [slider] }]. Of parts that open the same, the first one. */
+    /** The parts that open more settings than there are now: [{ id, n: name, opens: [slider] }]. Of parts that open the same, the first one. */
     shut() {
-      const { setup: road } = unused(sim), seen = new Set(), own = sim.save.parts?.[car().id] || {}, list = [];
+      const { setup: road } = unused(sim), seen = new Set(), list = [];
       for (const [id, p] of Object.entries(partsFor(car()))) {
         const opens = (p.opens || []).filter(k => !seen.has(k) && !isOpen(sim, car(), k) && (road || !SETUP_KEYS.includes(k)));
-        if (opens.length) list.push({ id, n: p.n, have: own[id] !== undefined, opens });
+        if (opens.length) list.push({ id, n: p.n, opens });
         opens.forEach(k => seen.add(k));
       }
       return list;
@@ -189,21 +189,6 @@ export function createTuning(sim) {
       retuned(sim);
     },
 
-    /** What the next run will use: { race, name, edited, facts: [text], no } */
-    next() {
-      const c = car(), id = v38Mode(sim), race = TUNE_FOR[id], now = tag(), want = v51Next(sim, c);
-      if (['offroad', 'dirt'].includes(id) && !v48Allowed(c)) return { race, facts: [], no: 'This car can\u2019t go off-road.' };
-      const preset = want === 'mine' ? null : v38Find(sim, c, want), stays = now === want || (want !== 'mine' && !preset), kept = sim.save.myTune[c.id];
-      const tune = stays ? tuneOf(sim, c.id) : preset ? preset.t : kept?.t || {}, tyre = stays ? lookOf(sim, c).tyre : preset ? preset.ty || lookOf(sim, c).tyre : kept?.ty || 'sport';
-      const all = { ...stock(), ...counts(tune, want) }, using = stays ? (now === 'mine' ? null : v38Find(sim, c, now)) : preset, full = using && { ...stock(), ...counts(using.t, want) }, [set, was] = [all, full || all].map(setup);
-      const edited = !!stays && !!full && (PARAM_DEFS.some(d => differs(+all[d.k], +full[d.k])) || SETUP_KEYS.some(k => differs(set[k], was[k])) || (!!using.ty && using.ty !== tyre));
-      const ride = Math.round(+all.ride || 0), steady = +all.stability;
-      return {
-        race, edited, name: using ? using.n : 'My sliders',
-        facts: [`${(TYRES[tyre] || TYRES.sport).n} tyres`, `grip ${(all.grip / 1.4).toFixed(1)}/10`, ['ta', 'race', 'drag'].includes(id) ? aidWords(sim, c) : `stability control ${steady <= 0.001 || !hasAids(c) ? 'off' : steady.toFixed(2)}`, ...(ride ? [`ride ${ride > 0 ? '+' : ''}${ride} mm`] : []), v27DriveOf(sim, c).toUpperCase(), gearboxOf(sim, c)],
-      };
-    },
-
     /** The tune as text, in the live game's format. */
     toText() { return JSON.stringify({ car: car().id === 'mustang' ? 'mustang_dark_horse_sc' : car().id, carName: car().name, tune: { ...values(), ...angleIn(tuneOf(sim, car().id)) } }, null, 1); },
     /** Says whether the text held a tune. */
@@ -211,7 +196,7 @@ export function createTuning(sim) {
       let tune;
       try { ({ tune } = JSON.parse(text)); } catch { return false; }
       if (!tune || typeof tune !== 'object') return false;
-      const t = Object.fromEntries(PARAM_DEFS.filter(d => Number.isFinite(tune[d.k])).map(d => [d.k, clamp(tune[d.k], d.min, d.max)]));
+      const t = Object.fromEntries(PARAM_DEFS.filter(d => Number.isFinite(tune[d.k]) && !MADE_UP.includes(d.k)).map(d => [d.k, clamp(tune[d.k], d.min, d.max)]));
       Object.assign(t, setupTune(tune), angleIn(tune));
       if (!Object.keys(t).length) return false;
       setTune(sim, car().id, t);

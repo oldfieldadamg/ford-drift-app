@@ -4,7 +4,7 @@ import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WST
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { isEndless } from './endless-door.js';
-import { kitOf, modeUnder, tuneIn } from './parts.js';
+import { kitOf, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
 import { sizeOn } from './tyre-kinds.js';
 import { cleanFit, cleanOffsets } from './tyre-size.js';
@@ -33,7 +33,6 @@ export function effParams(sim,car){
  const b=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),L=k=>upLevel(sim,k),kit=kitOf(sim,car);
  // weight & balance (the stock Mustang values are neutral, so it drives exactly as before)
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
- b.looser=sim.as48?0:b.oversteer-clamp(+(modeUnder(sim,car).t.oversteer??{...CAR.base,...car.base}.oversteer)||0,0,1); // how far the player moved "Power oversteer" from where the drive mode has it, for road.js
  const size=b.size=sizeOn(sim,car),more=kit.kg+size.kg;if(more){const m=b.mass+more;b.front=clamp((b.mass*b.front+100*(kit.nose+size.nose))/m,30,70);b.mass=m;}
  if(kit.known)b.cgh+=(kit.tall-kit.known*b.cgh)/b.mass; // a tent on the roof lifts the centre of gravity, plates under the floor lower it
  b.ride+=kit.ride;b.kit=kit;b.air=kit.air;
@@ -49,8 +48,8 @@ export function effParams(sim,car){
  b.grip*=1+0.06*L('tires');
  b.stability*=1+0.12*L('susp');b.yawResp*=1+0.05*L('susp');
  b.steerRate*=1+0.05*L('steer');if(onRoad(sim))b.grip*=kit.grip**2; // latLimit() in grip.js takes the root
- const hp=kit.hp||kit.shot?v4pInfo(sim,car):null,gain=hp?1+kit.hp/hp.sp.hp:1;b.power*=gain;if(!(hp&&hp.real&&hp.sp.lim))b.maxSpeed*=Math.cbrt(gain); // the air takes the third power of the speed. A limiter stays, but the one of a car without published data is only our guess of its top speed
- b.boostMul=sim.as48?1.6+0.15*L('turbo'):kit.shot?1+kit.shot/(hp.sp.hp*gain):1;b.boostRegen=sim.as48?8+4*L('turbo'):0;b.scoreMul=1+0.1*L('kit');
+ const hp=kit.hp?v4pInfo(sim,car):null,gain=hp?1+kit.hp/hp.sp.hp:1;b.power*=gain;if(!(hp&&hp.real&&hp.sp.lim))b.maxSpeed*=Math.cbrt(gain); // the air takes the third power of the speed. A limiter stays, but the one of a car without published data is only our guess of its top speed
+ b.boostMul=sim.as48?1.6+0.15*L('turbo'):1;b.boostRegen=sim.as48?8+4*L('turbo'):0;b.scoreMul=1+0.1*L('kit');
  b.drive=v27DriveOf(sim,car);if(b.drive==='awd')b.power*=0.96;
  const W=v40W(sim); // weight feel
  b.yawResp*=Math.pow(mR,0.2)/Math.pow(W,0.6);b.rollK*=Math.pow(W,0.5);b.wfeel=W;

@@ -4,7 +4,7 @@ import { createGap } from '../modes/ghost.js';
 import { MOST, dial, nearestSpot, slide } from './cluster.js';
 import { createMinimap } from './minimap.js';
 import { createTyreMeters, tyresNow } from './tyre-meters.js';
-import { hasBoost, incline, lowRange, readouts, revs } from './readouts.js';
+import { incline, lowRange, readouts, revs } from './readouts.js';
 
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
 const CONTROLS = '#touch :is(.tb, .tbar, button)', OTHERS = '#hud > .hp:not(#hSlip, #hChain, #hTyres), #hMap, #hTree'; // what the readouts beside the car keep away from
@@ -103,7 +103,7 @@ export function createHud(root) {
       fit();
     },
     /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. */
-    update(state, { track, save, maxSpeed, others, view, engine, dials, aids, shot }, dt) {
+    update(state, { track, save, maxSpeed, others, view, engine, dials, aids }, dt) {
       root.classList.toggle('dials', !!dials);
       const r = readouts(state, track, aids), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
       el.top.hidden = !r.mode && !r.score;
@@ -120,7 +120,7 @@ export function createHud(root) {
       el.time.hidden = r.clock == null;
       text('clocklabel', plain(r.clockLabel));
       text('clock', r.clock || '');
-      const ahead = r.score ? null : gap(state);
+      const ahead = r.score || r.clock == null ? null : gap(state);
       text('gap', ahead == null ? '' : `${ahead < 0 ? '-' : '+'}${Math.abs(ahead).toFixed(2)}`);
       el.gap.classList.toggle('behind', ahead > 0);
       text('laps', r.laps);
@@ -158,8 +158,6 @@ export function createHud(root) {
       if (r.zone) zones(r.zone);
       el.tyres.hidden = !r.tyres;
       if (r.tyres) { text('tyres', r.tyres.text); el.tyres.style.color = HEAT[r.tyres.heat]; }
-      el.boostrow.hidden = !hasBoost(state, shot);
-      width('boost', state.boost / 100);
       shown = revs(state, redline, maxSpeed, shown, dt, engine);
       fill(needle, shown / max);
       if (tyres && area && checks++ % 20 === 0) settle();

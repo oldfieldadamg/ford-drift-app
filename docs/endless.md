@@ -77,11 +77,10 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 - *Picture* (`world/endless/caves.js`): one mesh a cave, made bit by bit within 330 m, with the daylight and the light of crystals and lamps worked out for each point (`den`). `MOUTH_CUT` in `surface.js` cuts the hole into the hillside. From outside only the first 34 m of stones and half the rings are drawn; deep inside nothing outside is drawn and the way out is a bright card.
 - *Light:* `dark` goes from 0 to 1 over 15 m, by truck and camera. `dim()` in `stage.js` and `renderer.js` turns down sun, sky, haze and reflections, adds the colour of the crystals nearby, and turns the lamps on.
 - *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof. TOP-DOWN becomes the close chase camera in there.
-- *Counts:* 150 credits on top for finishing a trail that goes underground.
 - *Trap:* no ruts from 4 m before a mouth on (`ground()` gives depth 0). The net of the soft ground takes its height from a picture seen from above, which is the mountain there, and stood up as spikes.
 - After a change: `node --test app/test/endless-caves.test.js app/test/endless-rockies.test.js`, then look at a mouth from outside and inside.
 
-Own choices, not judged by Adam: how many there are, sizes, colours of the crystals, lanterns that still burn, the credits. Crystals that glow are fantasy, the rest follows real show caves and mine adits only by eye.
+Own choices, not judged by Adam: how many there are, sizes, colours of the crystals, lanterns that still burn. Crystals that glow are fantasy, the rest follows real show caves and mine adits only by eye.
 
 **What the trees and mines are:** the sets `rockies` of `tools/trees/` and `tools/scenery/mines.py`, shared with the park. Mines are drawn in one draw (`world/endless/mines.js`).
 
@@ -117,7 +116,7 @@ What the camera no longer looks at pays for what is further ahead, so there are 
 - **Distance:** metres driven in the dunes; on the trail only progress along it, so circles do not count.
 - **Flip:** the roof points down by more than 120 degrees from upright. The next one counts after the truck was within 53 degrees of upright, so rocking on the roof is one flip and three rolls down a dune are three.
 - **Airtime** (dunes): all four wheels off the ground, body too, for 0.15 s or longer. Shorter hops over whoops do not count.
-- Bests of each figure for every truck: `save.trips['car|track']` = `{ far, avg, flips, air, longest }`, miles, mph and seconds. An average counts from one mile on. 100 credits a mile. No online boards.
+- Bests of each figure for every truck: `save.trips['car|track']` = `{ far, avg, flips, air, longest }`, miles, mph and seconds. An average counts from one mile on. No online boards.
 
 ## Simulated trucks
 

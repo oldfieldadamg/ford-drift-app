@@ -67,7 +67,7 @@ function tuningPart(game, redraw, group, menu) {
     return line;
   }
   /** What the car has no part for. */
-  const locked = (name, part) => el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, part.have ? `Needs ${part.n}, which you have taken off.` : `Needs ${part.n}.`), menu && button('SHOP', { key: `shop-${part.id}`, 'aria-label': `${part.n} in the shop`, onclick: () => game.shop(part.id) }));
+  const locked = (name, part) => el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, `Needs ${part.n}.`), menu && button('SHOP', { key: `shop-${part.id}`, 'aria-label': `${part.n} in the shop`, onclick: () => game.shop(part.id) }));
 
   const stock = () => `${tuning.ackermann.toFixed(1)}\u00b0`; // its Ackermann, counted like the angle kit's
   const all = [];
@@ -91,7 +91,7 @@ function tuningPart(game, redraw, group, menu) {
       const undo = el('button.icon', { key: `aid-back-${k}`, title: `Back to ${aidText(k, usual)}`, 'aria-label': `${label}: back to ${aidText(k, usual)}`, hidden: !changed, onclick: () => set(usual) }, '\u21BA');
       return onTap(slider({ label, help, key: `aid-${k}`, min: 0, max: 10, step: 1, value, extra: undo, show: v => aidText(k, v), oninput: v => { tuning.setAid(k, v); undo.hidden = !tuning.aids().find(a => a.k === k).changed; }, onchange: () => redraw() }), label);
     });
-    return [el('div.lane', {}, el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work on asphalt, not in Drift or with the angle kit. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here))];
+    return [el('div.lane', {}, el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work on asphalt, not in Drift or with the angle kit. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, here))];
   }
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
@@ -141,7 +141,7 @@ function tuningPart(game, redraw, group, menu) {
         el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed) && !kit.changed, onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
         check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: on => { tuning.setAngle(on); again(); } }),
         choice({ label: 'Units', key: 'units', options: { metric: 'Metric: N/mm, Nm, kg', us: 'US: lb/in, lb-ft, lb' }, value: game.sim.save.opts.units === 'us' ? 'us' : 'metric', help: 'Tire pressure stays in psi. SETTINGS, Game has it in bar too.', onchange: v => { game.set('units', v); redraw(); } }),
-        check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, grip, any tyres and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),
+        check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, any tyres and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),
         free && choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
         Object.keys(drives).length > 0 && choice({ label: 'Driven wheels', key: 'drivetrain', options: { '': `The car\u2019s own (${drive.own.toUpperCase()})`, ...drives }, value: drive.chosen, help: 'RWD: the throttle steers the car and holds drifts. AWD: launches well and digs out of slides. FWD: grips and pulls straight; slide it with the handbrake and by lifting off.', onchange: k => { garage.setDrive(k); again(); } }),
       ),

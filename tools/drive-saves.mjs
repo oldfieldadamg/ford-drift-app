@@ -32,12 +32,12 @@ async function twoTabs(tools) {
   await other.bringToFront();
   await other.click(press('page-shop'));
   await other.waitForSelector(press('part-engine'), WAIT);
-  await other.evaluate(() => { game.sim.garage.buy('battery'); });
+  await other.evaluate(() => { game.sim.garage.fit('battery'); });
   await other.click(press('page-drive'));
   await other.click(press('mode-ta'));
   await other.waitForFunction(k => JSON.parse(localStorage.getItem(k)).parts?.mustang?.battery === 1, KEY, WAIT);
   const s = await saved(page);
-  tools.check('two tabs: a result in one and a part in the other are both kept', s.best['mustang|fair'] === 5000 && s.credits === 1000 + 500 - 220 && s.parts.mustang.battery === 1 && !problems.length, problems[0] || JSON.stringify([s.credits, s.best, s.parts]));
+  tools.check('two tabs: a result in one and a part in the other are both kept', s.best['mustang|fair'] === 5000 && s.parts.mustang.battery === 1 && !problems.length, problems[0] || JSON.stringify([s.best, s.parts]));
   await other.close();
   await page.close();
 }
@@ -68,8 +68,8 @@ async function damaged(tools) {
   await d.page.evaluate(() => game.menu.show('drive'));
   await d.page.click(press('start'));
   await driving(d.page);
-  const s = await d.page.evaluate(() => [game.sim.state.gm, game.sim.save.credits, game.sim.save.up === undefined, Number.isFinite(game.sim.state.x)].join());
-  tools.check('a save with damaged values: every page opens, v4.8\u2019s upgrades are paid back and it drives', s === 'race,1670,true,true' && !seen.length && !d.problems.length, [...seen, ...d.problems, s].slice(0, 3).join(' | '));
+  const s = await d.page.evaluate(() => [game.sim.state.gm, game.sim.save.up === undefined, Number.isFinite(game.sim.state.x)].join());
+  tools.check('a save with damaged values: every page opens, v4.8\u2019s upgrades are gone and it drives', s === 'race,true,true' && !seen.length && !d.problems.length, [...seen, ...d.problems, s].slice(0, 3).join(' | '));
   await d.page.close();
 }
 

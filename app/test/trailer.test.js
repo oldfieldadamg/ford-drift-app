@@ -31,7 +31,7 @@ function rig(id, ground = () => 0, { v = 0, grip = 0.68 } = {}) {
 }
 /** A run in the game with the trailer fitted. */
 function drive(car, track, mode = 'ta') {
-  const said = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, save: { credits: 1e6, shop: 1, parts: { [car]: { trailer: 1 } } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
+  const said = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, save: { shop: 1, parts: { [car]: { trailer: 1 } } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
   sim.start({ car, track, mode });
   sim.state.cd = 0;
   return { sim, c: sim.state, said, go(seconds, input = {}) { for (let i = 0; i < seconds / DT; i++) sim.step(DT, { steer: 0, throttle: 0, brake: 0, ...input }); } };

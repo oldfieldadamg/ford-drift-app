@@ -16,7 +16,7 @@ import { data } from './load.js';
 openShelves(find);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a.toFixed(3)}, wanted ${b} within ${by}`);
 const make = (car, { fit, parts = {}, as48, mode = 'ta', track = 'fair' } = {}) => {
-  const sim = createSim({ ...data, as48, save: { credits: 1e6, shop: 1, parts: { [car]: parts }, lookBy: fit && { [car]: { fit } } }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, as48, save: { shop: 1, parts: { [car]: parts }, lookBy: fit && { [car]: { fit } } }, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.choose({ car, track, mode });
   return sim;
 };

@@ -56,10 +56,10 @@ test('the end of a race is remembered with everybody in it, and only the end', (
 });
 
 test('the figures after a run', () => {
-  const save = () => ({ credits: 0 }), { sim } = start('suzuka', 'race'), c = sim.state;
+  const save = () => ({}), { sim } = start('suzuka', 'race'), c = sim.state;
   Object.assign(c, { rt: 283.49, fin: 283.49, lap: { sbest: 93.87 }, lbest: { t: 93.87 } });
   c.bots.forEach(b => { b.fin = null; });
-  assert.deepEqual(endRun(c, sim.track, save(), true).short, { said: '', head: ['1', 'st'], facts: [['Total time', '4:43.49'], ['Best lap', '1:33.87', 'New record'], ['Credits', '+1,500']] });
+  assert.deepEqual(endRun(c, sim.track, save(), true).short, { said: '', head: ['1', 'st'], facts: [['Total time', '4:43.49'], ['Best lap', '1:33.87', 'New record']] });
   assert.deepEqual(endRun(c, sim.track, save(), false).short.head, ['Race ended']);
   for (const [track, mode] of [['fair', 'drift'], ['suzuka', 'ta'], ['haruna', 'ta'], ['haruna', 'drift'], ['drag', 'drag'], ['skid', 'drift']]) for (const done of [true, false]) {
     const run = start(track, mode).sim, { short } = endRun(run.state, run.track, save(), done);

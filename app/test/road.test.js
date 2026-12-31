@@ -174,7 +174,6 @@ test('an old car has no aids: no lamps, no controls, and whatever the save says 
   assert.deepEqual([sim.aids, sim.tuning.aids(), sim.params.stability], [null, null, 0]);
   sim.tuning.setAid('tcs', 5);
   assert.equal(sim.save.aidBy, undefined);
-  assert.match(sim.tuning.next().facts.join(), /stability control off/); // in Drift
   const lock = Math.min(...EVERY.filter(c => !hasAids({ id: c })).map(c => stop(c).locked));
   assert.ok(lock > 0.3, `full brakes lock its wheels: ${lock} s`);
   let far = 0;
@@ -186,14 +185,12 @@ test('the aids are kept for each car, in every drive mode, and go back to the us
   const sim = createSim({ ...data, save: {} }), t = sim.tuning, now = () => t.aids().map(a => a.value).join();
   assert.equal(now(), '1,10,5');
   assert.ok(t.aids().every(a => a.idle && !a.changed), 'Drift does not use them');
-  assert.ok(t.sliders().some(s => s.def.k === 'stability'));
   sim.choose({ track: 'fair', mode: 'ta' });
-  assert.ok(t.aids().every(a => !a.idle) && !t.sliders().some(s => s.def.k === 'stability'), 'one stability control at a time');
+  assert.ok(t.aids().every(a => !a.idle));
   t.setAid('abs', 0); t.setAid('tcs', 4.4); t.setAid('esc', 99); t.setAid('nonsense', 3); t.setAid('tcs', NaN);
   assert.equal(now(), '0,4,10');
   assert.ok(t.aids().every(a => a.changed));
   for (const key of ['s:Drag', 's:Stock', 'mine']) { t.use(key); assert.equal(now(), '0,4,10', key); }
-  assert.match(t.next().facts.join(), /ABS off, TC 4, ESC 10/);
   sim.choose({ car: 'ford_gt_2017' });
   assert.equal(now(), '1,10,8');
   sim.choose({ car: 'mustang' });

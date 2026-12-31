@@ -108,7 +108,7 @@ function look([top, right, bottom, left]) {
 const W16 = 'Wilhelmina Wood9';
 /** A player who has been everywhere: long names, every kind of button, records on many tracks. */
 const SAVE = {
-  driver: W16, credits: 1234567, up: { engine: 2, tires: 5 }, grip53: 1, favs: { t: ['fair'], c: ['mustang'] },
+  driver: W16, up: { engine: 2, tires: 5 }, grip53: 1, favs: { t: ['fair'], c: ['mustang'] },
   presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, laps: { 'mustang|fair': { t: 83.456 } }, bestT: { 'mustang|haruna': 283.4 },
   custom: { c9: { ...tracks.owncircuit.spec, name: 'My very long circuit name' }, broken: { name: 'Half a track', raw: [[1, 2]], opts: {}, theme: 'fair' } }, opts: { a2hs: 1, res: 0.5, time: 90, steerMode: 'tilt' },
   lb: { 'ta|fair|3': Array.from({ length: 10 }, (_, i) => ({ n: W16, car: 'Porsche 911 GT3 RS (992)', dr: 'rwd', t: 200 + i })) },
@@ -177,7 +177,7 @@ async function one(tools, name) {
     await show('tuning'); await page.waitForSelector(press('part-simple'));
     const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`setup ${what} ${g}`, true); } };
     await groups('stock');
-    await page.evaluate(() => { game.sim.save.credits += 1e5; for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.buy(id); game.menu.redraw(); });
+    await page.evaluate(() => { for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.fit(id); game.menu.redraw(); });
     await groups('parts');
     await go('part-mode');
     await pop('tune-save', 'popup name a tune');

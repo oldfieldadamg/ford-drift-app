@@ -15,6 +15,7 @@ import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
+import { MADE_UP } from '../src/physics/parts.js';
 import { SETUP_HELP } from '../src/ui/setup-help.js';
 
 test('every setting v4.8 saves is in the menu, or gone on purpose', () => {
@@ -52,8 +53,8 @@ test('the drawing of a track goes through its points, written as short steps', (
 });
 
 test('live tuning: every slider is in one group, and no group is empty', () => {
-  const used = new Set(PARAM_DEFS.map(d => groupOf(d.k)));
-  assert.deepEqual(Object.keys(GROUPS).filter(g => g !== 'mode' && g !== 'simple' && !used.has(g)), []);
+  const used = new Set([...PARAM_DEFS.map(d => d.k).filter(k => !MADE_UP.includes(k)), ...SETUP_KEYS].map(groupOf));
+  assert.deepEqual(Object.keys(GROUPS).filter(g => !['mode', 'simple', 'aids'].includes(g) && !used.has(g)), []);
   assert.ok([...used].every(g => GROUPS[g]));
 });
 

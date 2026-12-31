@@ -15,6 +15,9 @@ function same(got, want, what, slack = 1e-6) {
   } else assert.equal(got ?? null, want, what);
 }
 
+/** v4.8 paid credits, which are gone since 7.2. */
+const noCredits = ({ results, ...end }) => { if (!results) return end; const { credits, ...r } = results; return { ...end, results: { ...r, rows: r.rows.filter(([n]) => n !== 'Credits earned') } }; };
+
 function matches(name, run = replay(recordings[name])) {
   const rec = recordings[name];
   assert.equal(run.samples.length, rec.samples.length);
@@ -25,7 +28,7 @@ function matches(name, run = replay(recordings[name])) {
   same(run.score, rec.score, `${name}: score`);
   same(run.maxAngle, rec.maxAngle, `${name}: angle`);
   if (run.end?.results) run.end.results.title = run.end.results.title.replace('TIME TRIAL', 'TIME ATTACK'); // called so since 6.7
-  if (rec.end) same(run.end, rec.end, `${name}: at the end,`);
+  if (rec.end) same(run.end, noCredits(rec.end), `${name}: at the end,`);
   return run;
 }
 

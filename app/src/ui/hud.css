@@ -31,9 +31,6 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .nums { display: flex; align-items: baseline; justify-content: center; gap: 4px; font-size: 30px; line-height: 1.2; }
 .nums .gear { order: 3; margin-left: 5px; color: #6cc3ff; }
 .nums small { font-size: 12px; color: #cfdcf6; }
-.boost { margin-top: 2px; }
-.boost .meter { height: 6px; }
-.boost .meter b { background: linear-gradient(90deg, #ff6a2b, #ffd24a); }
 .tyres { font-size: 12px; }
 #hAids { right: 16px; bottom: 4px; width: calc(2.08 * var(--r)); height: 42px; display: flex; justify-content: center; gap: 14px; margin: 0; } /* warning lights of the driver aids, see docs/driver-aids.md: dim when ready, flashing while one works, lit with OFF below while it is switched off */
 #hAids i { width: 24px; font-size: 11px; line-height: 10px; color: #a9b9d6; }
@@ -51,7 +48,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .hud-round .nums .gear { order: 0; flex-basis: 100%; margin: 0; font-size: calc(.52 * var(--r)); line-height: 1.15; color: #fff; }
 .hud-round .nums small { font-size: 14px; }
 .hud-round #hAids i { width: 32px; }
-.hud-round #hDial :is(.boost, .tyres) { width: 130px; margin-inline: auto; }
+.hud-round #hDial .tyres { width: 130px; margin-inline: auto; }
 .hud-round:is(.dials, .hud-min.touchui) .nums { margin-top: 6px; }
 #hSlip, #hChain { left: 0; top: 0; white-space: nowrap; transition: opacity .3s; }
 #hSlip { display: flex; flex-direction: column; align-items: center; font-size: 26px; }
@@ -111,7 +108,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #hInc .low b { color: #7fe08a; }
 #hInc.warn .big { color: #ffb070; }
 
-.padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .inmenu :is(#hud, #touch) { display: none; }
+.padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .inmenu :is(#hud, #touch) { display: none; }
 .touchui #hTL { left: 12px; top: 6px; min-width: 0; }
 .touchui #hTR { right: 12px; top: 6px; min-width: 0; }
 .touchui :is(#hTL, #hTR) .big { font-size: 21px; }

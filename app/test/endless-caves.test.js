@@ -55,9 +55,9 @@ test('both trucks drive through a tunnel both ways and into a hall, and hear whe
   }
 });
 
-test('whoever reaches the hall has finished the trail, with credits on top for going underground', () => {
+test('whoever reaches the hall has finished the trail', () => {
   const save = {}, run = begin(BRONCO, 1, save), cave = run.caves.find(q => q.end), { trail } = cave; run.sim.save.roam = { seed: 1, found: { [trail.key]: 2 ** (PARTS - 1) - 1 } };
-  put(run, cave, trail.long * (1 - 1.8 / PARTS)); drive(run, cave, cave.hall.s + 1, 1, 12, 60); assert.ok(isFinished(run.sim.save.roam.found[trail.key])); assert.ok(run.said.includes('The crystal hall at its end'), run.said.join('|')); assert.equal(run.c.roam.earned, 60 * trail.rated + 150);
+  put(run, cave, trail.long * (1 - 1.8 / PARTS)); drive(run, cave, cave.hall.s + 1, 1, 12, 60); assert.ok(isFinished(run.sim.save.roam.found[trail.key])); assert.ok(run.said.includes('The crystal hall at its end'), run.said.join('|'));
 });
 
 test('walls hold a truck that comes fast and slanting, and the back of a hall one that comes straight on', () => {
@@ -70,7 +70,7 @@ test('walls hold a truck that comes fast and slanting, and the back of a hall on
 
 test('a truck turns around in a hall and finds the way out, also with a trailer', () => {
   for (const tow of [false, true]) {
-    const run = begin(BRONCO, 1, tow ? { credits: 1e6, shop: 1, parts: { [BRONCO]: { trailer: 1 } } } : {}), { sim, c } = run, cave = run.caves.find(q => q.end); put(run, cave, cave.hall.s - cave.hall.half * 0.5, 1, 4); sim.step(DT, { steer: 0, throttle: 0, brake: 0, hand: false }); assert.equal(!!c.tow, tow);
+    const run = begin(BRONCO, 1, tow ? { shop: 1, parts: { [BRONCO]: { trailer: 1 } } } : {}), { sim, c } = run, cave = run.caves.find(q => q.end); put(run, cave, cave.hall.s - cave.hall.half * 0.5, 1, 4); sim.step(DT, { steer: 0, throttle: 0, brake: 0, hand: false }); assert.equal(!!c.tow, tow);
     const back = cave.place(cave.hall.s)[2] + Math.PI; let t = 0, gear = 1, wait = 0; // as a driver does it: forwards and backwards until the nose points to the way out
     for (; t < 90 && Math.abs(turn(cave.place(cave.s0 + 20)[2] + Math.PI - c.a)) > 0.5 && Math.abs(turn(back - c.a)) > 0.45; t += DT) { wait += DT; if (wait > 5) { wait = 0; gear = -gear; } sim.step(DT, wait < 1 ? { steer: -gear, throttle: 0, brake: 0, hand: false } : gear > 0 ? { steer: -1, throttle: c.sp / M > 2 ? 0 : 0.4, brake: 0, hand: false } : { steer: 1, throttle: 0, brake: c.sp / M > 2 ? 0 : 1, hand: false }); }
     assert.ok(t < 90, `${tow ? 'with trailer' : 'alone'}: does not get around`); const { there } = drive(run, cave, cave.s0 - 10, -1, 9, 110); assert.ok(there, `${tow ? 'with trailer' : 'alone'}: does not come out`);

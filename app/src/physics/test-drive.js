@@ -5,7 +5,7 @@ import { V4PU, v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { looseGround } from './dirt.js';
 import { skidpad } from './grip.js';
 import { jumpStep } from './jumps.js';
-import { rearOf, roadStep } from './road.js';
+import { roadStep } from './road.js';
 import { v46Geo, v46Step } from './tyres-sim.js';
 import { clamp, lerp } from './util.js';
 
@@ -44,7 +44,7 @@ const PARTS = [
     out.side = spun ? 0 : g / n;
     if (on === 'dirt') return; // which end goes first depends on the gas there, not on a limit
     const ch = chassisOf(sim, c, c.car, v46Geo(sim, c)), [front, rear] = balance(ch, skidpad(c.car));
-    out.spare = (rear * rearOf(ch, sim.P) / front - 1) * 100;
+    out.spare = (rear * ch.rear / front - 1) * 100;
   },
   (sim, out, on) => { // out of a bend with full gas
     const around = AROUND[on];

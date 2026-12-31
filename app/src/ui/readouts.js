@@ -17,11 +17,11 @@ export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear 
 
 /** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). */
 export function readouts(state, track, switches) {
-  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-';
+  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-', roam = track.crawl || track.rocks; // free roam has no clock, trails time themselves (trails.js)
   const out = {
     score: null, mode: null,
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),
-    laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
+    laps: '', // Drift only counts down
     speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
     angle: null, aids: null, zone: '', tyres: null, tree: null, tandem: null,
@@ -34,13 +34,14 @@ export function readouts(state, track, switches) {
     if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
     else if (track.endless) {
-      const { miles, average, flips, time, air } = tripOf(c, track);
-      Object.assign(out, { clock: stageTime(time), mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
+      const { miles, average, flips, air } = tripOf(c, track);
+      Object.assign(out, { clock: null, mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
     }
     else if (track.cruise) Object.assign(out, { mode: { label: 'CRUISE', big: `${cruised(c).toFixed(1)} MI`, small: stageTime(c.rt) }, clock: null });
-    else if (track.park) {
-      const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
-      out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.lap ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
+    else if (roam) {
+      const now = c.trail, strip = track.park?.strips.find(s => s.id === now?.strip), trail = track.park?.trails.find(t => t.id === now?.id) || track.park?.trails[0];
+      const share = trail ? !trail.lap && now ? now.share : 0 : track.open ? (c.prog - 4) / Math.max(1, track.pts.length - 10) : 0, facts = [trail && `Rated ${trail.rated}`, share > 0.005 && `${Math.round(clamp(share, 0, 1) * 100)}%`];
+      Object.assign(out, { clock: null, mode: strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: (trail || track).name.toUpperCase(), small: facts.filter(Boolean).join(' · ') } });
     } else {
       if (L) Object.assign(out, { clock: lapTime(L.t), laps: `${L.last != null ? `LAST ${lapTime(L.last)}\n` : ''}${c.laps > 1 ? `TOTAL ${stageTime(c.rt)}` : ''}` });
       out.mode = { label: c.practice ? 'PRACTICE' : 'TIME TRIAL', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
@@ -101,9 +102,6 @@ export function incline(state, track, dt) {
     detail: `ROLL ${side}°${side ? (roll > 0 ? ' R' : ' L') : ''}`, warn: Math.abs(pitch) > 25 || Math.abs(roll) > 20,
   };
 }
-
-/** Boost is nitrous from the shop, and never in Drift or while the crawling model drives a truck. */
-export const hasBoost = (state, shot) => !!state.gm && state.gm !== 'drift' && !state.crawl && shot > 0;
 
 /** The scale of the rev counter for an engine with this redline: { max, marks }, in revs per minute. */
 export function tachScale(redline) {

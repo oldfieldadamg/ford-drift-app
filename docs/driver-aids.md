@@ -122,7 +122,7 @@ The Mach 1 has 3% more launch grip on top (`HOOKS`): its shift to third falls ju
 ## Our own choices, not measured
 
 - The shape of the tyre curve (10% slip, 7 degrees, 80% left) is one for all cars. Real tyres differ.
-- The rear tyres hold at least 2% more for their load than the front ones (`CHASSIS.settled`), also where width and weight say less: the next section. "Power oversteer" takes up to 14% away, counted from where the drive mode has it.
+- The rear tyres hold at least 2% more for their load than the front ones (`CHASSIS.settled`), also where width and weight say less: the next section.
 - The numbers in `AIDS`: how early and how strongly each system answers. Makers do not publish theirs.
 - The driver's hands: full steering asks for 1.1 times the limit, and the wheels are turned until the tyres have the slip for it. Counter-steer help acts only when the rear tyres slide. The wheels go past the angle of a steady bend within 0.06 s, not 0.25 as at first, and the hands feel whether the nose lags behind or comes round too fast (`hands`, `feel` in `ROAD`).
 - The Corvette's launch asks for very sticky rear tyres (1.75 times the grip of its published stop), so it hardly spins its wheels with everything off.

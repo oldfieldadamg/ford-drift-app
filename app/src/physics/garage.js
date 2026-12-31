@@ -51,24 +51,15 @@ export function refit(sim) {
 export function unused(sim) {
   const c = sim.mode === 'play' && sim.G, { save, P } = sim, mode = c ? c.gm : save.gm?.mode || 'drift', { drift, dirt } = placeOf(sim);
   const model = save.opts.tyreModel, tyres = drift ? model !== 'new' && model !== 'classic' : dirt && mode !== 'drag'; // the four tyres of tyres-sim.js drive the car
-  const list = tyres ? ['oversteer', 'steerRate', 'yawResp'] : []; // there the tyres and the weight decide how the car turns
-  if (tyres && drift && P.drive === 'awd') list.push('awdF');
-  if (tyres && drift && dirt) list.push('grip');
+  const list = tyres && drift && P.drive === 'awd' ? ['awdF'] : [];
   return { list, aids: !drift && (!dirt || mode === 'drag'), setup: tyres || (!dirt && !drift), where: `${drift ? (mode === 'drift' ? 'Drift' : 'drift handling') : 'this game type'}${dirt ? ' on dirt' : ''}` };
 }
 
 /** sim: from createState(). Everything is about the car in use unless a car id is given. */
 export function createGarage(sim) {
   const save = () => sim.save, cur = () => curCar(sim), car = id => sim.CARS[id] || cur(), part = name => (isObject(save()[name]) ? save()[name] : (save()[name] = {}));
-  const pay = cost => {
-    const have = Math.max(0, Math.floor(+save().credits || 0));
-    if (have < cost) return false;
-    save().credits = have - cost;
-    return true;
-  };
 
   return {
-    get credits() { return Math.max(0, Math.floor(+save().credits || 0)); },
     /** [{ id, name, desc, author, credit, builtin, line: "795 hp · RWD · Hypercar" }] */
     cars() {
       return Object.values(sim.CARS).map(c => {
@@ -113,25 +104,19 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
-    /** The parts of the shop for this car: [{ id, n: name, g: group, price, have, on, off: names of the parts that come off when it goes on, lacks: the name of what it is bolted to, if that is not there yet, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
+    /** The parts of the shop for this car: [{ id, n: name, g: group, usd: its real price, on, off: names of the parts that come off when it goes on, brings: the name of what it is bolted to, if that goes on with it, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
     parts() {
       const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
-      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tyres.' : (p.shot && drift) || (p.air && dirt) ? `Changes nothing ${drift ? 'in Drift' : 'on dirt'}.` : '');
-      return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), have: own[id] !== undefined, on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), lacks: p.needs && own[p.needs] === undefined ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
+      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tyres.' : p.air && dirt ? 'Changes nothing on dirt.' : '');
+      return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), brings: p.needs && !own[p.needs] ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
     },
-    /** Buys a part and puts it on. Says whether it worked. */
-    buy(id) {
-      const p = this.parts().find(x => x.id === id);
-      if (!p || p.have || p.lacks || !pay(p.price)) return false;
-      this.fit(id, true, true);
-      return true;
-    },
-    /** Puts a part on or takes it off. It stays the player's. */
-    fit(id, on, bought) {
-      const own = part('parts')[cur().id] || {};
-      if (!bought && own[id] === undefined) return;
-      part('parts')[cur().id] = fitted(own, partsFor(cur()), id, on);
+    /** Puts a part on, with what it is bolted to, or takes it off. Any part, whenever the player wants it. Says whether there is such a part. */
+    fit(id, on = true) {
+      const all = partsFor(cur()), own = part('parts')[cur().id];
+      if (!Object.hasOwn(all, id)) return false;
+      part('parts')[cur().id] = fitted(isObject(own) ? own : {}, all, id, on);
       retuned(sim);
+      return true;
     },
     /** What would be on the car with this part, or without it. Without an id: what is on it now. */
     with(id, on = true) { return id === undefined ? { ...save().parts?.[cur().id] } : fitted(save().parts?.[cur().id], partsFor(cur()), id, on); },
@@ -152,12 +137,11 @@ export function createGarage(sim) {
       const own = v27DriveOfDefault(cur()), may = isFree(sim) ? Object.keys(DRIVES) : own === 'awd' && v48HasOffMode(cur()) ? ['rwd', 'awd'] : [];
       return Object.fromEntries(may.map(k => [k, DRIVES[k]]));
     },
-    /** What the car does with these parts, or with those on it now, like a road test: { hp, kg, t60, q: s, trap: mph }. With nitrous the bottle is open. Some 20 ms. */
+    /** What the car does with these parts, or with those on it now, like a road test: { hp, kg, t60, q: s, trap: mph }. Some 20 ms. */
     sprint(parts) {
       const c = cur(), own = trial(sim, c, { parts }), M = v4pModelOf(sim, c), stock = +c.base?.power || CAR.base.power;
       own.save.lookBy = { ...save().lookBy, [c.id]: { ...save().lookBy?.[c.id], tyre: 'sport' } }; // on asphalt, whatever tyres the drive mode brings
       const e = v4pEnv(own, c, { gm: 'drag', track: 'drag' }), kit = kitOf(own, c), hp = M.sp.hp * (+tuneIn(own, c).power || stock) / stock + kit.hp;
-      if (kit.shot) e.p *= 1 + kit.shot / hp;
       const { t60, q, trap } = v4pRun(M, 40, e);
       return { hp, kg: M.kg * e.m, t60, q, trap };
     },

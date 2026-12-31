@@ -27,7 +27,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
 /**
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov, fast }: kept between frames. The physics sets yaw on a reset and shake on a hit
- * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting. With tow, a trailer, the camera stands further back and higher, so that both fit
+ * car   pose from pose.js, plus len and h (car size), and maxSpeed. With tow, a trailer, the camera stands further back and higher, so that both fit
  * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills, upright: the picture is higher than wide }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
@@ -40,7 +40,7 @@ export function moveCamera(cam, car, view, dt) {
   let want = car.a; // look partly where the car is going, not only where it points
   if (car.sp > 70) want += wrapPi(Math.atan2(car.vy, car.vx) - car.a) * 0.55;
   cam.yaw += wrapPi(want - cam.yaw) * Math.min(1, 3.4 * dt);
-  const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9 + (car.boosting ? 6 : 0)) * RAD;
+  const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9) * RAD;
   if (!cam.fov) cam.fov = camera.fov * RAD;
   cam.fov += (fov - cam.fov) * Math.min(1, 4 * dt);
   cam.fast = (cam.fast ?? car.sp) + (car.sp - (cam.fast ?? car.sp)) * Math.min(1, 4 * dt); // a hit takes speed at once, and the camera would jump forwards
@@ -82,7 +82,6 @@ function nearOf(eye, { height, cave }) {
 
 function shake(cam, eye, car, time, random, dt, share = 1) {
   if (cam.shake > 0.01) { eye[1] -= cam.shake * 6 * share * Math.sin(time * 50); cam.shake *= Math.exp(-dt * 7); }
-  if (car.boosting) { eye[0] += (random() - 0.5) * 1.6 * share; eye[1] += (random() - 0.5) * 1.2 * share; }
 }
 
 /** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground, here and close beside it. */

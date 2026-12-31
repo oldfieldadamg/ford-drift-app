@@ -54,6 +54,6 @@ function ending(sim, ghost, finish) {
   if (ghost) out.ghost = { t: ghost.t, d: ghost.d };
   if (d) out.drag = { left: d.left, rt: d.rt, red: !!d.red, et: d.et, trap: d.trap, sp: d.sp, opp: d.opp ? [d.opp.rt, d.opp.et] : null };
   if (c.v39) out.tandem = [c.v39.tan, c.v39.best, c.v39.b.state];
-  if (finish) out.results = { ...endRun(c, sim.track, sim.save, finish.done), credits: sim.save.credits };
+  if (finish) out.results = endRun(c, sim.track, sim.save, finish.done);
   return out;
 }

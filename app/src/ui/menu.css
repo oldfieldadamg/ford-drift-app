@@ -15,7 +15,6 @@
 #menu .half { position: relative; display: block; min-height: 48px; margin: -4px 0 -4px -6px; padding: 0 10px 0 26px; border: 0; background: none; text-align: start; letter-spacing: -.02em; cursor: pointer; touch-action: manipulation; }
 #menu .half b { display: block; font-weight: 300; line-height: 1.22; }
 .half::before { content: ''; position: absolute; left: 8px; top: calc(50% - 6px); width: 10px; height: 10px; border: solid var(--al); border-width: 0 0 2px 2px; rotate: 45deg; }
-#menu .credits { font-size: 16px; font-weight: 600; color: #ffc83d; font-variant-numeric: tabular-nums; }
 #menu nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
 #menu nav button { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--soft); font: 600 13px system-ui, sans-serif; letter-spacing: .08em; cursor: pointer; }
 #menu nav button:focus-visible { outline-offset: -3px; }
@@ -248,7 +247,6 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu .half { min-height: 44px; margin: -6px 0; }
   #menu .half b { display: inline; margin-right: 10px; }
   #menu .half small { display: inline; letter-spacing: .04em; }
-  #menu .credits { font-size: 14px; }
   #menu footer { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); left: calc(58% + 12px); flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 8px 8px; border-radius: 7px; background: rgb(var(--ink)/.8); text-align: center; }
   #menu footer button { flex: 1; min-width: 0; padding: 6px 8px; white-space: normal; line-height: 1.15; }
   #menu .carname { display: none; }

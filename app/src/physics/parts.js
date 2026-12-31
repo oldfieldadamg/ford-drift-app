@@ -18,8 +18,10 @@ export async function fillShelves(save) {
   try { openShelves((await import('./catalog.js')).find); } catch (e) { console.info(e); }
 }
 
-/** What can be set on every car: tyre pressures, Ackermann with the angle kit (setupDefs() only has it then), and what is the driver's own (steering, handbrake, help in slides). */
-const ALWAYS = ['psiF', 'psiR', 'ack', 'steerRate', 'yawResp', 'hbGrip', 'stability', 'awdF'];
+/** What can be set on every car: tyre pressures, Ackermann with the angle kit (setupDefs() only has it then), the handbrake and the split of a four-wheel drive. */
+const ALWAYS = ['psiF', 'psiR', 'ack', 'hbGrip', 'awdF'];
+/** v4.8's sliders that no real car has. They are gone (Adam, Dec 31): each drive mode has its own numbers for them, and what a tune holds there does not count. */
+export const MADE_UP = ['oversteer', 'steerRate', 'yawResp', 'stability', 'offroad', 'grip'];
 /** What the maker built to be set. Camber and caster: the suspension arms of these cars have shims or eccentric bolts. A formula car is all settings. */
 const BUILT = {
   ford_mustang_gtd_2025: ['camF', 'camR', 'cast'], ford_gt_2017: ['camF', 'camR', 'cast'], chevrolet_corvette_c8: ['camF', 'camR', 'cast'],
@@ -30,9 +32,9 @@ const BUILT = {
   get redbull_rb22_2026() { return [...SETUP_KEYS, 'ride', 'bbias']; }, // read later: the modules of the physics import each other
 };
 /** Nothing fitted. */
-export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, shot: 0, opens: [], range: {}, arbs: null, tall: 0, known: 0, wind: 0, on: [] });
+export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, opens: [], range: {}, arbs: null, tall: 0, known: 0, wind: 0, on: [] });
 
-/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, shot: hp of nitrous, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. on: accessories (acc), known: kg of theirs, tall: those times their height, wind: m2 more against the air. */
+/** Everything that is fitted, in one: hp and kg more, nose: how much of those kg is in front, final: final drive against the car's own, grip of the tyres, loose: the same on dirt, rolls: their rolling resistance, tread: which tyre it is, from KINDS (tyre-kinds.js), air: downforce, stiffness of springs and bars front and rear, ride in mm, opens: settings, range: their limits, arbs: how far the bars can be set, against the car's own, diff: a name from DIFFS. on: accessories (acc), known: kg of theirs, tall: those times their height, wind: m2 more against the air. */
 export function kitOf(sim, car) {
   const own = !sim.as48 && sim.save.parts?.[car.id];
   if (!own) return NONE;
@@ -40,7 +42,7 @@ export function kitOf(sim, car) {
   for (const [id, on] of Object.entries(own)) {
     const p = on && Object.hasOwn(all, id) && all[id];
     if (!p) continue;
-    for (const k of ['hp', 'kg', 'ride', 'shot']) kit[k] += p[k] || 0;
+    for (const k of ['hp', 'kg', 'ride']) kit[k] += p[k] || 0;
     if (p.more) kit.hp += p.more * v4pInfo(sim, car).sp.hp;
     for (const k of ['final', 'grip', 'air', 'loose', 'rolls']) kit[k] *= p[k] || 1;
     for (const k of ['spr', 'arb']) if (p[k]) kit[k] = kit[k].map((v, i) => v * p[k][i]);
@@ -55,9 +57,9 @@ export function kitOf(sim, car) {
   return kit;
 }
 
-/** Free build: every slider is open, with or without parts. Such runs stay off the online boards. */
+/** Free build: every slider there is, is open, with or without parts. Such runs stay off the online boards. */
 export const isFree = (sim, car = curCar(sim)) => !!(sim.anyPart || sim.save.free?.[car.id]);
-export const isOpen = (sim, car, k, kit = kitOf(sim, car)) => sim.as48 || isFree(sim, car) || ALWAYS.includes(k) || !!BUILT[car.id]?.includes(k) || kit.opens.includes(k);
+export const isOpen = (sim, car, k, kit = kitOf(sim, car)) => sim.as48 || (!MADE_UP.includes(k) && (isFree(sim, car) || ALWAYS.includes(k) || !!BUILT[car.id]?.includes(k) || kit.opens.includes(k)));
 
 /** The drive mode under the tune in use, or under an own tune: { t, ty }. */
 export function modeUnder(sim, car, key = sim.save.tuneTag?.[car.id] || 'mine') {
@@ -66,7 +68,7 @@ export function modeUnder(sim, car, key = sim.save.tuneTag?.[car.id] || 'mine') 
 }
 /** The tune as this car can wear it: what is not open comes from the drive mode. tune: another one than the car's. */
 export function tuneIn(sim, car, tune = tuneOf(sim, car.id) || {}, key) {
-  if (sim.as48 || isFree(sim, car)) return tune;
+  if (sim.as48) return tune;
   const kit = kitOf(sim, car), open = k => isOpen(sim, car, k, kit), some = (t, want) => Object.entries(t).filter(([k]) => open(k) === want);
   return Object.fromEntries([...some(modeUnder(sim, car, key).t, false), ...some(tune, true)]);
 }

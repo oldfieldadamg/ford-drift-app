@@ -5,7 +5,7 @@ import { angleIn } from './drift-mode.js';
 import { curCar, lookOf, refreshParams, setLook, setTune, tuneOf, v27DriveOfDefault, v47Base, v47BbIdeal, v48HasOffMode, v48NoKit, v48Soft } from './cars.js';
 import { isEndless } from './endless-door.js';
 import { persist, toast } from './events.js';
-import { isFree, isOpen, modeUnder } from './parts.js';
+import { isFree, isOpen, MADE_UP, modeUnder } from './parts.js';
 import { v26Ensure } from './settings.js';
 import { v48OffTrack } from './track.js';
 import { clamp } from './util.js';
@@ -72,25 +72,21 @@ export function v47Migrate(sim){v38State(sim);if(sim.save.gmTuneV>=47)return;
  for(const id in sim.save.tuneTag){const t=sim.save.tuneTag[id];if(ren[t])sim.save.tuneTag[id]=ren[t];}
  Object.assign(sim.save.gmTune,{drift:V38_DEF.drift,offroad:V38_DEF.offroad,ta:V38_DEF.ta,race:V38_DEF.race,drag:V38_DEF.drag}); // each game mode starts on its drive mode
  sim.save.gmTuneV=47;persist(sim);}
-const KIT=5000; // what a Rally kit cost
 export function v51Drop(sim){const p=sim.save.gmPick;if(p&&p.for!==pickFor(sim,curCar(sim)))delete sim.save.gmPick;} // after the player chose another car, track or race type: it does not come back with the old one
-export function v51Migrate(sim){ // v5.1: each race type leads again, Dirt is for every car, so Rally kits are paid back
+export function v51Migrate(sim){ // v5.1: each race type leads again, and Dirt is for every car, without a kit
  const s=sim.save;if(s.gmTuneV>=51)return;
  for(const id in s.tuneTag)if(s.tuneTag[id]==='s:Rally')s.tuneTag[id]='s:Dirt';
  s.gmTune={...V38_DEF};
- const kits=Object.values(s.rally&&typeof s.rally==='object'?s.rally:{}).filter(Boolean).length;
- if(kits)s.credits=Math.max(0,Math.floor(+s.credits||0))+KIT*kits;
  delete s.rally;
  if(s.opts.csHelp===0.8)delete s.opts.csHelp; // the old default
  s.gmTuneV=51;persist(sim);}
 export function v53Migrate(sim){const s=sim.save;if(s.gmTuneV>=53)return; // v5.3: the list "Start on" is gone, so what was picked there could not be changed any more
  s.gmTune={...V38_DEF};s.gmTuneV=53;persist(sim);}
-/** The SHOP came: upgrades for every car are paid back, and a car keeps all of its sliders (Free build) if the player had moved one that a part opens now. */
+/** The SHOP came: the upgrades in levels are gone, and a car keeps all of its sliders (Free build) if the player had moved one that a part opens now. */
 export function shopMigrate(sim){const s=sim.save;if(s.shop&&!s.up)return;
- for(const n of Object.values(s.up||{}))for(let l=0;l<Math.min(5,Math.floor(+n)||0);l++)s.credits=(Math.floor(+s.credits)||0)+Math.round(15*Math.pow(l+1,1.8))*10; // what each level cost
  delete s.up;delete s.upOff;if(s.shop){persist(sim);return;} // progress from v4.8 can come later
  for(const car of Object.values(sim.CARS)){
-  const under=modeUnder(sim,car),stock={...CAR.base,...car.base},shut=t=>Object.keys(t||{}).filter(k=>!isOpen(sim,car,k)),off=(a,b)=>!(Math.abs(a-b)<=Math.abs(b)*1e-4+1e-9);
+  const under=modeUnder(sim,car),stock={...CAR.base,...car.base},shut=t=>Object.keys(t||{}).filter(k=>!MADE_UP.includes(k)&&!isOpen(sim,car,k)),off=(a,b)=>!(Math.abs(a-b)<=Math.abs(b)*1e-4+1e-9);
   const moved=(t,b)=>shut(t).some(k=>off(t[k],b[k]??stock[k])),own=[...(s.presets?.[car.id]||[]),s.myTune?.[car.id]].filter(Boolean),starters=[{t:{}},...v26Starter(car)];
   const tag=s.tuneTag?.[car.id]||'mine',ty=lookOf(sim,car).tyre;
   if(moved(tuneOf(sim,car.id),under.t)||(tag[0]==='s'&&under.ty&&ty!==under.ty)||own.some(p=>starters.every(q=>moved(p.t,q.t)))||(s.driveBy?.[car.id]&&s.driveBy[car.id]!==v27DriveOfDefault(car)&&!(s.driveBy[car.id]==='rwd'&&v48HasOffMode(car))))(s.free||={})[car.id]=1;}

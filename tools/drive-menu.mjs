@@ -64,7 +64,7 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 async function sizes({ newPage, origin, check, shots }) {
   await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
-    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', credits: 123456, looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
+    await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', looks: {}, presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -108,7 +108,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await page.waitForSelector(press('part-simple'), WAIT);
     const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`setup-${what}-${g}`); } };
     await groups('stock');
-    await page.evaluate(() => { game.sim.save.credits += 1e5; for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.buy(id); game.menu.redraw(); });
+    await page.evaluate(() => { for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.fit(id); game.menu.redraw(); });
     await groups('parts');
     await go('part-mode');
     await page.click(press('free'));
@@ -141,14 +141,14 @@ async function visit({ newPage, origin, check }) {
   await half(page, 'off');
   await page.waitForFunction(() => game.choice.car === 'ford_bronco_4dr_2022' && !document.querySelector('#menu.busy'), null, WAIT);
   await page.click(press('mode-race'));
-  const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.next().name || game.sim.tuning.next().no].join());
+  const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.driveModes().find(m => m.on)?.name].join());
   const dirt = await mode();
   await page.click(press('page-shop'));
   await page.click(press('part-engine'));
   const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fit = async () => { const says = await page.textContent(press('act')); await page.click(press('act')); return `${says} ${await power()}`; };
-  const stock = await power(), had = await page.evaluate(() => game.sim.garage.credits), steps = [await fit(), await fit(), await fit()], paid = had - await page.evaluate(() => game.sim.garage.credits);
+  const stock = await power(), steps = [await fit(), await fit(), await fit()];
   const most = +steps[0].split(' ').at(-1);
-  check('a truck starts on Off-road, and a part is paid once, comes off and goes on again', dirt === 'START,Off-road' && most > stock && paid > 0 && steps[0].startsWith('FIT \u2605') && steps[1] === `TAKE OFF ${stock}` && steps[2] === `FIT ${most}`, `${dirt}, ${stock} hp: ${steps.join(', ')}, ${paid} credits`);
+  check('a truck starts on Off-road, and a part goes on, comes off and goes on again', dirt === 'START,Off-road' && most > stock && steps[0] === `FIT ${most}` && steps[1] === `TAKE OFF ${stock}` && steps[2] === `FIT ${most}`, `${dirt}, ${stock} hp: ${steps.join(', ')}`);
   await page.click(press('page-garage'));
   await page.click(press('part-cars'));
   const trucks = await page.evaluate(() => ['mustang', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022'].map(id => +!!document.querySelector(`[data-key="car-${id}"]`)).join(''));
@@ -225,7 +225,7 @@ async function visit({ newPage, origin, check }) {
   await page.goto('about:blank');
   await page.goto(`${origin()}?car=f150_raptor_r&track=spa&sky=rain#test`);
   await page.waitForFunction(() => window.game?.sim?.state?.track === 'spa', null, WAIT);
-  await page.evaluate(() => { game.sim.save.credits += 1; });
+  await page.evaluate(() => { game.sim.save.raceWins = 1; });
   await page.keyboard.press('KeyC'); // writes the save
   await page.waitForTimeout(300);
   const t = await saved();
@@ -239,8 +239,8 @@ async function visit({ newPage, origin, check }) {
   await page.click(press('act-RESET ALL PROGRESS'));
   await page.click('dialog .danger');
   await page.click('dialog .danger');
-  await page.waitForFunction(() => window.game?.menu?.open && game.sim.garage.credits === 500, null, WAIT);
-  check('What\u2019s New shows once, and a reset leaves v4.8\u2019s save', quiet && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live && !problems.length, problems[0] || '500 credits, like a new player');
+  await page.waitForFunction(() => window.game?.menu?.open && game.sim.save.credits === undefined, null, WAIT);
+  check('What\u2019s New shows once, and a reset leaves v4.8\u2019s save', quiet && await page.evaluate(() => localStorage.getItem('ford_racing_drift_v2')) === live && !problems.length, problems[0] || 'like a new player');
   await page.close();
 }
 
