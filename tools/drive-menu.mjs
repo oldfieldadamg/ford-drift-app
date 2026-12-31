@@ -1,6 +1,7 @@
 // The menu's checks for tools/drive-next.mjs: every page at every size, by mouse, by keys and by gamepad.
 import fs from 'node:fs';
 import path from 'node:path';
+import { cardFor, PAIRS } from '../app/src/core/choose.js';
 import { VERSION } from '../app/src/core/version.js';
 
 const NEWS = JSON.parse(fs.readFileSync(new URL('../app/data/whats-new.json', import.meta.url), 'utf8'))[VERSION].length;
@@ -19,11 +20,14 @@ export async function half(page, side) {
   await page.waitForFunction(s => !document.querySelector('#menu.busy') && document.documentElement.classList.contains('off') === (s === 'off'), side, WAIT);
 }
 const OFF = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies'];
+/** The card that has this track: two courses of one place share theirs, which goes by the one driven last. */
+const cardOn = (page, type, track) => page.evaluate(([y, ids]) => { for (const k of [`mode-${y}`, 'show-track']) document.querySelector(`[data-key="${k}"]`).click(); return ids.find(t => document.querySelector(`[data-key="track-${t}"]`)); }, [type, [track, ...Object.keys(PAIRS[cardFor(track)]?.of || {})]]);
 /** Picks a run as a player does: half, game type, track, options. mode is that of the driving model. */
 export async function runOn(page, mode, track, practice) {
   const off = OFF.includes(track), type = practice || ['dirttest', 'proving', 'skid'].includes(track) ? 'practice' : off ? (track === 'offroad' ? 'race' : 'roam') : { tandem: 'drift', drag: 'race' }[mode] || mode;
   await half(page, off ? 'off' : 'on');
-  await page.evaluate(([y, t]) => { for (const k of [`mode-${y}`, 'show-track', `track-${t}`]) document.querySelector(`[data-key="${k}"]`).click(); }, [type, track]);
+  await page.evaluate(([y, t]) => { for (const k of [`mode-${y}`, 'show-track', `track-${t}`]) document.querySelector(`[data-key="${k}"]`).click(); }, [type, await cardOn(page, type, track)]);
+  await page.evaluate(t => { const s = document.querySelector('[data-key="pair"]'); if (s && s.value !== t && [...s.options].some(o => o.value === t)) { s.value = t; s.dispatchEvent(new Event('change', { bubbles: true })); } }, track);
   await page.evaluate(([m, y]) => {
     const set = (k, v) => { const s = document.querySelector(`[data-key="${k}"]`); if (s && s.value !== String(v)) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } };
     if (y === 'drift') set('gm-lead', m === 'tandem' ? 'chase' : 'none'); else if (y === 'race' && m === 'ta') set('gm-bots', 0); else if (y === 'race' && m === 'race' && game.choice.mode === 'ta') set('gm-bots', 5);

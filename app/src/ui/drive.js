@@ -164,12 +164,12 @@ export function drivePage(game, redraw, view) {
     now.mode !== 'drag' && !isEndless(now.track) && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
   const find = few ? null : el('div.tools.find', {}, search('Search tracks', 'track-q', view.q, v => { view.q = v; fill(); }),
       groups.length > 1 && el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, ['all', ...groups].map(v => el('option', { value: v, selected: v === view.filter }, GROUPS[v] || 'All tracks'))));
+  const which = pair && choice({ label: pair.label, key: 'pair', options: pair.of, value: now.track, onchange: pick }); // right below the cards, or nobody finds the second course
   const trackPicker = () => [
-    ...(opts.tgrid ? [find, box, found] : [box, found, find]), // a long grid is searched from above; a strip stays high on a phone's small page
+    ...(opts.tgrid ? [find, box, found, which] : [box, found, which, find]), // a long grid is searched from above; a strip stays high on a phone's small page
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
     c.own && el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })),
     L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save.padLayout = v; game.changed(); redraw(); } }),
-    pair && choice({ label: pair.label, key: 'pair', options: pair.of, value: now.track, onchange: pick }),
     boards,
     el('div.tools', {}, button('COMMUNITY TRACKS', { key: 'community', onclick: () => game.show('community') }), button('BUILD A TRACK', { key: 'build', onclick: () => game.build() }),
       button('SHOW ALL AS A GRID', { key: 'track-grid', 'aria-pressed': !!opts.tgrid, onclick: () => { opts.tgrid = !opts.tgrid; game.changed(); redraw(); } })),

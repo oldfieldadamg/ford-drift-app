@@ -34,7 +34,8 @@ test('without an address, what was driven last comes back', () => {
 
 test('every track in the list has its data files', () => {
   const files = Object.keys(TRACKS).filter(t => !isEndless(t)); // the ground of the others is made while driving
-  assert.deepEqual(files.sort(), Object.keys(data.colliders).sort());
+  const old = ['fair', 'motorlandsp', 'ridge']; // no longer in the game, only for the recordings of v4.8
+  assert.deepEqual([...files, ...old].sort(), Object.keys(data.colliders).sort());
   for (const t of files) {
     const { touge, survey } = filesFor(t);
     assert.equal(survey, t in data.tracks.real, t);
