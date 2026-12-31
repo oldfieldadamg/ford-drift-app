@@ -172,6 +172,9 @@ export function standsOf(sim, car) {
   return { camber: [t.camF, t.camR], caster: t.cast, psi: [t.psiF, t.psiR] };
 }
 
+/** Degrees between the front wheels with true Ackermann, counted like the slider. */
+export const trueAckermann = (sim, car, drive) => { const { g } = factory(sim, car, drive); return gapOf(1, g.tw / g.L); };
+
 const round = (v, step) => Math.round(v / step) * step;
 /** The sliders of this car, like those of PARAM_DEFS (easy: how far the simple set-up goes), but for the help, which is in ui/setup-help.js. */
 export function setupDefs(sim, car, drive) {

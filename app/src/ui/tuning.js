@@ -7,6 +7,7 @@ import { find } from '../physics/catalog.js';
 import { openShelves } from '../physics/parts.js';
 import { simple, STEPS } from '../physics/simple.js';
 import { paramText } from '../physics/tuning.js';
+import { ackermannView } from './ackermann-view.js';
 import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
@@ -68,12 +69,14 @@ function tuningPart(game, redraw, group, menu) {
   const refresh = () => all.forEach(f => f());
   const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
-    const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
+    const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); if (def.k === 'ack') game.steered?.(0); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
+    const wheels = def.k === 'ack' && ackermannView(value, tuning.ackermann, tuning.trueAckermann);
     const line = stepped({
       label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k] + (def.k === 'ack' ? ` This car left the factory with ${stock()}.` : ''), key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
-      oninput: v => { tuning.set(def.k, v / f); if (SEEN.includes(def.k)) game.dressed(); refresh(); }, onchange: () => redraw(),
+      oninput: v => { tuning.set(def.k, v / f); if (SEEN.includes(def.k)) game.dressed(); if (wheels) { wheels.show(v); game.steered?.(v); } refresh(); }, onchange: () => redraw(),
     });
+    if (wheels) line.append(wheels);
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
   });
 
