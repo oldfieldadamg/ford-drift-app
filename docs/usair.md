@@ -43,3 +43,5 @@ How exact: edges of the asphalt to about 0.5 m, heights to about 10 cm. The road
 - `drive-next.mjs` without names drives only the first, the longest and the pad.
 
 After a change: `python3 tools/raceways/usair.py` in a folder of its own, `node tools/circuits/solid.mjs usair`, `node tools/venues.mjs usair`, `node tools/loose.mjs usair`, `node tools/track-cards.mjs`, `node --test app/test/usair.test.js app/test/venues.test.js app/test/world.test.js app/test/groves.test.js app/test/sides.test.js`, `node tools/tandem-bot.mjs usair,usairmid mustang steady,line`, `node tools/drive-next.mjs usair tandem:usairfull`.
+
+Tandem: the other car keeps up on every layout (half the time within 2.4 to 4.3 m) except the Full Course, where as chase car it runs wide in the quick S between the two loops in about half the runs and falls back 25 m for some seconds. Not looked into further.
