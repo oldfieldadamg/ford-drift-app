@@ -248,7 +248,7 @@ Own choices, none of them measured: how energy is shared between the places of t
 
 The cause was not in either table: metal had three noises for each strength, and the same noise thousands of times within 0.1 s adds up to a note. Now each blow is up to half an octave higher or lower (`VARY` in `mix.js`), as every fold is a plate of another size. The films also showed that the deep tones fade sooner (15 dB in 0.5 s at 125 to 340 Hz, 9 dB at 620 to 1,460 Hz). "Smash, crash" itself it hears neither in the films nor in ours. Weakest are the Raptor R at the K-rail, the Ford GT from behind and the AE86 from the side. It is no ear, but it does not know what we wanted.
 
-Not done: creaking and dripping after the crash, the engine (test cars are towed with it off), sound from where the camera stands. Nobody has compared it by ear with a real crash yet. After a change: `node --test app/test/crash-sound.test.js` (15 s).
+Not done: creaking and dripping after the crash, the engine (test cars are towed with it off), sound from where the camera stands. By ear: Adam, Dec 30, 2026: "Crash lab sound is good now". After a change: `node --test app/test/crash-sound.test.js` (15 s).
 
 ## How other games do it
 
