@@ -14,6 +14,10 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 - v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
 - River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
 
+## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
+
+On trial at `/test-drag/`, not judged by Adam. The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release.
+
 ## Now: 7.1, on trial
 
 - **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).

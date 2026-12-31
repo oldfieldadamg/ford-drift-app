@@ -93,6 +93,8 @@ Adam, Dec 25: "tcs acceleration figures should generally correlate to car and dr
 
 Seconds, traction control on, both with the clock started after 1 foot of rollout, as American magazines do ([Car and Driver's results leave out 0.2 s](https://germancarforum.com/threads/the-official-lap-times-thread-supertest-acceleration-track-battles-etc.67571/page-36) for the GT3 RS).
 
+Since Dec 31 the Drag Strip is prepped and a burnout warms the tires, so its times are quicker than this table: `docs/drag-strip.md`. The column holds for plain asphalt with warm tires.
+
 | Car | Tested 0-60, 1/4 mile | Who and what | Drag Strip | Time attack 0-60 |
 |---|---|---|---|---|
 | Mustang | 2.9, 10.8 | MotorTrend, 2026 Dark Horse SC, Track Pack. Car and Driver: 3.0, 10.8 | 2.77, 10.65 | 2.81 |

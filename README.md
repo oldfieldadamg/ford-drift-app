@@ -14,7 +14,7 @@ A drift and racing game that runs in your browser, built with three.js (current 
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Online cars.** The cars in this repo's [`cars`](cars/) folder come with the game.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
-- **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. Cars accelerate like their real-world tests in Drag, Time attack and Race.
+- **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. The lanes are prepped, and a burnout warms the tires for a quicker launch. Cars accelerate like their real-world tests in Drag, Time attack and Race.
 - **Tandem drift bot.** Switch on a lead car (your own car in a contrasting colour) that drifts the track for you to chase, for x1.5 points while you stay close. If you fall far behind it waits at the start line.
 - **Easy drifting.** Drift starts on a drift set-up: angle kit, welded differential and counter-steer help. The drive mode of each car is one switch under SETUP.
 - **Tuning and looks.** Real parts with their real prices, all free to fit, and the settings that each one opens on a real car: springs, bars, alignment, differential, pressures, gears. There are also paint, stripes, wheels and tires.
