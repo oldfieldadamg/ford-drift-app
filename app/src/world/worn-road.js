@@ -50,7 +50,7 @@ export function loadsOf(T) {
   return load;
 }
 /** How much rubber lies on a track, 0 to 1. */
-export const rubberOn = T => (!T.pts?.length || T.pts.length < 8 || T.surf === 'dirt' || T.endless || T.park || T.rocks || T.pad || T.dragStrip ? 0 : T.theme === 'touge' ? PUBLIC : 1);
+export const rubberOn = T => (!T.pts?.length || T.pts.length < 8 || T.surf === 'dirt' || T.endless || T.park || T.pad || T.dragStrip ? 0 : T.theme === 'touge' ? PUBLIC : 1);
 
 /** Where the rubber of a measured track lies on the photo (T.venue.site.rubber: every so many metres of the lap, metres to the right of its middle): units to the right at each point of the track, or nothing. */
 function rubberLine(T) { const list = T.venue?.site?.rubber, n = T.pts.length; return list && Float32Array.from(T.pts, (_, i) => { const u = i / n * list.length, k = Math.floor(u), f = u - k; return (list[k] * (1 - f) + list[(k + 1) % list.length] * f) * 10.17; }); }

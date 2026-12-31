@@ -17,7 +17,7 @@ import { data } from './load.js';
 openShelves(find);
 const M = 10.168, [BRONCO, RAPTOR] = Object.keys(CRAWLERS), LB = 4.44822, ALL = ['winchbar', 'winch', 'rearbar', 'sliders', 'skids', 'snorkel', 'rack', 'lightbar', 'tent', 'boards', 'pods', 'awning', 'boxes', 'cans', 'jack', 'shovel', 'flag'];
 const make = (car, parts = [], want = {}) => {
-  const sim = createSim({ ...data, anyPart: false, random: () => 0.5, save: { credits: 1e6, shop: 1, parts: { [car]: Object.fromEntries(parts.map(p => [p, 1])) } }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
+  const sim = createSim({ ...data, anyPart: false, random: () => 0.5, save: { shop: 1, parts: { [car]: Object.fromEntries(parts.map(p => [p, 1])) } }, onEvent: (type, d) => { if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'park', mode: 'ta', ...want });
   return sim;
 };
@@ -104,11 +104,11 @@ test('in the game: hook on in low range, pull, and let go', () => {
 
 test('the shop knows what is bolted to what', () => {
   const sim = make(BRONCO, []), g = sim.garage, part = id => g.parts().find(p => p.id === id);
-  assert.ok(part('winch').lacks && !g.buy('winch'), 'no winch without its bumper');
-  g.buy('bumper'); g.buy('winchbar'); g.buy('winch');
+  assert.equal(part('winch').brings, 'Steel winch bumper');
+  g.fit('bumper'); g.fit('winchbar'); g.fit('winch');
   assert.ok(part('winch').on && part('winchbar').on && !part('bumper').on, 'the bumper of the truck cannot be both off and replaced');
   g.fit('winchbar', false);
-  assert.ok(!part('winch').on && part('winch').have, 'the winch comes off with its bumper and stays the player’s');
+  assert.ok(!part('winch').on && !part('winchbar').on, 'the winch comes off with its bumper');
   g.fit('winch', true);
   assert.ok(part('winchbar').on);
   const flat = g.stands(g.with('tent', false)), tall = g.stands(g.with('tent'));
@@ -157,9 +157,9 @@ test('every part is a sound shape, not too heavy to draw, and none is inside ano
     for (const [a, b] of [['tent', 'boxes'], ['tent', 'awning'], ['tent', 'boards'], ['tent', 'cans'], ['awning', 'boxes'], ['awning', 'boards'], ['awning', 'shovel'], ['shovel', 'cans'], ['shovel', 'boards'], ['cans', 'boards'], ['jack', 'tent'], ['jack', 'cans'], ['flag', 'bar'], ['snorkel', 'boxes']]) clear(a, b);
   }
   const g = make(BRONCO).garage; const on = id => g.parts().find(p => p.id === id).on;
-  for (const id of ['rack', 'cans']) g.buy(id);
+  for (const id of ['rack', 'cans']) g.fit(id);
   assert.ok(on('rack') && on('cans'));
-  g.buy('ladder');
+  g.fit('ladder');
   assert.ok(on('ladder') && !on('cans'), 'both belong beside the back window');
 });
 

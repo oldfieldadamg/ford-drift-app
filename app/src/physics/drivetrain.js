@@ -1,8 +1,8 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
-import { CAR, TRACK_PACK, TYRES } from './car-data.js';
+import { CAR, soldOn, TRACK_PACK, TYRES } from './car-data.js';
 import { driftOn } from './drift-mode.js';
-import { V48, curCar, lookOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
+import { V48, curCar, lookOf, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
 import { kitOf, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
@@ -35,9 +35,9 @@ const V4P_SPEC={
 };
 const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},nissan_silvia_s13_1992:{rpm:7500},toyota_ae86_trueno_coupe_beams:{rpm:7700},
  porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
- ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_mustang_dark_horse_2024:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]},cartoon_sports_car_orig:{rpm:7000}
+ ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_mustang_dark_horse_2024:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]}
 };
-/** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). Its recordings keep the old speeds. */
+/** What v4.8 had wrong, from the makers' data sheets (docs/vehicle-specs.md): gear ratios, final drive and height of the driven tyre in mm. A rolling tyre is 3% lower than a standing one is tall (305/30R20: 27.2 in, 764 turns a mile). */
 const RATIOS={toyota_ae86_trueno_coupe_beams:[4.3,590,[3.874,2.175,1.484,1.223,1,0.869]],nissan_silvia_s13_1992:[4.083,627,[3.321,1.902,1.308,1,0.759]],bmw_525i_e34_1990:[3.23,648,[4.2,2.49,1.66,1.24,1]],porsche_911_turbo_s_2021:[3.02,722,[4.89,3.17,2.15,1.56,1.18,0.94,0.76,0.61]],mustang:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_mustang_dark_horse_2024:[3.73,672,[3.25,2.23,1.61,1.24,1,0.63]],ford_mustang_mach1_2021:[3.73,703,[3.25,2.23,1.61,1.24,1,0.63]],ford_shelby_gt500_2020:[3.73,697,[3.14,2.05,1.43,1.1,0.86,0.68,0.56]],ford_gt_2017:[3.667,703,[3.397,2.186,1.626,1.285,1.029,0.839,0.634]],ford_gt40_1968:[3.44,692,[2.23,1.53,1.21,1,0.81]],chevrolet_corvette_c8:[5.17,691,[2.91,1.76,1.22,0.88,0.65,0.51,0.4,0.33]]};
 const NEWER={f150_raptor_r:720}; // hp of the 2024 truck. Its tests are those of the 700 hp truck of 2023, so the fit is that one's, and the 20 hp come on top
 /** The published weight of a car of the game, kg, and how much of it stands on the front wheels, %: { mass, front }. Up to 6.9 the times counted with it, but the tyres with v4.8's own numbers: 36 kg more in the Mustang Dark Horse SC, 89 less in the Ford GT, 20 in the AE86, 57 in the Raptor R and 32 more in the F1 car. */
@@ -123,7 +123,7 @@ export function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});
  const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}
 function v4pClsOf(sim,car){const o=(sim.save.perfCls||{})[car.id];return V4P_TPL[o]?o:v4pAutoCls(car);}
 export function v4pInfo(sim,car){ // where a car's performance comes from: published data, its car file, or a class template
- car=car||curCar(sim);const pk=v4pPkgPerf(car),known=pk||V4P_SPEC[car.id];if(known)return {sp:sim.as48?known:v4pTrue(car.id,known),real:true,src:known.src};
+ car=car||curCar(sim);const pk=v4pPkgPerf(car),known=pk||V4P_SPEC[car.id];if(known)return {sp:v4pTrue(car.id,known),real:true,src:known.src};
  const b=Object.assign({},CAR.base,car.base||{}),cls=v4pClsOf(sim,car),t=V4P_TPL[cls];
  return {sp:Object.assign({},t,(V4P_GEAR[car.id]&&V4P_GEAR[car.id].rpm)?{rpm:V4P_GEAR[car.id].rpm}:{},{n:car.name,hp:Math.round(b.power*1.25),kg:b.mass,drive:v27DriveOfDefault(car),front:b.front,vmax:Math.round(b.maxSpeed*0.22),lim:true,cls}),real:false,cls,tpl:t,
   src:'No published data: '+t.n+' template ('+t.d+'), scaled to this car\'s '+Math.round(b.power*1.25)+' hp and '+Math.round(b.mass)+' kg.'};}
@@ -131,7 +131,7 @@ export function v4pModelOf(sim,car){
  const I=v4pInfo(sim,car),sp=I.sp,key=car.id+'|'+(I.real?'r':I.cls)+'|'+sp.hp+'|'+sp.kg+'|'+sp.vmax+'|'+sp.drive+'|'+(sp.t60||0)+'|'+(sp.q||0);
  if(sim.V4P.cache[key])return sim.V4P.cache[key];let M;
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=sim.V4P.cache[tk]||(sim.V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
- M.info=I;M.bd=v4pBrakeData(car,I,sim.as48);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
+ M.info=I;M.bd=v4pBrakeData(car,I);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
 export const V42_DCAP=1.2;
 function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&driftOn(sim,c)&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
@@ -142,24 +142,23 @@ const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42,
 function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of a test do not always agree in this simple model: 0-60 leads
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
- const raw=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),kit=kitOf(sim,car),st=Object.assign({},CAR.base,car.base||{}),L=k=>upLevel(sim,k);
- const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
+ const raw=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),kit=kitOf(sim,car),st=Object.assign({},CAR.base,car.base||{});
+ const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[soldOn(car)],drag=!!(c&&c.gm==='drag');
  const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
  const I=kit.hp?v4pInfo(sim,car):null,more=I?1+kit.hp/I.sp.hp:1; // power of the parts
  const size=sizeOn(sim,car),rolled=driven(size.tall,v27DriveOf(sim,car)); // a taller tyre goes further with each turn: every gear is longer and pushes less
- const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*(1+0.08*L('engine'))*more,m:clamp(((+raw.mass||1)+kit.kg+size.kg)/(+st.mass||1),0.3,3),spins:size.kg*TURNS,fd:kit.final,
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
-  air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
+ const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*more,m:clamp(((+raw.mass||1)+kit.kg+size.kg)/(+st.mass||1),0.3,3),spins:size.kg*TURNS,fd:kit.final,
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(ty===ty0?1:ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg,muCap:dt?V42_DCAP:0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
+  air:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
- if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)&&!driftOn(sim,c)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
+ if(c&&!loose&&['ta','race','drag'].includes(c.gm)&&!driftOn(sim,c)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
   const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));e.mu*=kit.grip;}
  if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}
 export function v4pReal(sim,c){if(!c)return false;if(c.gm==='drag')return true;const o=sim.save.opts.acc||'auto';if(o==='arcade')return false;return c.gm==='ta'||c.gm==='race'||c.gm==='drift';}
-export function v4pDrive(sim,c,inp,vf,dt,boosting,off,dirt,ofr){
+export function v4pDrive(sim,c,inp,vf,dt,off,dirt,ofr){
  const M=c.v4pM,S=c.v4pS;if(!M||!S)return vf;
  const e=Object.assign({},c.v4pE);S.v=Math.max(0,vf*V4PU);
- if(boosting)e.p*=sim.P.boostMul||1.6;
  e.mu*=off?lerp(0.45,0.9,ofr):(dirt?lerp(0.62,0.92,ofr):1);
  e.awdF=sim.P.drive==='awd'?sim.P.awdF:0;e.rk=inp.brake>0&&vf>5?0:1;e.manual=vtcManual(sim,c);e.cut=!!(c.dg&&c.dg.fin!=null);
  let a=v4pTick(M,S,inp.throttle,dt,e);

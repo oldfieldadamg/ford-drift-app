@@ -19,7 +19,7 @@ import { v26Grip } from './weather.js';
 export const GO = 0, READY = 1, BRAKE = 2, LATE = 3;
 const USE = 0.9, BRAKES = 0.85, // shares of the cornering grip and of the brakes that the zones count on: nobody drives perfectly
   ABS = 0.9, // on tarmac the tyres reach this share of the fitted brakes: they need a moment, and ABS lets go now and then
-  LOCKED = 0.78, // the same without ABS, where full brakes lock the wheels: stops are 12 to 18% longer
+  LOCKED = 0.78, // the same without ABS, where full brakes lock the wheels: stops are about 20% longer
   SMALL = 23, // 5 mph: where less than this has to come off, lifting is enough
   GAP = 60, WARN = 0.45, // zones closer together than this are one; seconds of warning before a zone
   LOOK = 600, MOST = 1100; // looks this much further than it answers, so that a zone is seen whole; points
@@ -69,7 +69,7 @@ export function safeSpeeds(T, line, can, slope) {
     for (let i = n - 1; i >= 0; i--) {
       const u = v[v27Idx(T, i + 1)], turning = Math.min(1, u * u * Math.abs(kap[i]) / side(i, u));
       const left = Math.sqrt(1 - turning ** 2) * clamp((0.8 - turning) / 0.15, 0, 1); // on full brakes a car can still turn with 70% of its grip, so harder corners must be slow enough by then
-      const brake = Math.max(10, BRAKES * read(can.brake, u) * left + slope(i));
+      const brake = Math.max(10, BRAKES * read(can.brake, u) * left * (ground ? ground.light(i, u) : 1) + slope(i));
       v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * brake * ds[i]));
     }
   }

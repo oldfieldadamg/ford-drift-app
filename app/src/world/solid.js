@@ -32,10 +32,10 @@ export function fellOf({ solid, trunks, trees = [], grown }) {
   return Object.keys(c).length || some ? { ...(Object.keys(c).length && { c }), ...(some && { t }) } : undefined;
 }
 
-/** Builds the scenery of a drawn track. Returns { world, colliders }; the world can be shown as it is. zones: with drift zones. lush: with grown trees, if their files are there. */
-export function buildOwn(id, spec, zones, lush = false) {
+/** Builds the scenery of a drawn track. Returns { world, colliders }; the world can be shown as it is. lush: with grown trees, if their files are there. */
+export function buildOwn(id, spec, lush = false) {
   const sim = createState({ save: { custom: { [id]: spec } }, colliders: {}, real: {}, touge: { areas: {}, tracks: {} }, random: Math.random, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
   if (sim.broken[id]) throw new Error(`${id === TEST ? 'This track' : `\u201c${spec?.name || id}\u201d`} cannot be driven. ${sim.broken[id]}`);
-  const track = prepTrack(sim, id), world = buildWorld({ key: id, track, pad: sim.SKID, zones, ...grownIn(track.theme, lush) });
+  const track = prepTrack(sim, id), world = buildWorld({ key: id, track, pad: sim.SKID, ...grownIn(track.theme, lush) });
   return { world, colliders: solidOf(world) };
 }

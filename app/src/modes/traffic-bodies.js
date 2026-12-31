@@ -16,7 +16,6 @@ export const BODIES = {
   lincoln_town_car_2010: { front: 27.3, back: 27.3, side: 9.9, mass: 1980 },
   toyota_corolla_2014: { front: 23.4, back: 23.4, side: 9.2, mass: 1290 },
   bmw_525i_e34_1990: { front: 23.9, back: 23.8, side: 8.9, mass: 1480 },
-  cartoon_sports_car_orig: { front: 22.7, back: 21.5, side: 10.6, mass: 2710 },
   chevrolet_corvette_c8: { front: 25, back: 25.1, side: 10.4, mass: 1530 },
   f150_raptor_r: { front: 31.8, back: 31.9, side: 11.8, mass: 2710 },
   ford_bronco_4dr_2022: { front: 23.8, back: 24, side: 10, mass: 2158 },

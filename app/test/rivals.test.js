@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { modesFor, TRACKS } from '../src/core/choose.js';
+import { cardFor, modesFor, TRACKS } from '../src/core/choose.js';
 import { listedFor, trackAfter } from '../src/core/sides.js';
 import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
@@ -11,7 +11,7 @@ import { ghostPose } from '../src/modes/ghost.js';
 import { createSim } from '../src/physics/sim.js';
 import { blendPose, firstPose, nextPose, rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
-import { framing, mapMode } from '../src/ui/minimap.js';
+import { framing } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
 
 const folder = new URL('../data/models-small/', import.meta.url), ids = Object.keys(data.models);
@@ -43,8 +43,8 @@ test('a ghost drives between its points, tenth by tenth, and is gone after its f
   assert.equal(ghostPose({ ghost: null }), null);
 });
 
-test('only the fastest ghost is kept, and ghosts from before 5.3 are not used', () => {
-  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":40,"d":[1]}', 'frd_next_g53|bad': '{' }, writes = [];
+test('only the fastest ghost is kept, and ghosts from before 7.2 are not used', () => {
+  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g53|a|b': '{"t":40,"d":[1]}', 'frd_next_g72|bad': '{' }, writes = [];
   const storage = Object.assign(Object.create({ getItem: k => (Object.hasOwn(kept, k) ? kept[k] : null), setItem: (k, v) => { writes.push(k); kept[k] = v; }, removeItem: k => delete kept[k] }), {});
   const g = openGhosts(storage);
   assert.equal(g.load('a|b'), null);
@@ -54,12 +54,12 @@ test('only the fastest ghost is kept, and ghosts from before 5.3 are not used', 
   assert.equal(g.load('a|b').t, 55);
   g.store('a|b', { t: 45, d: [2] });
   assert.equal(g.load('a|b').t, 45);
-  assert.deepEqual(writes, ['frd_next_g53|a|b', 'frd_next_g53|a|b']);
+  assert.deepEqual(writes, ['frd_next_g72|a|b', 'frd_next_g72|a|b']);
   assert.doesNotThrow(() => openGhosts({ getItem() { throw new Error(); }, setItem() { throw new Error(); } }).store('x', { t: 1, d: [] }));
 });
 
 test('ghosts on dirt from before 6.2 are not used, those on asphalt are', () => {
-  const kept = { 'frd_next_g53|a|spa': '{"t":50,"d":[1]}', 'frd_next_g53|a|offroad': '{"t":50,"d":[1]}' };
+  const kept = { 'frd_next_g72|a|spa': '{"t":50,"d":[1]}', 'frd_next_g72|a|offroad': '{"t":50,"d":[1]}' };
   const g = openGhosts({ getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: k => delete kept[k] }, key => key.endsWith('offroad'));
   assert.deepEqual([g.load('a|spa').t, g.load('a|offroad')], [50, null]);
   g.store('a|offroad', { t: 60, d: [2] });
@@ -67,7 +67,7 @@ test('ghosts on dirt from before 6.2 are not used, those on asphalt are', () => 
 });
 
 test('clearing the ghosts leaves v4.8\'s alone', () => {
-  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":45,"d":[2]}', 'frd_next_g53|a|b': '{"t":60,"d":[2]}', other: '1' };
+  const kept = { 'frd_g|a|b': '{"t":50,"d":[1]}', 'frd_next_g|a|b': '{"t":45,"d":[2]}', 'frd_next_g53|a|b': '{"t":60,"d":[2]}', 'frd_next_g72|a|b': '{"t":60,"d":[2]}', other: '1' };
   const storage = new Proxy(kept, { get: (t, k) => ({ getItem: n => t[n] ?? null, setItem: (n, v) => { t[n] = v; }, removeItem: n => delete t[n] })[k] ?? t[k] });
   openGhosts(storage).clear();
   assert.deepEqual(Object.keys(kept), ['frd_g|a|b', 'other']);
@@ -97,7 +97,7 @@ test('race types per track, and the next track with the same one', () => {
   assert.ok(modesFor('depot').includes('tandem') && !modesFor('spa').includes('tandem'));
   assert.equal(trackAfter({ track: 'drag', mode: 'drag' }), undefined);
   for (const mode of ['drift', 'race', 'tandem']) {
-    const all = Object.keys(TRACKS).filter(t => modesFor(t).includes(mode) && listedFor(t, mode === 'race' ? 'race' : 'drift', 'on')), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
+    const all = Object.keys(TRACKS).filter(t => cardFor(t) === t && modesFor(t).includes(mode) && listedFor(t, mode === 'race' ? 'race' : 'drift', 'on')), seen = new Set(); // a dirt track comes after a dirt track, see sides.test.js
     for (let t = all[0]; !seen.has(t); t = trackAfter({ track: t, mode })) { seen.add(t); assert.ok(all.includes(t)); }
     assert.equal(seen.size, all.length);
   }
@@ -119,7 +119,7 @@ test('start lights: staged, ambers, green, and red for leaving early', () => {
   assert.ok(early.includes('red') && !early.includes('green'), early.join());
 });
 
-test('tandem and slope readouts, and which minimap a track gets', () => {
+test('tandem and slope readouts', () => {
   const lead = start('depot', 'drift', { opts: { v39Tandem: true }, gm: { tandem: 1 } });
   Object.assign(lead.state, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } } });
   assert.match(readouts(lead.state, lead.track).tandem.detail, /18 m behind · 12\.0 s/);
@@ -127,8 +127,7 @@ test('tandem and slope readouts, and which minimap a track gets', () => {
   assert.deepEqual(readouts(lead.state, lead.track).tandem, { on: false, title: 'YOU LEAD', detail: 'Door to door · 12.0 s' });
   const dirt = start('offroad', 'ta', undefined, 'f150_raptor_r');
   assert.match(incline(dirt.state, dirt.track).detail, /^ROLL \d+°/);
-  assert.equal(incline(start('fair', 'ta').state, start('fair', 'ta').track), null);
-  assert.deepEqual(['auto', undefined, 'follow', 'rotate', 'north', 'off'].map(mapMode), ['follow', 'follow', 'follow', 'rotate', 'north', 'off']);
+  assert.equal(incline(start('depot', 'ta').state, start('depot', 'ta').track), null);
 });
 
 test('the minimap shows more the faster the car goes, and most of it lies where the car is going', () => {

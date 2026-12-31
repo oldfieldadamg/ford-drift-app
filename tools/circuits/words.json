@@ -1,0 +1,14 @@
+{
+"suzuka": {"name":"Suzuka International Racing Course","stars":3,"theme":"fair","real":"JP","say":"The figure-eight: S-curves, Degner, the hairpin, Spoon and 130R."},
+"spa": {"name":"Circuit de Spa-Francorchamps","stars":3,"theme":"ridge","real":"BE","say":"Eau Rouge, Kemmel straight, Pouhon and the Bus Stop. Long and fast."},
+"nurb": {"name":"Nürburgring GP-Strecke","stars":3,"theme":"fair","real":"DE","say":"The modern GP loop: Mercedes Arena, the Dunlop hairpin and the fast Schumacher S."},
+"brands": {"name":"Brands Hatch GP","stars":2,"theme":"fair","real":"GB","say":"Paddock Hill bend, Druids hairpin and the wooded GP loop."},
+"zandvoort": {"name":"Circuit Zandvoort","stars":2,"theme":"ddc","real":"NL","say":"Seaside dunes, Tarzan hairpin and the rolling, flowing back section."},
+"rbring": {"name":"Red Bull Ring","stars":2,"theme":"ridge","real":"AT","say":"Three long climbs into heavy braking zones, then a quick infield."},
+"ebisukita": {"name":"Ebisu Circuit – Kita (North)","stars":2,"theme":"ridge","real":"JP","say":"The short, tight Ebisu North course in the Fukushima hills – a drift-day classic."},
+"ebisunishi": {"name":"Ebisu Circuit – Nishi (West)","stars":2,"theme":"ridge","real":"JP","say":"Ebisu West: the longer hillside loop with fast linked corners."},
+"tsukuba": {"name":"Tsukuba Circuit TC2000","stars":2,"theme":"fair","real":"JP","say":"Japan's time-attack benchmark: the 1st hairpin, the dunlop bridge and the final hairpin onto the straight."},
+"laguna": {"name":"Laguna Seca","stars":3,"theme":"ridge","real":"US","say":"Rahal straight, the Andretti hairpin, Rainey curve and the Corkscrew."},
+"roadatlanta": {"name":"Road Atlanta","stars":3,"theme":"ridge","real":"US","say":"The Esses, the long back straight and the drop through turn 12 under the bridge."},
+"lydden": {"name":"Lydden Hill","stars":1,"theme":"fair","real":"GB","say":"Tiny Kent bowl: Paddock Bend, Chessons Drift, Devil's Elbow and North Bend."}
+}

@@ -6,7 +6,7 @@ import { data, seeded } from './load.js';
 
 const DEG = 180 / Math.PI, DT = 1 / 120, MPH = 0.22, CAR = 'nissan_silvia_s13_1992';
 /** A run of this game type that starts on this drive mode, or on a tune of the player's own. */
-function run({ mode, key = 's:Stock', own, angle, car = CAR, track = 'fair', save = {}, more = {} }) {
+function run({ mode, key = 's:Grip', own, angle, car = CAR, track = 'fair', save = {}, more = {} }) {
   const tune = own ? { presets: { [car]: [{ n: 'Mine', t: angle === undefined ? {} : { angle }, ty: 'sport', from: own }] } } : angle === undefined ? {} : { edits: { [car]: { [key]: { t: { angle } } } } };
   const start = own ? 'u:Mine' : key, sim = createSim({ ...data, save: { opts: { time: 0, csHelp: 0.85 }, gmTuneV: 53, gmTune: { drift: start, ta: start, race: start, drag: start, offroad: start, dirt: start }, ...tune, ...save }, random: seeded(3), ...more });
   sim.start({ car, track, mode });
@@ -38,12 +38,12 @@ function slides(sim) {
 }
 
 test('the Drift game type is drift with every drive mode and tune', () => {
-  for (const key of ['s:Drift', 's:Stock', 's:Sport / Track', 'mine']) assert.deepEqual(seen(run({ mode: 'drift', key })), { drift: true, lock: 65 }, key);
-  assert.deepEqual(seen(run({ mode: 'drift', own: 's:Stock' })), { drift: true, lock: 65 });
+  for (const key of ['s:Drift', 's:Grip', 'mine']) assert.deepEqual(seen(run({ mode: 'drift', key })), { drift: true, lock: 65 }, key);
+  assert.deepEqual(seen(run({ mode: 'drift', own: 's:Grip' })), { drift: true, lock: 65 });
 });
 
 test('a formula car has no Drift drive mode: in Drift it keeps its own lock until the player turns the kit on', () => {
-  const f1 = { car: 'redbull_rb22_2026', key: 's:Sport / Track' };
+  const f1 = { car: 'redbull_rb22_2026', key: 's:Grip' };
   const own = seen(run({ mode: 'drift', ...f1 }));
   assert.ok(own.drift && own.lock < 30, `${own.lock}`);
   assert.deepEqual(seen(run({ mode: 'drift', ...f1, angle: 1 })), { drift: true, lock: 65 });
@@ -53,19 +53,19 @@ test('elsewhere the Drift drive mode and a tune made from it are, the others are
   for (const mode of ['ta', 'race']) {
     assert.deepEqual(seen(run({ mode, key: 's:Drift' })), { drift: true, lock: 65 }, mode);
     assert.deepEqual(seen(run({ mode, own: 's:Drift' })), { drift: true, lock: 65 }, mode);
-    for (const key of ['s:Stock', 's:Sport / Track', 'mine']) assert.deepEqual(seen(run({ mode, key })), { drift: false, lock: 35 }, `${mode} ${key}`);
-    assert.deepEqual(seen(run({ mode, own: 's:Stock' })), { drift: false, lock: 35 }, mode);
+    for (const key of ['s:Grip', 'mine']) assert.deepEqual(seen(run({ mode, key })), { drift: false, lock: 35 }, `${mode} ${key}`);
+    assert.deepEqual(seen(run({ mode, own: 's:Grip' })), { drift: false, lock: 35 }, mode);
   }
 });
 
 test('the switch turns it on for an own tune, and off again', () => {
-  assert.deepEqual(seen(run({ mode: 'ta', own: 's:Stock', angle: 1 })), { drift: true, lock: 65 });
+  assert.deepEqual(seen(run({ mode: 'ta', own: 's:Grip', angle: 1 })), { drift: true, lock: 65 });
   assert.deepEqual(seen(run({ mode: 'race', own: 's:Drift', angle: 0 })), { drift: false, lock: 35 });
 });
 
 test('off in Drift: the lock the car left the factory with, everything else stays drift', () => {
   for (const [car, lock] of [[CAR, 37], ['mustang', 34], ['toyota_ae86_trueno', 34]]) {
-    const now = seen(run({ mode: 'drift', own: 's:Stock', angle: 0, car }));
+    const now = seen(run({ mode: 'drift', own: 's:Grip', angle: 0, car }));
     assert.equal(now.drift, true);
     assert.ok(Math.abs(now.lock - lock) <= 2, `${car}: ${now.lock}`);
   }
@@ -73,15 +73,14 @@ test('off in Drift: the lock the car left the factory with, everything else stay
 
 test('a time trial with the angle kit slides as in Drift, and without it does not', () => {
   assert.ok(slides(run({ mode: 'drift' })) > 0.9);
-  assert.ok(slides(run({ mode: 'ta', own: 's:Stock', angle: 1 })) > 0.9);
+  assert.ok(slides(run({ mode: 'ta', own: 's:Grip', angle: 1 })) > 0.9);
   assert.ok(slides(run({ mode: 'ta' })) < 0.3); // it spins, past 160 degrees: this is only the time it takes to turn through the angles of a slide, 0.24 with its factory Ackermann and 0.16 without
 });
 
-test('it counts for nothing on the Drag Strip, where trucks crawl, on v4.8\u2019s older tires and in its recordings', () => {
+test('it counts for nothing on the Drag Strip, where trucks crawl and on v4.8\u2019s older tires', () => {
   assert.equal(run({ mode: 'drag', track: 'drag', key: 's:Drift' }).drifts, false);
   assert.equal(run({ mode: 'ta', track: 'park', car: 'ford_bronco_4dr_2022', key: 's:Drift' }).drifts, false);
   assert.equal(run({ mode: 'ta', key: 's:Drift', save: { opts: { time: 0, tyreModel: 'classic' } } }).drifts, false);
-  assert.equal(run({ mode: 'ta', key: 's:Drift', more: { as48: true } }).drifts, false);
 });
 
 test('the switch in SETUP: kept with the tune, forgotten where it says what is usual, and it changes a run at once', () => {
@@ -91,12 +90,12 @@ test('the switch in SETUP: kept with the tune, forgotten where it says what is u
   assert.deepEqual(tuning.angle(), { on: true, changed: true, counts: true, drift: false });
   assert.deepEqual(seen(sim), { drift: true, lock: 65 });
   assert.equal(tuning.save('Sideways'), undefined);
-  tuning.use('s:Stock');
+  tuning.use('s:Grip');
   assert.equal(sim.drifts, false, 'the drive mode itself is as it came');
   tuning.setAngle(true);
-  tuning.use('s:Drag');
+  tuning.use('mine');
   assert.equal(sim.drifts, false);
-  tuning.use('s:Stock');
+  tuning.use('s:Grip');
   assert.equal(sim.drifts, true, 'an edit of a drive mode stays with it, as with every slider');
   tuning.setAngle(false);
   assert.equal(tune().angle, undefined);
@@ -104,7 +103,7 @@ test('the switch in SETUP: kept with the tune, forgotten where it says what is u
   tuning.use('u:Sideways');
   assert.equal(sim.drifts, true);
   const text = tuning.toText();
-  tuning.use('s:Stock');
+  tuning.use('s:Grip');
   assert.ok(tuning.fromText(text));
   assert.equal(sim.drifts, true, 'and it travels with the tune as text');
   tuning.revertAll();

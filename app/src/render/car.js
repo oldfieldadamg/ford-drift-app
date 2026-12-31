@@ -1,6 +1,5 @@
 // The car on screen: body, wheels and calipers, moved by a pose from pose.js.
 import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
-import { createFlames } from './flames.js';
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
@@ -168,9 +167,6 @@ export function createCar(model, kinds, inside, shade) {
   const beam = parts.axle && createAxle(mesh(parts.axle), wheels.filter(w => w.x < 0), meta.wheels.find(w => w.x < 0).y);
   if (beam) tipped.add(beam.group);
 
-  const flames = createFlames(meta.dims.len);
-  inner.add(flames.mesh);
-  used.push(flames);
 
   let plain, pushed, clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
   function strip() {
@@ -300,7 +296,7 @@ export function createCar(model, kinds, inside, shade) {
     /** Wheels that were pushed aside, by their number in the lab: front left, front right, rear left, rear right: [{ x, z, toe, lean }]. */
     hurt(list) { pushed = list; wheels.forEach(w => { w.hub.position.x = w.x; w.hub.position.z = w.z; w.hub.rotation.x = 0; if (!w.front && !w.spare) w.hub.rotation.y = 0; }); },
     unfold: amount => unfold(amount),
-    /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, boosting, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
+    /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
       if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
@@ -363,7 +359,6 @@ export function createCar(model, kinds, inside, shade) {
         });
         t.done();
       }
-      flames.update(state.boosting && !state.inside);
       kinds.setBrake(state.braking, state.back);
     },
     dispose() {

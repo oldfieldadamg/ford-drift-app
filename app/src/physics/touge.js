@@ -15,11 +15,11 @@ export function v30PrepDem(sim,T){
  // so the raw samples catch the hillside; two box passes = a triangular window)
  const P=T.pts,n=P.length,h0=new Float32Array(n);for(let i=0;i<n;i++)h0[i]=raw(P[i][0],P[i][1]);
  const eh=v30Box(v30Box(h0,n,60),n,60);
- const high=(i,x,z)=>sim.as48?eh[i]:roadHeight(P,eh,i,x,z,true);
+ const high=(i,x,z)=>roadHeight(P,eh,i,x,z,true);
  // a fine height field along the road: flat shelf across the road, blending back into the real terrain ~28 m out.
  // Where two arms of a hairpin stack close together a grid cannot hold the step between them, so those cells are
  // marked and answered exactly from the nearest arm instead.
- const hw=T.width/2,SH=hw+14,BL=280,RB=SH+BL,CG=16,tiles=new Map(),key=(a,b)=>a*1048576+b,FAR=sim.as48?80:30; // FAR: points along the road from which on it counts as another arm. With 80 the tightest hairpins were missed, and the inner lane climbed up to 1 m towards the arm beside it
+ const hw=T.width/2,SH=hw+14,BL=280,RB=SH+BL,CG=16,tiles=new Map(),key=(a,b)=>a*1048576+b,FAR=30; // FAR: points along the road from which on it counts as another arm. With 80 the tightest hairpins were missed, and the inner lane climbed up to 1 m towards the arm beside it
  for(let i=0;i<n;i++){const px=P[i][0],pz=P[i][1],e=eh[i];
   const ix0=Math.floor((px-RB)/CG),ix1=Math.ceil((px+RB)/CG),iz0=Math.floor((pz-RB)/CG),iz1=Math.ceil((pz+RB)/CG);
   for(let tx=ix0>>5;tx<=ix1>>5;tx++)for(let tz=iz0>>5;tz<=iz1>>5;tz++){let t=tiles.get(key(tx,tz));

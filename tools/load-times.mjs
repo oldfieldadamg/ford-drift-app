@@ -126,7 +126,7 @@ if (what === 'open') {
     await page.evaluate(async id => { // trucks stand in the off-road half
       if (document.querySelector(`[data-key="car-${id}"]`)) return;
       const off = game.choice.track !== 'offroad';
-      Object.assign(game.choice, off ? { track: 'offroad', mode: 'ta' } : { track: 'fair', mode: 'drift' });
+      Object.assign(game.choice, off ? { track: 'offroad', mode: 'ta' } : { track: 'depot', mode: 'drift' });
       game.menu.show('drive'); game.menu.show('garage');
       while (!document.querySelector(`[data-key="car-${id}"]`)) await new Promise(done => setTimeout(done, 20));
     }, id);

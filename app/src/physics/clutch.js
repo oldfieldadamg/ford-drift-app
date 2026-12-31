@@ -1,4 +1,4 @@
-// The engine on its own: how it revs while the clutch is in, and what it does to the wheels when the clutch bites again. Not for v4.8's recordings (as48).
+// The engine on its own: how it revs while the clutch is in, and what it does to the wheels when the clutch bites again.
 // c.eng: revs as a share of the redline while the engine turns at another speed than the gears ask for, else null.
 import { V4P_G, v4pShape } from './drivetrain.js';
 import { clamp } from './util.js';
@@ -16,7 +16,7 @@ const ENGINE = {
 const SLIPS = 0.1; // slip of a tyre that pushes as hard as it can, `spx` in tyres-sim.js
 
 /** Does the car have real gears and an engine of its own? */
-export const hasEngine = (sim, c) => !sim.as48 && !!(c.v4p && c.v4pM && c.v4pS && c.v4pE);
+export const hasEngine = (sim, c) => !!(c.v4p && c.v4pM && c.v4pS && c.v4pE);
 
 /** Everything as seen at the tread of the driven tyres, in this gear: speed at the redline (m/s), engine as kilograms, most force of the clutch (N). */
 function geared(c) {

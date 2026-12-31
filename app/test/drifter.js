@@ -1,16 +1,16 @@
-// A driver who slides round a track, for tools/drift-bot.mjs and the replay tests. Returns the input for the next step of this many seconds.
+// A driver who slides round a track, for tools/drift-bot.mjs and the tests. Returns the input for the next step of this many seconds.
 import { driveLine, lineAt, nearest } from '../src/modes/drift-plan.js';
-import { v39At, v39Prof, v39Turn } from '../src/modes/tandem.js';
+import { roadAt, paces, turnOf } from './middle.js';
 import { heldInTest } from '../src/physics/grip.js';
 import { trackCum, trackQuery } from '../src/physics/track.js';
 
 const SLIP = 36, DEG = 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** The middle of the road, as v4.8's lead car drove it: a place at length s, how far it turns, the speed there. */
+/** The middle of the road: a place at length s, how far it turns, the speed there. */
 function middle(sim, T, c) {
-  const prof = v39Prof(T), cum = trackCum(T);
-  return { s: () => cum[trackQuery(sim, T, c.x, c.y).mi], at: s => v39At(T, s), turn: (s, len) => v39Turn(T, s, len), speed: s => prof[v39At(T, s).i] };
+  const prof = paces(T), cum = trackCum(T);
+  return { s: () => cum[trackQuery(sim, T, c.x, c.y).mi], at: s => roadAt(T, s), turn: (s, len) => turnOf(T, s, len), speed: s => prof[roadAt(T, s).i] };
 }
 /** The line of a judged run, which the other car in tandem drives. */
 function judged(T, c) {
@@ -21,7 +21,7 @@ function judged(T, c) {
 
 /** pace: share of the speed that the car's own tyres allow; bends are taken with the root of their grip. line: drives that of a judged run instead of the middle of the road. input.s: how far round the track the car is. */
 export function createDrifter(sim, { pace = 1, line = false } = {}) {
-  const fits = 0.64 * Math.sqrt(sim.track.dirt || sim.as48 ? 1.56 : heldInTest(sim.state.car)); // 0.86 with the 1.8 g that every car held up to 6.9, and still on dirt. 5% less than with the counter-steer help of 6.9: that one let the car stand further across its way, which brakes, and this driver hardly lifts
+  const fits = 0.64 * Math.sqrt(sim.track.dirt ? 1.56 : heldInTest(sim.state.car)); // 0.86 with the 1.8 g that every car held up to 6.9, and still on dirt. 5% less than with the counter-steer help of 6.9: that one let the car stand further across its way, which brakes, and this driver hardly lifts
   const c = sim.state, T = sim.track, way = line ? judged(T, c) : middle(sim, T, c);
   let hand = 0;
   const slipNow = () => { const ca = Math.cos(c.a), sa = Math.sin(c.a); return Math.atan2(-c.vx * sa + c.vy * ca, Math.max(c.vx * ca + c.vy * sa, 1)) * DEG; };

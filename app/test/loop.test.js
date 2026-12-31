@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP, createLoop } from '../src/core/loop.js';
 import { createSim } from '../src/physics/sim.js';
-import { data, seeded, spread } from './load.js';
+import { data, seeded } from './load.js';
 
 const script = k => ({ throttle: 1, steer: Math.sin(k / 90), brake: k % 400 > 370 ? 1 : 0, hand: k % 300 > 280 });
 
@@ -37,9 +37,9 @@ test('uneven frames give the same drive', () => {
 });
 
 test('a minute in a background tab moves the car by no more than 0.05 s', () => {
-  const path = run([...at(60, 8), 60]), before = path[959];
+  const path = run([...at(60, 8), 60]), before = path[959], after = path.at(-1);
   assert.equal(path.length, 960 + 0.05 / STEP);
-  assert.ok(spread([before], [path.at(-1)]) <= Math.hypot(before.vx, before.vy) * 0.05 + 2);
+  assert.ok(Math.hypot(after.x - before.x, after.y - before.y) <= Math.hypot(before.vx, before.vy) * 0.05 + 2);
 });
 
 test('drawing falls between the last two steps', () => {

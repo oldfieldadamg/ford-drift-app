@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lineSpeeds } from '../src/modes/opponent.js';
-import { v39At } from '../src/modes/tandem.js';
 import { lineGround, lineShape, racingLine } from '../src/physics/racing-line.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
+import { roadAt } from './middle.js';
 
 const DT = 1 / 120, MPH = 0.22, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function start(track, mode, gm) {
@@ -52,7 +52,7 @@ test('an opponent goes round a slow car on one side, without touching it', () =>
   let s = 900;
   for (let k = 0; k < 25 / DT && b.dist < s + 200; k++) { // the player crawls along the middle at 45 mph
     s += 200 * DT;
-    const p = v39At(T, s);
+    const p = roadAt(T, s);
     Object.assign(c, { x: p.x, y: p.y, a: p.h, vx: Math.cos(p.h) * 200, vy: Math.sin(p.h) * 200, av: 0 });
     sim.step(DT, {});
     if (Math.hypot(b.x - c.x, b.y - c.y) < 60) sides.add(Math.sign(-(b.x - c.x) * Math.sin(p.h) + (b.y - c.y) * Math.cos(p.h)));
@@ -66,7 +66,7 @@ function lead(track, seconds) { // the player follows 15 m behind, out of reach
   const run = start(track, 'drift', { tandem: true }), { sim, c, T } = run, b = c.v39.b;
   run.rates = [];
   for (let k = 0; k < seconds / DT; k++) {
-    const p = v39At(T, b.s - 150), a = b.a;
+    const p = roadAt(T, b.s - 150), a = b.a;
     Object.assign(c, { x: p.x, y: p.y, a: p.h, vx: 0, vy: 0, _v39s: b.s - 150 });
     sim.step(DT, {});
     run.rates.push(Math.abs(wrap(b.a - a)) / DT * 57.3);
@@ -75,12 +75,12 @@ function lead(track, seconds) { // the player follows 15 m behind, out of reach
 }
 
 test('the lead car in tandem turns without jerks', () => {
-  const { rates } = lead('tsukuba', 40), jumps = rates.slice(360).map((r, i, all) => Math.abs(r - (all[i - 1] ?? r))).sort((a, b) => a - b), p99 = jumps[Math.floor(jumps.length * 0.99)];
+  const { rates } = lead('ebisukita', 40), jumps = rates.slice(360).map((r, i, all) => Math.abs(r - (all[i - 1] ?? r))).sort((a, b) => a - b), p99 = jumps[Math.floor(jumps.length * 0.99)];
   assert.ok(p99 < 25, `${p99.toFixed(0)} degrees per second from one step to the next`); // 224 in 5.2
 });
 
 test('touching the lead car side by side is a touch, not a crash', () => {
-  for (const track of ['depot', 'fair']) for (const closing of [0, 20]) {
+  for (const track of ['depot', 'ddc']) for (const closing of [0, 20]) {
     const { sim, c, b, hits } = lead(track, 2), h = Math.atan2(b.vy, b.vx), nx = -Math.sin(h), ny = Math.cos(h), far = c.car.wid + 0.5;
     Object.assign(c, { x: b.x + nx * far, y: b.y + ny * far, a: h, vx: b.vx - nx * closing, vy: b.vy - ny * closing, av: 0 });
     hits.length = 0;

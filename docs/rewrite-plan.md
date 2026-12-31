@@ -2,6 +2,8 @@
 
 > **For agentic workers:** Do one slice per session. REQUIRED SUB-SKILL: superpowers:executing-plans. The next slice is written out as tasks. At the end of each slice, write the next slice's tasks into this file in the same form, using what you learned.
 
+> **Since Dec 31, 2026** the driving model is no longer compared with v4.8: Adam had the old physics (`as48`), its recordings (`app/test/golden/`, `sim.test.js`) and three old tracks taken out. What this plan says about recordings of drives is history.
+
 **Goal:** Rebuild the game as small three.js modules that drive exactly like v4.8, while the live game keeps running.
 
 **Architecture:** Source lives in `app/` and builds into `next/`, which Pages serves beside the live game. The driving model is copied out of `index.html` by script and checked number for number against the live game. The renderer, tracks and menus are rebuilt around it, one slice at a time.

@@ -50,8 +50,8 @@ export function mountains({ d, top, low }) {
   const material = new ShaderMaterial({
     fog: true, transparent: true, depthWrite: false, side: 2, uniforms: UniformsUtils.merge([UniformsLib.fog, { map: { value: null } }]),
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); gl_Position.z = gl_Position.w * 0.99999; }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; varying vec2 vUv; void main() { vec4 m = texture2D(map, vUv); if (m.a < 0.02) discard;
-vec3 slope = mix(vec3(0.07, 0.085, 0.12), vec3(0.4, 0.34, 0.26), m.r * m.r); gl_FragColor = vec4(fogColor * mix(slope, vec3(0.62, 0.72, 0.86), min(1.0, 0.16 + m.g * 0.95)), smoothstep(0.3, 0.7, m.a));
+    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; varying vec2 vUv; void main() { vec4 m = texture2D(map, vUv); if (vUv.y < 0.0) m = vec4(0.0, 0.0, 0.0, 1.0); // below the horizon: land in the haze, for whoever looks from high up if (m.a < 0.02) discard;
+vec3 slope = mix(vec3(0.07, 0.085, 0.12), vec3(0.4, 0.34, 0.26), m.r * m.r); gl_FragColor = vec4(vUv.y < 0.0 ? fogColor * mix(vec3(0.6, 0.55, 0.47), vec3(0.68, 0.655, 0.63), smoothstep(-0.22, 0.0, vUv.y)) : fogColor * mix(slope, vec3(0.62, 0.72, 0.86), min(1.0, 0.16 + m.g * 0.95)), smoothstep(0.3, 0.7, m.a));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
@@ -62,6 +62,7 @@ vec3 slope = mix(vec3(0.07, 0.085, 0.12), vec3(0.4, 0.34, 0.26), m.r * m.r); gl_
 
 /** art: from buildWorld, { vertices, ground: { area, vertices, ... } }. materials: createSurfaces(). phone: pictures of half the size on the ground. */
 export function createYardArt(art, materials, phone) {
+  if (!art.ground) { const m = mountains(art.skyline); m.mesh.matrixAutoUpdate = false; return { meshes: [m.mesh], dispose: m.dispose }; } // only mountains
   const sheet = texture(paintSheet()), rubber = texture(paintGround(art.ground, phone)), painted = materials.picture(sheet), film = new MeshBasicMaterial({ map: rubber, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const walls = new Mesh(toGeometry(art.vertices, true), painted), ground = new Mesh(toGeometry(art.ground.vertices, true), film);
   walls.receiveShadow = true; ground.renderOrder = -5; for (const m of [walls, ground]) m.matrixAutoUpdate = false;

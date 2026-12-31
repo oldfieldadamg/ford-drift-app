@@ -4,7 +4,24 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 **Updated:** Dec 31, 2026. **7.1 is live** (from `claude/project-thread-ddwlg6`), after Adam's "Yes all of it" (Dec 31, 12:02 PM ET) to "Should all of 7.1 go live, or only the new tandem?". It holds 7.0.1 (the new DDC, `docs/ddc.md`). Adam wants to try each version from one page, not many.
 
-**For the version after it, each on its own branch and not in 7.1:** the simpler game with one drive mode, Grip (`claude/project-thread-gh6wmu`), the prepped drag strip with burnouts (`claude/project-thread-coevhd`), USAIR and Grange (`claude/project-thread-trbno4`), the drawing of the Ackermann angles (`claude/project-thread-l0id4v`).
+## The simpler game (this branch, `claude/project-thread-gh6wmu`, on top of 7.1; not in 7.1)
+
+Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`. Nothing here is released.
+
+- Adam drove both test pages and keeps the real grip outside Drift ("Real grip feels good, let's keep it", Dec 31). `/test-grip/` has the branch as it is, `/test-simple/` is gone. The release that brings it needs `BOARDS` = its version; lap and stage times on asphalt start over by themselves (`road72` in `core/new-grip.js`).
+- Drift keeps leaning 20% less than real (`DRIFT_LEANS` in `chassis.js`), because the old 25% was in there too and Adam likes how Drift drives.
+- Drive modes no longer change grip without a part (Adam, Dec 31). Stock, Sport / Track and Drag were the same car but for that, so they are one mode, Grip. Corners and launches stay as they were, stops now match the road tests: Dark Horse SC 70-0 in 132 ft (published 131), before 117.
+- The racing line shows red sooner where bumps make the wheels light (`light` in `lineGround()`): up to 7.1 three cars that followed it left the road at the Nürburgring.
+- Seen, not fixed: in about 1 of 1,000 simulated hits a piece of a fence or a stone stays 30 to 40 cm inside the Raptor's front for a moment (`physics/wreck.js`).
+- The prepped drag strip and the burnout that Adam asked for in the same message are built by another thread on top of this branch. `V4P.dragOn` in `effParams` is the strip's old, made-up grip.
+- v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
+- River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
+
+## On trial by itself: USAIR and Grange
+
+- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`, source only; `docs/usair.md`, `docs/grange.md`), on `/test-usair/`. It contains the simpler game with the real grip and the DDC branch. Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
+
+## On trial by itself: DDC
 
 ## In 7.1, now live
 
@@ -40,7 +57,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Crash test dummy ("Tbd") and stiffer doors: only on `/test-crash/`, `claude/project-thread-hxqnjt`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
-- The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
+- Whether Simple is enough in the SETUP, and whether locked sliders are welcome.
 
 ## Next
 
@@ -89,12 +106,10 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Dark Horse sits on the rev limiter in 1st in Drift with automatic gears.
 - The Simulation tyre model runs wide with the Corvette, Ford GT and 911 in the drift bot.
 - The tandem drift bot works on 8 tracks only.
-- Phones have no boost button, so nitrous does nothing there (in both games).
 
 ## Waiting on Adam
 
 - These were left out. Does he want any back: the car lift in the 3D view, making or removing whole car packs, "Cars from the website" and PLAY TEST SOUND?
-- Should phones get a boost button? v4.8 has none, so for now the new game has none.
 - A drive on his phone at `/?fps`: tilt direction and strength (iPhone asks for permission after START), level horizon, two thumbs at once, notch and home bar, full screen or Add to Home Screen, turning the phone mid-run, and the frame rate on `/?track=haruna&fps`, also in the cockpit (CAM).
 - How does it sound, on his computer and his phone? On an iPhone the ring/silent switch may mute it.
 - Does the map in the Track Builder load, and does AUTO-TRACE find a track he knows?

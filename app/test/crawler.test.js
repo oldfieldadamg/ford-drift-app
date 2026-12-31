@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CRAWLERS, createCrawler } from '../src/physics/crawler.js';
 import { OBSTACLES, placeOf } from '../src/physics/proving.js';
-import { BOULDERS, longest, onTrail, placeAt, trailHeight } from '../src/physics/rock-trail.js';
+import { AT as STONE, BOULDERS, longest, onTrail, trailHeight, placeAt } from '../src/physics/rock-trail.js';
 import { createSim } from '../src/physics/sim.js';
 import { brakeTorque, pressure } from '../src/physics/truck-pedals.js';
 import { trackQuery } from '../src/physics/track.js';
@@ -195,13 +195,15 @@ test('it starts uphill on 60% without rolling back, however gently the gas is pr
   }
 });
 
-/** How far a truck gets on the trail in this time. */
+const stone = s => { const [x, y, a] = placeAt(s, 0); return [x + STONE[0] * 10.17, y + STONE[1] * 10.17, a]; };
+/** How far a truck gets on the Sandstone Trail of the off-road park in this time. */
 function trail(car, lockers, from, to, seconds) {
-  const r = drive(car, 'rocktrail', placeAt(from, 0)), { sim, c } = r;
+  const r = drive(car, 'park', stone(from)), { sim, c } = r, P = sim.track.park, where = () => { const p = P.near(c.x / 10.17, c.y / 10.17); return p.trail?.id === 'sandstone' ? p.s : 0; };
+  if (c.low.range !== 'low') { sim.range(); r.go(0.2); }
   while (c.low.lockers < lockers) sim.locker();
-  const feet = walk(r, () => { const { s } = onTrail(c.x, c.y), [x, y] = placeAt(s + 3.5, 0); return turnTo(Math.atan2(y - c.y, x - c.x) - c.a); });
+  const feet = walk(r, () => { const [x, y] = P.placeAt('sandstone', where() + 3.5); return turnTo(Math.atan2(y - c.y, x - c.x) - c.a); });
   let far = from;
-  for (let t = 0; t < seconds && far < to; t += DT) { r.go(DT, feet); far = Math.max(far, onTrail(c.x, c.y).s); }
+  for (let t = 0; t < seconds && far < to; t += DT) { r.go(DT, feet); far = Math.max(far, where()); }
   return { ...r, far };
 }
 test('24-inch alternating moguls stop the Bronco with open differentials and let it through with both locked', () => {
@@ -212,10 +214,11 @@ test('24-inch alternating moguls stop the Bronco with open differentials and let
 test('the whole Sandstone Trail can be driven at walking pace', () => {
   const r = trail(RAPTOR, 1, 6, longest() - 12, 260);
   assert.ok(r.far > longest() - 13, `it got to ${r.far.toFixed(0)} of ${longest().toFixed(0)} m`);
-  assert.ok(r.c.z / M > 17, `climbed ${(r.c.z / M).toFixed(1)} m`);
+  assert.ok(r.c.z / M > 26, `it stands ${(r.c.z / M).toFixed(1)} m high, the plain is at 9`);
+  assert.ok(r.said.some(t => t === 'SANDSTONE TRAIL') && r.said.some(t => t.startsWith('Rated 5')), r.said.join(' | '));
 });
 
-test('the trail is one ground without breaks, and only for trucks with a low range', () => {
+test('the trail is one ground without breaks', () => {
   for (let s = 5; s < longest() - 5; s += 3.1) for (const y of [-7, -3, 0, 2, 6]) {
     const p = placeAt(s, y), q = onTrail(...p);
     assert.ok(Math.abs(q.s - s) < 0.1 && Math.abs(q.y - y) < 0.05, `${s.toFixed(1)}, ${y}: ${q.s.toFixed(2)}, ${q.y.toFixed(2)}`);
@@ -223,10 +226,6 @@ test('the trail is one ground without breaks, and only for trucks with a low ran
     for (const [dx, dy] of [[0.2, 0], [0, 0.2]]) assert.ok(Math.abs(trailHeight(p[0] + dx, p[1] + dy) - h) < 1, `a jump at ${s.toFixed(1)}, ${y}`);
   }
   assert.ok(BOULDERS.every(b => b.every(Number.isFinite)));
-  const sim = createSim({ ...data, random: () => 0.5 });
-  assert.throws(() => sim.start({ car: 'mustang', track: 'rocktrail', mode: 'ta' }), /not allowed/);
-  sim.start({ car: BRONCO, track: 'rocktrail', mode: 'ta' });
-  assert.ok(sim.state.low.range === 'low' && sim.state.stage);
 });
 
 test('on level rock the brakes stop the truck with the grip there is, no more: the wheels weigh something too', () => {

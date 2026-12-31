@@ -5,7 +5,7 @@ import { freeSpot, takenPlaces } from './free-spot.js';
 
 export const line = ({ artist, album }) => [artist, album].filter(Boolean).join(' \u00b7 ');
 export const cover = art => el(`div.cover${art ? '' : '.none'}`, art ? { style: `background-image:url("${art}")` } : {});
-export const heading = (music, radio) => ({ radio: STATIONS[radio.station]?.name, file: 'YOUR MUSIC', synth: 'BUILT-IN EUROBEAT' }[music.source]);
+export const heading = (music, radio) => ({ radio: STATIONS[radio.station]?.name, synth: 'BUILT-IN EUROBEAT' }[music.source]);
 
 /** Slides in for six seconds with every new song. */
 export function createSongCard(music, radio) {

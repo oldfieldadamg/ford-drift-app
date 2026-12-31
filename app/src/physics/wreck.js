@@ -63,7 +63,7 @@ const corners = (hx, hy, hz) => { const l = []; for (const x of [-hx, hx]) for (
 function rigid(c, of, k, m, [hx, hy, hz], x, y, h, q, more = {}) {
   const I = [hy * hy + hz * hz, hx * hx + hz * hz, hx * hx + hy * hy].map(v => m * Math.max(v, 0.4) / 3);
   const b = { of, k, m, hx, hy, hz, x, y, h, q, vx: 0, vy: 0, vh: 0, w: [0, 0, 0], I, reach: Math.hypot(hx, hy, hz), calm: 0, still: false, g: undefined, area: hy * Math.max(hx, hz) * 4, ...more };
-  Object.defineProperties(b, { stands: { value: more.stands || corners(hx, hy, hz) }, feels: { value: more.feels || feelers(hx, hy, hz) }, pin: { value: more.pin, writable: true } }); // not for the recording
+  Object.defineProperties(b, { stands: { value: more.stands || corners(hx, hy, hz) }, feels: { value: more.feels || feelers(hx, hy, hz) }, pin: { value: more.pin, writable: true } });
   c.bits.push(b);
   return b;
 }
@@ -153,7 +153,6 @@ const BENDS = {
   mast: { grid: [1, 13, 1], bends: tube(STEEL, 0.14, 0.003), fast: 0, top: 0.25 },
   light: { grid: [1, 11, 1], bends: tube(STEEL, 0.14, 0.003), fast: 0, top: 0.35 },
   flood: { grid: [1, 11, 1], bends: tube(STEEL, 0.12, 0.003), fast: 0, top: 0.35 },
-  zflag: { grid: [1, 10, 1], bends: 160 * METRE ** 2, springs: 0.22, fast: 400 }, // glass fibre
   stake: { grid: [1, 6, 1], bends: 70 * METRE ** 2, springs: 0.3, fast: 500 }, // plastic, made to be run over
   sign: { grid: [3, 5, 1], bends: 1300 * METRE ** 2 / 3, fast: 3e3 },
   board: { grid: [2, 5, 1], bends: 60 * METRE ** 2, springs: 0.1, fast: 200 },

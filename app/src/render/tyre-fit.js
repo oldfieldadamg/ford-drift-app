@@ -18,7 +18,6 @@ export const TYRES = {
   bmw_525i_e34_1990: { kind: 'road', rim: [0.64, 0.64] },
   toyota_ae86_trueno_coupe_beams: { kind: 'road', rim: [0.64, 0.64] },
   nissan_silvia_s13_1992: { kind: 'road', rim: [0.66, 0.66] },
-  cartoon_sports_car_orig: { kind: 'road', rim: [0.675, 0.675] },
 };
 export const SLICKS = ['redbull_rb22_2026'];
 

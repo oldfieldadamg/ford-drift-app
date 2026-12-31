@@ -7,6 +7,7 @@ import cards from '../data/track-cards.json' with { type: 'json' };
 import drawings from '../data/track-drawings.json' with { type: 'json' };
 import { line } from '../src/core/track-card.js';
 import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
+import { GONE } from '../src/core/quality.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
 import { GROUPS, groupOf } from '../src/ui/tuning-door.js';
@@ -14,13 +15,14 @@ import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
+import { MADE_UP } from '../src/physics/parts.js';
 import { SETUP_HELP } from '../src/ui/setup-help.js';
 
-test('every setting v4.8 saves is in the menu', () => {
+test('every setting v4.8 saves is in the menu, or gone on purpose', () => {
   const live = fs.readFileSync(new URL('../../Ford_Racing_Drift_App_v4.8.html', import.meta.url), 'utf8'), from = live.indexOf('function buildSettings(el){');
   const names = new Set([...live.matchAll(/\bsave\.opts\.(\w+)/g), ...live.slice(from, live.indexOf('function openSettings(', from)).matchAll(/\bo\.(\w+)\s*=(?!=)/g)].map(m => m[1]));
   assert.ok(names.size > 45, `${names.size} found`);
-  const known = [...SETTINGS.map(s => s.key), ...REMEMBERED];
+  const known = [...SETTINGS.map(s => s.key), ...REMEMBERED, ...GONE];
   assert.deepEqual([...names].filter(n => !known.includes(n)), ['jGrav', 'online', 'jKick']); // gravity is real now and has a setting of its own, airG; the kick at take-off is gone, jPush took its place; Adam dropped "Cars from the website" (online), the cars come with the game
   assert.equal(new Set(known).size, known.length, 'one is listed twice');
 });
@@ -51,8 +53,8 @@ test('the drawing of a track goes through its points, written as short steps', (
 });
 
 test('live tuning: every slider is in one group, and no group is empty', () => {
-  const used = new Set(PARAM_DEFS.map(d => groupOf(d.k)));
-  assert.deepEqual(Object.keys(GROUPS).filter(g => g !== 'mode' && g !== 'simple' && !used.has(g)), []);
+  const used = new Set([...PARAM_DEFS.map(d => d.k).filter(k => !MADE_UP.includes(k)), ...SETUP_KEYS].map(groupOf));
+  assert.deepEqual(Object.keys(GROUPS).filter(g => !['mode', 'simple', 'aids'].includes(g) && !used.has(g)), []);
   assert.ok([...used].every(g => GROUPS[g]));
 });
 

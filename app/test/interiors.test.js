@@ -51,13 +51,12 @@ for (const id of ['mustang', 'f150_raptor_r'].filter(planOf)) test(`${id}: the d
   for (const m of made.mirrors) for (const [r, u] of [[0, 0], [-0.4, -0.4], [0.4, 0.4]]) assert.ok(!blocked(all, eye, [m.p[0] + m.R[0] * r * m.w, m.p[1] + u * m.h, m.p[2] + m.R[2] * r * m.w]), `mirror ${m.id} at ${r}, ${u}`);
 });
 
-test('a drawn interior takes the place of the plain cockpit, unless the setting asks for the plain one', async () => {
+test('a drawn interior takes the place of the plain cockpit', async () => {
   const paper = () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }) }), cockpit = createCockpit(new Scene(), paper), id = 'f150_raptor_r', car = carOf(id), truck = model(id);
   cockpit.dress({ look: LOOK_DEF, paint: '#1a4f9c' });
   const now = cockpit.use(car, truck);
   await now.soon;
   assert.ok(now.centre && now.gauges && now.mirrors.length === 3 && !now.own);
   assert.deepEqual(now.eye, [planOf(id).seat.ex, planOf(id).seat.ey, planOf(id).seat.ez]);
-  assert.ok(!cockpit.use(car, truck, true).centre);
   assert.ok(!cockpit.use(carOf('chevrolet_corvette_c8'), model('chevrolet_corvette_c8')).centre);
 });

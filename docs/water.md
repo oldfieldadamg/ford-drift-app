@@ -1,17 +1,17 @@
 # Water: the River Crossing and the Proving Ground's basin
 
-Track `river`, trucks with a low range only. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. The Truck Proving Ground (`proving`) has a basin with 20 inches of still water, in high and low range. Adam drove the river on its own page (`/test-water/`) and liked it (Dec 23). Both went out with 5.6.
+River Crossing is a trail of the off-road park since Dec 31, 2026 (`river` in `physics/park.js`, start place of the same name; until then a track of its own, whose address still leads there). It lies in the flat wood south of Hell's Gate. A shallow ford (12 in) and a deep ford (30 in) through one river; downstream of the deep ford the river is 1.35 m deep and a truck floats. The Truck Proving Ground (`proving`) has a basin with 20 inches of still water, in high and low range. Adam drove the river on its own page (`/test-water/`) and liked it (Dec 23). Both went out with 5.6.
 
 | File | What |
 |---|---|
-| `app/src/physics/river.js` | the track: river bed, still level, current, soil at the bank |
+| `app/src/physics/river.js` | the river: where it lies in the park, its bed, still level, current, fords and the loop through them |
 | `app/src/physics/water.js` | the truck in the water (`createWade`) and waves (`createWaves`, and `createRipples` for the wheels) |
 | `app/src/physics/proving.js` | the basin (`BASIN`, `provingWater`) |
 | `app/src/physics/wading.js` | joins both to a run, for the crawler (`wade`) and for high range (`wadeHigh`): wet grip, splash, sounds, messages |
 | `app/src/world/build/river.js` | stakes, reeds, stones, colours of the shore |
 | `app/src/render/water.js` | the picture of the water, two draws |
 
-A track gets water with `T.water`: `level`, `depth(x, z)` and `current(x, z)` in metres, `from`, `to` and `across(z)` for the strip that is drawn, `still` for water without a current, `river` for the look of the river's shore. The ground under it is the track's own.
+A track gets water with `T.water`: `level`, `depth(x, z)` and `current(x, z)` in metres, `from`, `to` and `across(z)` for the strip that is drawn, `still` for water without a current, `flows(x, z)` where some of it has one, `levelAt(x, z)` where there are several levels. The park has a lake, pools and the river in one. The ground under it is the track's own.
 
 In high range (`jumps.js`) `wadeHigh` works out where the truck stands, from that model's body and wheels, asks the same `createWade` for the push of the water and gives it back to the body: lift, drag, nose and lean. Bronco and Raptor R use their own sizes, any other truck a box of its size. In the basin the water carries 521 kg of the Raptor R in high range and 557 in low (Bronco 467 and 499), so the wheels carry about a sixth less. The wet tyres have the grip of v4.8's water there (`V48_LIQ`), on the crawler `SLICK`.
 

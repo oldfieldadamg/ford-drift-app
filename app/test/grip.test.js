@@ -1,7 +1,8 @@
-// The tyres' limit outside Drift: every car against its own figure, and Drift and v4.8's recordings left alone.
+// The tyres' limit outside Drift: every car against its own figure, and Drift left alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GRIP, latLimit } from '../src/physics/grip.js';
+import { v4pBrakeU } from '../src/physics/brakes.js';
+import { latLimit } from '../src/physics/grip.js';
 import { hasAids } from '../src/physics/aids.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
@@ -10,8 +11,8 @@ const DT = 1 / 120, G = 9.81, UNIT = 0.22 * 0.44704, MPH = 0.22;
 const CARS = ['mustang', ...Object.keys(data.cars)];
 
 /** Holds a speed on an endless road. Returns the average sideways and lengthways g after the first second. */
-function hold(car, mph, input, { mode = 'ta', sky = 'clear', as48 = false } = {}) {
-  const sim = createSim({ ...data, as48, save: { opts: { time: 0 }, wx: { sky, tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function hold(car, mph, input, { mode = 'ta', sky = 'clear' } = {}) {
+  const sim = createSim({ ...data, save: { opts: { time: 0 }, wx: { sky, tod: 'day' } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.choose({ car, track: 'fair', mode });
   sim.start({ car, track: 'fair', mode });
   const c = sim.state, v = mph / MPH, { x, y } = c, out = { side: 0, long: 0 }, n = 240;
@@ -24,7 +25,7 @@ function hold(car, mph, input, { mode = 'ta', sky = 'clear', as48 = false } = {}
     if (i >= 120) { out.side += Math.abs(turn) / DT * s * UNIT / G / n; out.long += (s - v) / DT * UNIT / G / n; }
     c.vx *= v / s; c.vy *= v / s;
   }
-  return { ...out, limit: latLimit(c.car, sim.params, sim.params.grip, v * UNIT) / G };
+  return { ...out, stops: c.v4pB && -v4pBrakeU({}, c, c.v4pB.car, v, 1) * UNIT / G, limit: latLimit(c.car, sim.params, sim.params.grip, v * UNIT) / G };
 }
 
 // The limit is what a whole car holds on a circle with the gas on. Rolling free, its four tyres give up to 6% more; slowly, with the front wheels turned far, less.
@@ -35,22 +36,22 @@ for (const car of CARS) test(`${car} corners at its limit and not above it`, () 
   }
 });
 
-test('the limits are the published figures and a quarter', () => {
+test('the limits are the published figures', () => {
   for (const [car, g] of [['ford_mustang_gtd_2025', 1.17], ['porsche_911_gt3rs_992_2023', 1.18], ['mustang', 1.11], ['chevrolet_corvette_c8', 1.03]]) {
     const { limit } = hold(car, 45, { steer: 1 });
-    assert.ok(Math.abs(limit / (g * GRIP) - 1) < 0.06, `${car}: ${limit}`);
+    assert.ok(Math.abs(limit / g - 1) < 0.06, `${car}: ${limit}`);
   }
 });
 
 test('braking and cornering share the grip, and brakes alone keep their distance', () => {
   for (const car of CARS) {
-    const both = hold(car, 80, { steer: 1, brake: 1 }), brakes = hold(car, 80, { brake: 1 }), old = hold(car, 80, { brake: 1 }, { as48: true });
+    const both = hold(car, 80, { steer: 1, brake: 1 }), brakes = hold(car, 80, { brake: 1 }), known = brakes.stops; // from its published stopping distance
     if (!hasAids({ id: car })) { // no ABS: full brakes lock the wheels, so it stops later and hardly turns
-      assert.ok(brakes.long / old.long > 0.75 && brakes.long / old.long < 0.9 && both.side < both.limit * 0.4, `${car}: brakes ${brakes.long}, before ${old.long}, sideways ${both.side} of ${both.limit}`);
+      assert.ok(brakes.long / known > 0.75 && brakes.long / known < 0.9 && both.side < both.limit * 0.4, `${car}: brakes ${brakes.long}, published ${known}, sideways ${both.side} of ${both.limit}`);
       continue;
     }
-    assert.ok(Math.abs(brakes.long / old.long - 1) < 0.12, // ABS keeps each tyre near its best, not at it
-       `${car}: brakes ${brakes.long}, before ${old.long}`);
+    assert.ok(Math.abs(brakes.long / known - 1) < 0.12, // ABS keeps each tyre near its best, not at it
+       `${car}: brakes ${brakes.long}, published ${known}`);
     assert.ok(both.side < both.limit * 0.95 && both.side > both.limit * 0.4, `${car}: ${both.side} of ${both.limit}`);
   }
 });

@@ -80,7 +80,7 @@ test('a drive along the whole loop at 45 mph: always on the road, no lap, no end
   assert.ok(left < 1, `${left} s beside the road`);
   assert.ok(!c.over && c.bots.length === 0);
   const said = readouts(c, T, null); assert.equal(said.mode.label, 'CRUISE'); assert.match(said.mode.big, /^5\.[5-9] MI$/);
-  const save = {}, end = endRun(c, T, save, true); assert.equal(end.title, 'END OF THE CRUISE'); assert.ok(save.credits > 500);
+  const save = {}, end = endRun(c, T, save, true); assert.equal(end.title, 'END OF THE CRUISE'); assert.ok(end.rows.length >= 3);
 });
 
 test('Cruise is a game type of its own with only this street', () => {

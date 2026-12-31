@@ -38,7 +38,6 @@ export const SIMULATED = {
   bmw_525i_e34_1990: { motor: 'm50', idle: 700, red: 6500 },
   nissan_silvia_s13_1992: { motor: 'sr20', idle: 850, red: 7500 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },
-  cartoon_sports_car_orig: { motor: 'flat6', idle: 800, red: 7000 },
 };
 
 /** The simulated engine of a car, or undefined: a player's own car, or one that brings sounds of its own, keeps what its file says. sound: from readSound(). */

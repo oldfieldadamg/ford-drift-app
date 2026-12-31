@@ -1,6 +1,6 @@
 // Car, tuning, tyre and look tables. Data only.
 
-/** kg of the car as it was tested, 4,110 lb: Ford. v4.8 has the 4,263 lb of the one without the Track Pack, and 1,900 kg in the driving. Tests that compare with v4.8 change it. */
+/** kg of the car as it was tested, 4,110 lb: Ford. v4.8 has the 4,263 lb of the one without the Track Pack, and 1,900 kg in the driving. */
 export const TRACK_PACK={mustang:1864};
 export const CAR={name:'Ford Mustang Dark Horse SC',desc:'Supercharged 5.2 L V8, 795 hp, seven-speed dual-clutch, Track Pack: carbon wing and wheels, Cup 2 R tires. Tested 0-60 mph 2.9 s, quarter mile 10.8 s at 132 mph, limited to 180 mph. Fast, sharp and loose, but it hates the grass.',len:52,wid:22,color:'#b3090b',
  base:{power:580,maxSpeed:813.6363636363636,brake:440,grip:2.1,hbGrip:1.0,oversteer:0.97,steerRate:3.25,yawResp:5,stability:1.2,drag:0.18,offroad:0.19,mass:1900,front:53,cgh:0.5}};
@@ -34,6 +34,8 @@ export const TYRES={
  at:{n:'All-terrain',g:0.9,hb:1,off:0.3,os:1,vs:0.98,d:'Good traction on gravel and dirt, a little vague on tarmac.'},
  mt:{n:'Mud-terrain',g:0.8,hb:1.05,off:0.5,os:1.05,vs:0.92,d:'Best off-road traction. Squirmy on tarmac and limits top speed.'}
 };
+/** The tires a car comes on, a name from TYRES. The hatch's file says drift, which are for sliding: it was tested on ordinary ones. */
+export const soldOn=car=>{const t=car?.look?.tyre;return t&&t!=='drift'&&TYRES[t]?t:'sport';};
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
 export const WSTYLES={stock:'Stock (model wheels)',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V',te37g:'Volk Racing TE37 Gravel',watanabe:'RS Watanabe R-type',rpf1:'Enkei RPF1',bbsrs:'BBS RS',meister:'Work Meister S1',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
 /** Wheels of real makers, worked out for every size by render/wheels/makers.js. */

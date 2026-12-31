@@ -63,7 +63,7 @@ test('movements turn without jumps, and a fist closes towards the palm', () => {
 });
 
 test('the stands are full, people look at the road, nobody stands on it, and the same ones come every time', () => {
-  for (const [key, least, most] of [['fair', 400, 700], ['suzuka', 9000, 13000], ['haruna', 50, 450]]) {
+  for (const [key, least, most] of [['depot', 600, 800], ['suzuka', 9000, 13000], ['haruna', 50, 450]]) {
     const { T, pad, guests, all, crowd } = build(key), own = all.slice(0, all.length - guests.length), road = (x, z) => (T.circuit ? roadQuery(null, T, x, z, Infinity) : trackQuery({ SKID: pad }, T, x, z));
     assert.ok(all.length >= least && all.length <= most && crowd.length > 1, `${key}: ${all.length} people`);
     for (const p of all) assert.ok(p.who in meta.people && [p.x, p.y, p.z, p.yaw, p.size, ...p.slope].every(Number.isFinite) && (!p.flag || meta.flags.includes(p.flag)), `${key}: ${JSON.stringify(p)}`);
@@ -73,20 +73,20 @@ test('the stands are full, people look at the road, nobody stands on it, and the
       if (p.job !== 'crew' || !T.circuit) assert.ok(road(p.x + 25 * Math.cos(p.yaw), p.z - 25 * Math.sin(p.yaw)).d < d + (p.job ? 6 : 0), `${key}: ${p.job || 'a fan'} looks away from the road`);
     }
   }
-  const { all } = build('fair');
-  built.delete('fair');
-  assert.deepEqual(build('fair').all, all);
+  const { all } = build('depot');
+  built.delete('depot');
+  assert.deepEqual(build('depot').all, all);
 });
 
 test('hardly anybody stands beside someone who looks the same', () => {
-  for (const id of ['fair', 'suzuka']) for (const { kinds, looks } of Object.values(MOST)) {
+  for (const id of ['irwindale', 'suzuka']) for (const { kinds, looks } of Object.values(MOST)) {
     const fans = alike(fewer(build(id).all, kinds), looks).list.filter(p => !p.job && !['girl', 'boy1', 'boy2'].includes(p.who)), few = fans.slice(0, 1500), twins = few.filter((p, i) => few.some((q, k) => k !== i && q.who === p.who && Math.hypot(q.x - p.x, q.z - p.z) < 16)).length;
     assert.ok(twins < few.length * 0.08, `${id}: ${twins} of ${few.length}`);
   }
 });
 
 test('marshals stand at the corners of every circuit, in pairs that are no twins', () => {
-  for (const [key, least] of [['fair', 2], ['suzuka', 10], ['lydden', 2], ['m1concourse', 3], ['mcentral', 4]]) {
+  for (const [key, least] of [['depot', 3], ['suzuka', 10], ['lydden', 2], ['m1concourse', 3], ['mcentral', 4]]) {
     const { all, guests } = build(key), own = all.slice(0, all.length - guests.length), flags = own.filter(p => p.job === 'marshal');
     assert.ok(flags.length >= least, `${key}: ${flags.length} marshals`);
     for (const p of flags) {
@@ -98,7 +98,7 @@ test('marshals stand at the corners of every circuit, in pairs that are no twins
 });
 
 test('a full grandstand costs no more than a few cars, on a phone half of that', () => {
-  for (const key of ['fair', 'suzuka', 'm1concourse', 'mcentral', 'mctoday', 'burnyard']) {
+  for (const key of ['depot', 'suzuka', 'm1concourse', 'mcentral', 'mctoday', 'burnyard']) {
     const { all, T } = build(key);
     for (const [on, limit] of [['computer', 130000], ['phone', 80000]]) {
       const { kinds, looks, share } = MOST[on], dressed = alike(fewer(all, kinds), looks);
