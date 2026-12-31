@@ -96,7 +96,7 @@ async function endedPage(tools) {
   await page.goto(`${origin()}?track=fair&mode=drift&car=mustang`);
   await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('frd_next_last') || '{}'); return n.where === 'driving' && n.n > 1; }, null, WAIT);
   const left = await page.evaluate(() => localStorage.getItem('frd_next_last'));
-  await page.goto(`${origin()}manifest.webmanifest`);
+  await page.goto(await page.evaluate(() => [...document.styleSheets].find(s => s.href).href)); // a file of the same address that takes no notes
   const gone = await page.evaluate(left => { const was = localStorage.getItem('frd_next_last'); localStorage.setItem('frd_next_last', left); return was === null; }, left);
   await page.goto(origin());
   await page.waitForFunction(() => /stopped last time/.test(document.querySelector('dialog.ask strong')?.textContent), null, WAIT);
