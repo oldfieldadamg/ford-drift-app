@@ -9,7 +9,7 @@ import { openGhosts } from '../src/core/ghosts.js';
 import { readPart } from '../src/core/model.js';
 import { ghostPose } from '../src/modes/ghost.js';
 import { createSim } from '../src/physics/sim.js';
-import { rivalPose } from '../src/render/pose.js';
+import { blendPose, firstPose, nextPose, rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
 import { framing } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
@@ -81,6 +81,23 @@ test('a rival stands on the road, and its heading never jumps by a turn', () => 
   assert.ok(Math.abs(pose.z - sim.state.z) < 60, `${pose.z} next to ${sim.state.z}`);
   const next = rivalPose({ ...b, a: b.a + Math.PI * 2 + 0.01 }, sim.state, sim.track, pose);
   assert.ok(Math.abs(next.a - pose.a - 0.01) < 1e-9);
+});
+
+test('the others are drawn between the last two steps, like the player, at any frame rate', () => {
+  for (const [track, mode, save] of [['drag', 'drag', { gm: { mode: 'drag', dOpp: 'same' } }], ['suzuka', 'race', {}]]) {
+    const sim = start(track, mode, save), c = sim.state, o = c.dg?.opp || c.bots[0], pose = firstPose(o, c, sim.track);
+    let was, now = o.x, fast = 0;
+    for (let k = 0; k < 120 * 20 && fast < 0.5; k++) { sim.step(1 / 120, c.dg && toTheLine(c) || {}); nextPose(pose, o, c, sim.track); [was, now] = [now, o.x]; fast = Math.abs(now - was); }
+    assert.ok(fast >= 0.5, `${track}: it drives`);
+    for (const share of [0, 0.25, 0.5, 1]) assert.ok(Math.abs(blendPose(pose.before, pose.after, share).x - (was + (now - was) * share)) < 1e-6, `${track}, ${share} of the way`);
+  }
+});
+
+test('the car in the other lane squats on its springs, and nothing about it jumps', () => {
+  const sim = start('drag', 'drag', { gm: { mode: 'drag', dOpp: 'same' } }, 'ford_shelby_gt500_2020'), c = sim.state, o = c.dg.opp, pose = firstPose(o, c, sim.track);
+  let most = 0, step = 0;
+  for (let k = 0; k < 120 * 40 && o.fin == null; k++) { sim.step(1 / 120, toTheLine(c) || {}); nextPose(pose, o, c, sim.track); most = Math.max(most, pose.after.pitch); step = Math.max(step, Math.abs(pose.after.pitch - pose.before.pitch)); }
+  assert.ok(o.fin && most > 0.01 && most < 0.04 && step < 0.0015, `${most} rad, at most ${step} in a step`);
 });
 
 test('race types per track, and the next track with the same one', () => {

@@ -187,7 +187,7 @@ Likely trouble that no copied code will reveal on its own. Each has a test in th
 
 ## What slice 5 found
 
-- All the rules in the `readInput` layers were already in `physics/step.js`, except one: on the Drag Strip with a single pedal bar, HAND BRAKE holds the car while staging (`stagingInput`).
+- All the rules in the `readInput` layers were already in `physics/step.js`, except one: on the Drag Strip with a single pedal bar, HAND BRAKE holds the car while staging (since Dec 31 the strip has a brake pedal of its own instead).
 - `drive-next.mjs phone` runs only the phone and gamepad checks (35 s): 384 combinations of layout, steering, pedals, hand and gears, upright and sideways, and looks for anything on top of anything else. Run it after any change to the HUD or the controls. `--all` lists every overlap. New readouts such as the minimap belong in its list of boxes. The live game's own layouts do overlap in places, so some positions differ on purpose.
 - A phone waits for START, because full screen and the iPhone's motion sensor may only be asked for from a tap. Sound will need the same tap (slice 8).
 - If a phone gives no motion readings for 2.5 s, the thumb steers. Unlike v4.8 this is not saved, so tilt is tried again next time.

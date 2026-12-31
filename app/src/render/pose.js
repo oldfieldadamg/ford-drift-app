@@ -33,13 +33,18 @@ export function rivalPose(o, state, track, last, out = {}) {
   const { x, y, a = 0, spin = 0, S } = o, vx = o.vx || 0, vy = o.vy || 0;
   let z = 0, gp = 0, gr = 0, at = last?.at ?? o.gi ?? o.i;
   if (onHills(track)) ({ z, gp, gr, at } = standOn(track, x, y, a, FEET, at));
-  const pitch = S ? (S.sh > 0 ? 0.004 : S.v > 1 && S.v < 30 ? 0.012 : 0) : o.brk ? -0.012 : 0; // S: the opponent's gearbox
+  const pitch = S ? o.lean || 0 : o.brk ? -0.012 : 0; // S: the drag opponent, with springs of its own (modes/drag.js)
   readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, gr, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.second ? o.vsteer : o.steer, spin, spinR: spin, ro: o.ro, ...(o.each && ownBody(o)) }, out);
   restFlex(onRoad(out));
   if (last) out.a = last.a + wrapPi(a - last.a);
   out.at = at;
   return out;
 }
+
+/** The last two poses of another car, for blendPose(): { before, after, now }. */
+export function firstPose(o, state, track) { const p = rivalPose(o, state, track); return { before: p, after: { ...p }, now: {} }; }
+/** After every physics step. The new pose goes into the older of the two. Up to 7.1 it went into the newer one, so both were the same and nothing was blended: whenever the frame rate was not an even 60, the others stuttered. */
+export function nextPose(p, o, state, track) { [p.before, p.after] = [p.after, rivalPose(o, state, track, p.after, p.before)]; }
 
 export function blendPose(a, b, t, out = {}) {
   if (Math.hypot(b.x - a.x, b.y - a.y) > JUMP) t = 1;

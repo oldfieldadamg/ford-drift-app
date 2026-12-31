@@ -102,10 +102,10 @@ export function createHud(root) {
       root.classList.toggle('roam', !!track.park && !!touch);
       fit();
     },
-    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. oneBar: gas and brake share one bar on the screen. */
-    update(state, { track, save, maxSpeed, others, view, engine, dials, aids, oneBar }, dt) {
+    /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. */
+    update(state, { track, save, maxSpeed, others, view, engine, dials, aids }, dt) {
       root.classList.toggle('dials', !!dials);
-      const r = readouts(state, track, aids, { opts: save.opts, oneBar }), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
+      const r = readouts(state, track, aids, { opts: save.opts }), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
       el.top.hidden = !r.mode && !r.score;
       text('label', plain(top.label));
       text('big', top.big);

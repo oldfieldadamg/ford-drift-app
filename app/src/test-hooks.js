@@ -25,7 +25,7 @@ export function createTestHooks(app) {
       touch.build({ show: true, opts: save.opts, mode, manual, low: !!all.low });
       touch.look(around);
       hud.start({ red: 7000, opts: save.opts, touch: true, track: { ...track, pad: false, dragStrip: mode === 'drag' } });
-      hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] }, oneBar: touch.oneBar, aids: all.aids && { abs: 1, tcs: 10, esc: 0 } }, 1);
+      hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] }, aids: all.aids && { abs: 1, tcs: 10, esc: 0 } }, 1);
       hud.follow(app.stage.spot());
     },
     drawOnce: (dt = 0) => app.draw(1, dt, 0), tryPicture,

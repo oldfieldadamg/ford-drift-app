@@ -1,20 +1,22 @@
 // The prepped Drag Strip and the burnout before a run: docs/drag-strip.md
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { v4pOppStep } from '../src/modes/drag.js';
 import { cooling, holdsAt, pullOf, STRIP, treads, warmth } from '../src/physics/burnout.js';
 import { createSim } from '../src/physics/sim.js';
 import { readouts } from '../src/ui/readouts.js';
 import { data, seeded } from './load.js';
 
 const GO = { throttle: 1, brake: 0, steer: 0 }, BOTH = { throttle: 1, brake: 1, steer: 0 }, REST = { throttle: 0, brake: 0, steer: 0 };
-function start(car, gm = {}, sky = 'clear') {
-  const sim = createSim({ ...data, save: { opts: {}, wx: { sky, tod: 'day' }, gm: { mode: 'drag', dOpp: 'same', ...gm } }, random: seeded(5), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function start(car, gm = {}, sky = 'clear', seed = 5) {
+  const sim = createSim({ ...data, save: { opts: {}, wx: { sky, tod: 'day' }, gm: { mode: 'drag', dOpp: 'same', ...gm } }, random: seeded(seed), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track: 'drag', mode: 'drag' });
   return sim;
 }
 /** A whole run. to: °C at which the burnout ends, 0: none. */
 function run(car, to, gm, sky) {
   const sim = start(car, gm, sky), c = sim.state, d = c.dg; let secs = 0;
+  if (d.opp) d.opp.ease = 0; // its driver makes no mistake
   for (let k = 0; k < 120 * 70 && d.end == null; k++) {
     if (d.phase === 'box' && warmth(c) < to) secs += 1 / 120;
     sim.step(1 / 120, d.phase === 'box' ? (warmth(c) < to ? BOTH : to ? REST : GO) : d.phase === 'roll' ? REST : d.clk >= d.green ? GO : BOTH);
@@ -43,6 +45,15 @@ test('every kind of drive warms its tires, gains from it, and meets a twin that 
     assert.ok(warm.secs < 9 && warm.warm > 80, `${car}: ${warm.secs.toFixed(1)} s, ${warm.warm.toFixed(0)} degrees at the start`);
     assert.ok(cool.et - warm.et > 0.08 && cool.et - warm.et < 0.9, `${car}: ${cool.et.toFixed(2)} s, ${warm.et.toFixed(2)} s warm`);
     assert.ok(Math.abs(warm.opp.et - warm.et) < 0.12, `${car}: ${warm.et.toFixed(2)} s, its twin ${warm.opp.et.toFixed(2)} s`);
+  }
+});
+
+test('the other driver has good runs and weaker ones, up to a tenth slower, with every kind of car', () => {
+  const alone = (car, seed, best) => { const c = start(car, {}, 'clear', seed).state, d = c.dg, o = d.opp; if (best) o.ease = 0; Object.assign(d, { phase: 'stage', clk: d.green }); while (o.fin == null) { d.clk += 1 / 120; v4pOppStep(c, 1 / 120); } return o.et; };
+  for (const [car, seeds] of [['ford_shelby_gt500_2020', 40], ['toyota_ae86_trueno', 8], ['f150_raptor_r', 8], ['porsche_911_turbo_s_2021', 8]]) {
+    const best = alone(car, 1, true), late = Array.from({ length: seeds }, (_, k) => alone(car, k + 1) / best - 1);
+    assert.ok(late.every(l => l > -0.001 && l < 0.103), `${car}: ${late.map(l => (l * 100).toFixed(1))}% slower`);
+    if (seeds === 40) assert.ok(late.filter(l => l < 0.02).length >= 8 && late.filter(l => l > 0.05).length >= 8 && Math.max(...late) > 0.08, `${late.map(l => (l * 100).toFixed(1))}`);
   }
 });
 
@@ -83,7 +94,7 @@ test('the readout says how warm the tires are, in the units of the player, and w
   const sim = start('mustang'), c = sim.state, say = more => readouts(c, sim.track, null, more);
   sim.step(1 / 120, REST);
   assert.deepEqual([say({ opts: {} }).tyres, say({ opts: { units: 'us' } }).tyres.text], [{ text: 'TIRES 60\u00b0C', heat: 'cold' }, 'TIRES 140\u00b0F']);
-  assert.match(say({ oneBar: true }).tree.hint, /HAND BRAKE and gas/); assert.match(say().tree.hint, /hold brake and gas/i);
+  assert.match(say().tree.hint, /hold brake and gas/i);
   assert.ok(Object.values(say().tree.lights).flat().every(on => !on));
   while (warmth(c) < 85) sim.step(1 / 120, BOTH);
   assert.equal(say().tyres.heat, 'good'); assert.match(say().tree.hint, /let go/);

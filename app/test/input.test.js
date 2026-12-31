@@ -1,7 +1,7 @@
 // Gamepad, pedal bars, tilt, and how they add up with the keyboard.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
+import { STILL, mergeInput } from '../src/input/input.js';
 import { createGamepad, stickSteer } from '../src/input/gamepad.js';
 import { secondFinger } from '../src/input/second-finger.js';
 import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
@@ -117,8 +117,8 @@ test('separate bars, and which modes have them', () => {
   assert.deepEqual(pedalAt(0.06, 'gas', {}), { gas: 1, brake: 0 });
   assert.deepEqual(pedalAt(0.95, 'gas', {}), { gas: 0, brake: 0 });
   near(pedalAt(0.49, 'brake', {}).brake, 0.5);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'one']);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['one', 'two', 'two']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'strip']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['one', 'two', 'strip']);
   assert.equal(pedalLayout({ pedals: 'buttons' }, 'ta'), 'buttons');
 });
 
@@ -184,11 +184,6 @@ test('tilt: how the phone is held at the start is straight ahead, and the horizo
   assert.equal(roll, 0);
   tilt.centre();
   assert.equal(tilt.steer({}), 0);
-});
-
-test('staging on the drag strip with one bar: HAND BRAKE is the brake', () => {
-  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8, hand: true }), { ...STILL, throttle: 0.8, brake: 1 });
-  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8 }), { ...STILL, throttle: 0.8 });
 });
 
 test('phone defaults are given once, and a choice made in v4.8 stays', () => {

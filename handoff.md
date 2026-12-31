@@ -18,7 +18,7 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 
 ## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
 
-On trial at `/test-drag/`, not judged by Adam (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it.
+On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with a separate brake pedal, a smooth rival and one that can be beaten; all three are in since Dec 31, afternoon, not judged yet (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it. The stutter was in every other car, races and tandem too: `nextPose()` in `render/pose.js`; the live 7.0 has it.
 
 ## Now: 7.1, on trial
 

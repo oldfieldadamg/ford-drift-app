@@ -54,7 +54,7 @@ function follow(zone, { down, move, up }, many, camera) {
  * Call build() when a run starts, or when the settings or the size of the screen change.
  */
 export function createTouch(root, tilt, onPress) {
-  let on = false, opts = {}, steerMode, held = {}, letGo = [], one = false, lit = {}, looking = false;
+  let on = false, opts = {}, steerMode, held = {}, letGo = [], lit = {}, looking = false;
   const cameras = [], camera = e => cameras.some(takes => takes(e));
   const nothing = () => ({ left: 0, right: 0, stick: 0, gas: 0, brake: 0, hand: 0, clutch: 0 });
 
@@ -147,8 +147,7 @@ export function createTouch(root, tilt, onPress) {
       opts = o;
       steerMode = ['tilt', 'buttons'].includes(opts.steerMode) ? opts.steerMode : 'stick';
       const pedals = pedalLayout(opts, mode), size = Math.min(clamp(opts.tsize || 1, 0.6, 1.6), Math.min(window.innerWidth, window.innerHeight) / NARROW * 1.02);
-      one = pedals === 'one';
-      root.className = `${opts.swap ? 'swap ' : ''}steer-${steerMode} pedals-${pedals}`;
+      root.className = `${opts.swap ? 'swap ' : ''}steer-${steerMode} pedals-${pedals === 'strip' ? 'two' : pedals}`;
       root.style.setProperty('--ts', size);
 
       if (steerMode !== 'tilt') {
@@ -156,11 +155,12 @@ export function createTouch(root, tilt, onPress) {
         if (steerMode === 'buttons') buttons(zone, ['left', 'right']);
         else { make('thint', zone, 'DRAG<br>TO STEER'); stick(zone, size); }
       }
-      const hands = buttons(make('tzone hands', root), ['hand', ...(clutch ? ['clutch'] : [])]);
-      const lent = one || steerMode !== 'tilt' ? hands : null; // a thumb that steers can't pull the handbrake, so then it stands beside the pedals
+      const beside = [...(mode === 'drag' ? [] : ['hand']), ...(clutch ? ['clutch'] : [])], hands = beside.length ? buttons(make('tzone hands', root), beside) : null; // on the Drag Strip the brake holds the car
+      const one = pedals === 'one', lent = one || steerMode !== 'tilt' ? hands : null; // a thumb that steers can't pull the handbrake, so then it stands beside the pedals
       if (pedals === 'buttons') buttons(make('tzone pedals', root), ['gas', 'brake'], lent);
       else bar(make('tzone pedals', root), one ? 'both' : 'gas', lent);
       if (pedals === 'two') bar(make('tzone left-foot', root), 'brake');
+      if (pedals === 'strip') buttons(make('tzone left-foot plain', root), ['brake']);
       if (manual) press(make('gears', root), [['up', '+', 'Gear up'], ['down', '&minus;', 'Gear down']], 'pointerdown');
       const small = ['pause', 'camera', ...(steerMode === 'tilt' ? ['centre'] : []), 'reset'];
       const top = make('ttop', root);
@@ -190,8 +190,6 @@ export function createTouch(root, tilt, onPress) {
     /** A pinch may begin on a pedal. takes(event): the camera takes this finger. give(fits): hands over a finger that is down already. */
     share(takes) { cameras.push(takes); },
     give(fits) { for (const f of letGo) { const e = f.give(fits); if (e) return e; } return null; },
-    /** One combined bar: HAND BRAKE holds the car on the drag strip. */
-    get oneBar() { return on && one; },
     read() {
       if (!on) return STILL;
       const turn = held.right - held.left;

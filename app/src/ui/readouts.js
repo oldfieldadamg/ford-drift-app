@@ -17,8 +17,8 @@ const MPH = 0.22;
 /** The gear as one letter. */
 export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear + 1)) : c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
 
-/** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). opts: the settings. oneBar: gas and brake share one bar on the screen. */
-export function readouts(state, track, switches, { opts, oneBar } = {}) {
+/** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). opts: the settings. */
+export function readouts(state, track, switches, { opts } = {}) {
   const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-', roam = track.crawl; // free roam has no clock, trails time themselves (trails.js)
   const out = {
     score: null, mode: null,
@@ -33,7 +33,7 @@ export function readouts(state, track, switches, { opts, oneBar } = {}) {
   if (c.plain) Object.assign(out, { clock: null, angle: slide(c) }); // practice where nothing counts
   else if (c.noScore) {
     out.clock = stageTime(c.rt);
-    if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c, oneBar), clock: null, ...(c.dg.left == null && { tyres: { text: `TIRES ${degrees(warmth(c), opts)}`, heat: ripe(warmth(c)) } }) });
+    if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null, ...(c.dg.left == null && { tyres: { text: `TIRES ${degrees(warmth(c), opts)}`, heat: ripe(warmth(c)) } }) });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
     else if (track.endless) {
       const { miles, average, flips, air } = tripOf(c, track);
@@ -73,11 +73,11 @@ function strip(c) {
 }
 
 /** The start lights of the Drag Strip: rows of [your lane, their lane], and what to do. */
-function tree(c, oneBar) {
-  const d = c.dg, t = d.clk, brake = oneBar ? 'HAND BRAKE' : 'brake', heat = ripe(warmth(c)), both = on => [on, on], amber = k => both(d.pro ? t >= d.amb && t < d.green : t >= d.amb + k * 0.5 && t < Math.min(d.amb + k * 0.5 + 0.5, d.green));
+function tree(c) {
+  const d = c.dg, t = d.clk, heat = ripe(warmth(c)), both = on => [on, on], amber = k => both(d.pro ? t >= d.amb && t < d.green : t >= d.amb + k * 0.5 && t < Math.min(d.amb + k * 0.5 + 0.5, d.green));
   return {
     lights: { pre: both(t > 0.3), staged: both(t > d.stageT - 0.4), amber1: amber(0), amber2: amber(1), amber3: amber(2), green: [t >= d.green && !d.red, t >= d.green && !!d.opp], red: [!!d.red, false] },
-    hint: d.left != null ? '' : d.phase === 'box' ? (!d.line && !d.burnt ? `Burnout: hold ${brake} and gas. Gas alone: skip` : heat === 'cold' ? 'WARMING THE TIRES' : heat === 'good' ? 'TIRES READY, let go' : 'TOO HOT, let go') : d.phase === 'roll' ? 'TO THE LINE' : t < d.stageT ? 'STAGING' : `Hold ${brake} and gas, let go of the brake on green`,
+    hint: d.left != null ? '' : d.phase === 'box' ? (!d.line && !d.burnt ? 'Burnout: hold brake and gas. Gas alone: skip' : heat === 'cold' ? 'WARMING THE TIRES' : heat === 'good' ? 'TIRES READY, let go' : 'TOO HOT, let go') : d.phase === 'roll' ? 'TO THE LINE' : t < d.stageT ? 'STAGING' : 'Hold brake and gas, let go of the brake on green',
   };
 }
 

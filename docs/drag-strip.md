@@ -52,7 +52,7 @@ Without a burnout the prep and the cool tires about cancel out, so the times sta
 
 ## How it plays
 
-The car starts with its back wheels in the water box. Brake and gas together are the line lock: the front wheels are held, the back ones spin ([how the Dodge Demon's works](https://vehicleinfo.mopar.com/assets/publications/en-us/Dodge/2018/Challenger/9148.pdf)), and the car creeps forward by up to 2.4 m. Let go and it rolls to the line by itself; only then do the lights begin. Gas alone skips the burnout. The readout under the speed shows the temperature: green from 74 to 108 °C. On phones with one pedal bar, HAND BRAKE is the brake, as when staging.
+The car starts with its back wheels in the water box. Brake and gas together are the line lock: the front wheels are held, the back ones spin ([how the Dodge Demon's works](https://vehicleinfo.mopar.com/assets/publications/en-us/Dodge/2018/Challenger/9148.pdf)), and the car creeps forward by up to 2.4 m. Let go and it rolls to the line by itself; only then do the lights begin. Gas alone skips the burnout. The readout under the speed shows the temperature: green from 74 to 108 °C. On phones the strip has the usual gas slider under one thumb and a plain brake pedal, pressed or not, under the other (Adam, Dec 31), whatever the pedal setting for other game types; players with pedal buttons keep those. There is no handbrake, because the brake holds the car.
 
 ## Our own choices
 
@@ -61,7 +61,8 @@ The car starts with its back wheels in the water box. Brake and gas together are
 - The run starts at 60 °C, as everywhere in the game. Only here does the temperature change the grip, not in other game types.
 - With all-wheel drive only the back tires are warmed. The front ones stay cool, which is why these cars gain less.
 - The water box is 8 m behind the line instead of about 12, the water is gone after 0.6 s of spinning, and an automatic stays in first gear.
-- The other car has done its burnout already and waits at the line with warm tires.
+- The other car has done its burnout already and waits at the line with warm tires. Its driver is not perfect (Adam, Dec 31): each run is 0 to 10% slower than the car can do (`SLOWER`), more often a little than a lot, because the driver eases into the gas (`easeFor()` works out over how many seconds). Of 200 runs of the GT500 the middle one took 10.87 s, a quarter 10.68 s or less, a quarter 11.21 s or more. A player with a perfect run after a burnout and a reaction of 0.35 s beats 7 of 10 of them, without a burnout 2 of 10. How often which happens is our own choice, not measured.
+- Its body squats on the same springs as the player's (`squat.js`).
 - In the rain there is no prep (real strips close).
 - A breeze of 3.2 m/s blows the smoke aside, and the chase cameras swing to the side of the car during the burnout: from behind there is only smoke.
 - Missing: rubber that builds up during the day, lanes that differ, tires that wear.

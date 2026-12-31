@@ -13,7 +13,7 @@ import { endRun } from './core/results.js';
 import { openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
-import { mergeInput, stagingInput } from './input/input.js';
+import { mergeInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
 import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
@@ -424,8 +424,7 @@ async function start() {
   }
   const loop = createLoop(dt => {
     if (robot) { advance(dt, robot.hands(sim)); return; }
-    const now = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
-    advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
+    advance(dt, mergeInput(keys.read(), pad.read(), touch.read()));
   });
   blockZoom(window, () => touch.on && !paused);
   secondFinger(window);
@@ -447,7 +446,7 @@ async function start() {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids, oneBar: touch.oneBar }, dt);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed }, pose);
     const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
     view.roll = tilt.horizon(tilting(), opts(), dt);
