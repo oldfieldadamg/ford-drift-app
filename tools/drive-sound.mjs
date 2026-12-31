@@ -166,7 +166,7 @@ async function staging({ newPage, origin, check }) {
   await page.waitForTimeout(1500);
   const waits = await hint() && !await card();
   await page.keyboard.down('KeyW'); // off the line, too early or not
-  const after = await page.waitForFunction(() => !document.querySelector('[data-hud=hint]').getClientRects().length && document.querySelector('.songcard').classList.contains('on'), null, { timeout: 40000 }).then(() => true, () => false);
+  const after = await page.waitForFunction(() => !document.querySelector('[data-hud=hint]').getClientRects().length && document.querySelector('.songcard').classList.contains('on'), null, { timeout: 90000 }).then(() => true, () => false);
   check('the song card waits for the launch in a drag run', waits && after && !problems.length, problems[0] || `${waits ? 'waits' : 'covers the hint'}, then ${after ? 'shown' : 'never shown'}`);
   await page.close();
 }

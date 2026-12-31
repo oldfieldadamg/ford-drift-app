@@ -167,7 +167,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 @media (orientation: landscape) { .touchui:has(.ranges):has(#note.show) #hInc .low { visibility: hidden; position: absolute; } }
 .touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
 .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
-.touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
+.touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 97px; max-width: 240px; }
 
 @media (orientation: portrait) {
   .touchui #hMap { left: 12px; top: 112px; }
@@ -209,7 +209,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
   .touchui.touchui.touchui:has(#touch.swap) #hud :is(#toast:not(.big), #note) { left: auto; right: 12px; }
   .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #toast:not(.big) { top: 160px; }
   .touchui #hTree, .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 60px); translate: -50% 0; }
-  .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #note { top: 326px; max-width: 150px; }
+  .touchui.touchui.touchui #hud:has(#hTree:not([hidden])) #note { top: 185px; max-width: 150px; } /* above the lights */
   .touchui:has(#touch.swap) #hTree, .touchui.touchui.touchui:has(#touch.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 60px); right: auto; }
   .touchui #hud:has(#hTree:not([hidden])) #toast.big { left: calc(50% - 138px); }
 }

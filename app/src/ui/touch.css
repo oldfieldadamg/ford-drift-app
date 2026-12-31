@@ -77,6 +77,7 @@
 
 .gears { position: absolute; display: flex; flex-direction: column; gap: 10px; bottom: 16px; inset-inline-end: calc(30px + 92px * var(--ts)); }
 .pedals-buttons .gears { inset-inline-end: calc(24px + 222px * var(--ts)); bottom: 56px; } /* above the speed */
+@media (min-height: 361px) and (orientation: landscape) { :root:has(#hTree:not([hidden])) .pedals-buttons .gears { bottom: 66px; } } /* on the Drag Strip the speed has the temperature of the tires below it */
 #touch .gears button { min-width: 60px; min-height: 48px; pointer-events: auto; font-size: 30px; line-height: 1; }
 .steer-tilt .gears { inset-inline: calc(var(--hands-at) + 188px * var(--ts) * var(--hands)) auto; bottom: 16px; flex-direction: column; }
 #touch.steer-tilt .gears button { width: calc(84px * var(--ts)); height: calc(66px * var(--ts)); padding: 0; font-size: 34px; }
@@ -140,4 +141,7 @@
 }
 @media (max-height: 600px) and (orientation: portrait) {
   #touch.steer-buttons:not(.pedals-buttons) .gears { inset-inline: 14px auto; bottom: calc(28px + 96px * var(--ts)); } /* above the arrows, out of the messages' way */
+  #touch.steer-buttons.pedals-two .gears { flex-direction: column; inset-inline: calc(22px + 100px * var(--ts)) auto; bottom: 16px; } /* between the brake and the clutch */
+  #touch.steer-buttons.pedals-two .gears button { min-width: 56px; padding: 0; }
+  .steer-buttons.pedals-two:has(.tb.brake) .steering { bottom: calc(20px + 116px * var(--ts)); } /* the Drag Strip's brake is a button: right above it */
 }
