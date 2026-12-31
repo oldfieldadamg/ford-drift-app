@@ -32,8 +32,7 @@ const ABOUT = {
   drag: 'Two lanes, start lights and a timing slip. Hold BRAKE and GAS while the ambers count down, and let go of the brake on green.',
 };
 export const TAGS = { race: 'RACING', drift: 'DRIFT', off: 'DIRT', drag: 'DRAG' };
-const FILTERS = [['all', 'All'], ['fav', '\u2605 Favourites'], ['recent', 'Recent'], ['loop', 'Circuits'], ['stage', 'Mountain roads and stages'], ['race', 'Racing tracks'], ['drift', 'Drift tracks'], ['mine', 'My tracks']];
-const SORTS = [['def', 'Usual order'], ['name', 'Name'], ['best', 'Best score'], ['recent', 'Last driven'], ['len', 'Length']];
+const GROUPS = { drift: 'Drift courses', loop: 'Circuits', stage: 'Mountain roads', mine: 'My tracks' };
 const NUMBERS = n => Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)]);
 
 const sheet = (box, inside) => { box.innerHTML = `<svg viewBox="0 0 240 160">${inside}</svg>`; };
@@ -65,17 +64,13 @@ function ownPicture(id, layout) {
 }
 
 const made = ['skid', 'motorlandsp', 'ddc', 'dirttest', 'proving']; // for practice: first in its list
-/** Which tracks to show, in which order: those of the side and the race type of `now`, { track, mode }. view: { q, filter, sort }. */
+/** Which tracks to show, favourites first: those of the side and the race type of `now`, { track, mode }. view: { q, filter }, filter: all or a group of GROUPS. */
 export function listTracks({ now, view, save, garage, tracks }) {
-  const own = tracks.good, cards = cardsOf({ tracks, save }), recent = garage.recent('t'), q = view.q.trim().toLowerCase(), fav = id => garage.isFavourite('t', id), car = save.car;
-  const fits = {
-    all: () => true, fav, recent: id => recent.includes(id), loop: id => !cards[id].open && !cards[id].layouts, stage: id => !!cards[id].open,
-    race: id => cards[id].tags.includes('race'), drift: id => cards[id].tags.includes('drift'), mine: id => cards[id].own,
-  }[view.filter] || (() => true);
-  const type = typeOf(now, own), side = sideOf(now.track, own), list = Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, type, side, own)) && fits(id) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)));
-  const by = { name: id => cards[id].name.toLowerCase(), best: id => -(save.best?.[`${car}|${id}`] || 0), recent: id => (recent.includes(id) ? recent.indexOf(id) : 99), len: id => cards[id].metres || 0, def: id => ((type === 'practice' && made.includes(id)) || (type === 'drift' && id === HOME) ? -1 : 0) }[view.sort] || (() => 0);
-  const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-  return list.sort((a, b) => (view.sort === 'recent' || view.filter === 'recent' ? 0 : fav(b) - fav(a)) || compare(view.filter === 'recent' ? recent.indexOf(a) : by(a), view.filter === 'recent' ? recent.indexOf(b) : by(b)));
+  const own = tracks.good, cards = cardsOf({ tracks, save }), q = view.q.trim().toLowerCase(), fav = id => garage.isFavourite('t', id), type = typeOf(now, own), side = sideOf(now.track, own);
+  const inGroup = { stage: c => c.open, drift: c => !c.open && c.tags.includes('drift'), loop: c => !c.open && !c.layouts && c.tags.includes('race'), mine: c => c.own }[view.filter] || (() => true);
+  const first = id => (type === 'practice' && made.includes(id)) || (type === 'drift' && id === HOME);
+  return Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, type, side, own)) && inGroup(cards[id]) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)))
+    .sort((a, b) => fav(b) - fav(a) || first(b) - first(a));
 }
 
 /** All cards: the game's tracks and the player's own. */
@@ -96,11 +91,11 @@ function records(id, save) {
   return out.join(' · ');
 }
 
-/** view is kept while the menu is open: { q, filter, sort }, and which of the three pickers shows: car, track or mode. */
-export const driveView = () => ({ q: '', filter: 'all', sort: 'def', pick: 'track' });
+/** view is kept while the menu is open: { q, filter }, and which of the two pickers shows: car or track. */
+export const driveView = () => ({ q: '', filter: 'all', pick: 'track' });
 
 export function drivePage(game, redraw, view) {
-  const { choice: now, sim } = game, cards = cardsOf(sim), own = sim.tracks.good, side = sideOf(now.track, own), type = typeOf(now, own), { save, garage, tuning } = sim, gm = v27GM(save.gm ? { save } : sim), { opts } = save;
+  const { choice: now, sim } = game, cards = cardsOf(sim), own = sim.tracks.good, side = sideOf(now.track, own), type = typeOf(now, own), { save, garage, tuning } = sim, gm = v27GM(save.gm ? { save } : sim), { opts } = save, mode = tuning.driveModes().find(m => m.on);
   const keep = (k, extra) => v => { gm[k] = v; game.changed(); extra?.(); redraw(); };
   const option = (label, k, options, fallback) => choice({ label, key: `gm-${k}`, options, value: gm[k] ?? fallback, onchange: keep(k) });
   const change = to => { game.pick(tidy({ ...now, ...to }, own)); redraw(); }, modesHere = modesFor(now.track, own);
@@ -128,7 +123,7 @@ export function drivePage(game, redraw, view) {
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
-    practice: () => [!cards[now.track].layouts && modesHere.includes('drift') && modesHere.includes('ta') && choice({ label: 'Tires and handling', key: 'handling', options: { ta: side === 'off' ? 'Grip' : 'Grip, as in a race', drift: 'Drift' }, value: now.mode === 'drift' ? 'drift' : 'ta', onchange: mode => change({ mode }) }),
+    practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'grip'}`)), button('CHANGE IN SETUP', { key: 'to-tuning', onclick: () => game.setup('mode') })),
       now.mode === 'drift' && choice({ label: 'Zones and score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [clock(), lead()],
@@ -156,8 +151,9 @@ export function drivePage(game, redraw, view) {
         el('small', {}, `${'\u2605'.repeat(c.stars)}${'\u2606'.repeat(3 - c.stars)}`), el('small.best', {}, records(id, save))),
       el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', id); redraw(); } }, fav ? '\u2605' : '\u2606'));
   };
-  const few = side === 'off' && listTracks({ now, view: { q: '', filter: 'all' }, save, garage, tracks: sim.tracks }).length < 7; // nothing to search
-  if (few) Object.assign(view, { q: '', filter: 'all' });
+  const inList = filter => listTracks({ now, view: { q: '', filter }, save, garage, tracks: sim.tracks }).length, groups = Object.keys(GROUPS).filter(inList), few = side === 'off' && inList('all') < 7; // nothing to search
+  if (few) view.q = '';
+  if (few || !groups.includes(view.filter)) view.filter = 'all';
   const box = el('div', { className: `tracks${opts.tgrid ? ' grid' : ''}`, role: 'group', 'aria-label': 'Tracks' }), found = el('p.note', {});
   const fill = () => { const list = listTracks({ now, view, save, garage, tracks: sim.tracks }); box.replaceChildren(...list.map(card)); found.textContent = list.length ? '' : 'No track fits. Clear the search or pick \u201cAll\u201d.'; };
   fill();
@@ -167,7 +163,7 @@ export function drivePage(game, redraw, view) {
   const boards = el('div.buttons', {}, game.online.hasBoards(now.track) && button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }),
     now.mode !== 'drag' && !isEndless(now.track) && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
   const find = few ? null : el('div.tools.find', {}, search('Search tracks', 'track-q', view.q, v => { view.q = v; fill(); }),
-      el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t))));
+      groups.length > 1 && el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, ['all', ...groups].map(v => el('option', { value: v, selected: v === view.filter }, GROUPS[v] || 'All tracks'))));
   const trackPicker = () => [
     ...(opts.tgrid ? [find, box, found] : [box, found, find]), // a long grid is searched from above; a strip stays high on a phone's small page
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
@@ -175,11 +171,9 @@ export function drivePage(game, redraw, view) {
     L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save[padKey(now.track)] = v; game.changed(); redraw(); } }),
     boards,
     el('div.tools', {}, button('COMMUNITY TRACKS', { key: 'community', onclick: () => game.show('community') }), button('BUILD A TRACK', { key: 'build', onclick: () => game.build() }),
-      button('SHOW ALL AS A GRID', { key: 'track-grid', 'aria-pressed': !!opts.tgrid, onclick: () => { opts.tgrid = !opts.tgrid; game.changed(); redraw(); } }),
-      el('select', { key: 'track-sort', 'aria-label': 'Order', onchange: e => { view.sort = e.target.value; fill(); } }, SORTS.map(([v, t]) => el('option', { value: v, selected: v === view.sort }, t)))),
+      button('SHOW ALL AS A GRID', { key: 'track-grid', 'aria-pressed': !!opts.tgrid, onclick: () => { opts.tgrid = !opts.tgrid; game.changed(); redraw(); } })),
   ];
 
-  const modes = tuning.driveModes(), mode = modes.find(m => m.on), run = tuning.next();
   const carPicker = () => [
     el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own, side }).filter(c => garage.allowed(now.track, c.id) === 'yes').map(({ id, name, line }) => el('div.track', {},
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, portrait(id), el('b', {}, name), el('span', {}, line))))),
@@ -187,19 +181,12 @@ export function drivePage(game, redraw, view) {
     el('p.about', {}, garage.car.desc),
     el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') }), button('PARTS', { key: 'to-shop', onclick: () => game.show('shop') })),
   ];
-  const modePicker = () => [
-    el('p.note', {}, `How the car is set up. ${typeName(now, own)} starts on the one marked \u201cusual\u201d.`),
-    el('div.modes', { role: 'group', 'aria-label': 'Drive mode' }, modes.map(m => el('button', { key: `drive-${m.key}`, 'aria-pressed': m.on, onclick: () => { tuning.pickMode(m.key); game.changed(); game.dressed(); redraw(); } },
-      el('b', {}, m.name, m.isDefault && el('i', {}, 'USUAL'), (m.own || m.key === 'mine') && el('i', {}, 'CUSTOM')), el('small', {}, m.about || (m.key === 'mine' ? 'The sliders as you last left them.' : ''))))),
-    run.no ? el('p.warn', {}, run.no) : el('p.note', {}, run.facts.join(' \u00b7 ')),
-    el('div.buttons', {}, button('SET IT UP OR SAVE YOUR OWN', { key: 'to-tuning', onclick: () => game.show('tuning') })),
-  ];
   const tile = (id, label, name) => el('button', { key: `show-${id}`, 'aria-pressed': view.pick === id, onclick: () => { view.pick = id; redraw(); } }, el('small', {}, label), el('b', {}, name));
 
   return [
     el('div.types', { role: 'group', 'aria-label': 'Game type', style: `--n:${Object.keys(TYPES[side]).length}` }, Object.entries(TYPES[side]).map(([id, name], i) => el('button.chip', { key: `mode-${id}`, 'aria-pressed': id === type, ...(i ? {} : { id: 'firstchip' }), onclick: () => { game.pick(withType({ ...now }, id, garage.recent('t'), own)); redraw(); } }, name))),
-    el('div.tiles', { role: 'group', 'aria-label': 'What to pick' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name), tile('mode', 'DRIVE MODE', mode ? mode.name : run.name)),
-    ...{ car: carPicker, track: trackPicker, mode: modePicker }[view.pick](),
+    el('div.tiles', { role: 'group', 'aria-label': 'What to pick', style: '--n:2' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name)),
+    ...(view.pick === 'car' ? carPicker : trackPicker)(),
     el('h2', {}, `${typeName(now, own)} rules`),
     el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? (gm.plain ? 'plain' : 'slides') : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
     el('div.rows.tight', {}, rules),

@@ -1,6 +1,7 @@
 // The phone test: its driver stays on the road without a player, and its numbers say what a player sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pictureOf } from '../src/core/quality.js';
 import { createDriver } from '../src/phone-test/driver.js';
 import { SCENES } from '../src/phone-test/scenes.js';
 import { createCount, sumUp } from '../src/phone-test/index.js';
@@ -44,11 +45,11 @@ test('the countdown and the first seconds are not counted, and a scene that hang
 });
 
 test('the parts of a picture: each is measured without the others, and everything is as before afterwards', async () => {
-  const sun = { isDirectionalLight: true, castShadow: true, shadow: { autoUpdate: true } }, opts = { glow: true, rush: undefined, rebuild: true }, seen = {}, asked = [];
+  const sun = { isDirectionalLight: true, castShadow: true, shadow: { autoUpdate: true } }, opts = { rush: undefined }, now = () => pictureOf(opts, true), seen = {}, asked = [];
   const renderer = { cabin: { visible: true }, scene: { visible: true, children: [sun] }, behind: false, setRatio: r => asked.push(r), gl: { getContext: () => ({ readPixels() {} }) } };
-  const state = () => JSON.stringify([renderer.cabin.visible, renderer.scene.visible, renderer.behind, sun.shadow.autoUpdate, opts.glow, opts.rush, opts.rebuild]), before = state();
+  const state = () => JSON.stringify([renderer.cabin.visible, renderer.scene.visible, renderer.behind, sun.shadow.autoUpdate, now().glow, opts.rush, now().rebuild]), before = state();
   let clock = 0, last;
-  const found = await measureParts({ renderer, sharp: { most: 2 }, sim: { save: { opts } }, quick: true, redraw(dt) { last = `${state()} ${dt > 0} ${asked.at(-1)}`; clock += opts.rebuild ? 5 : 9; seen[last] = 1; } }, () => clock);
+  const found = await measureParts({ renderer, sharp: { most: 2 }, sim: { save: { opts } }, quick: true, redraw(dt) { last = `${state()} ${dt > 0} ${asked.at(-1)}`; clock += now().rebuild ? 5 : 9; seen[last] = 1; } }, () => clock);
   assert.deepEqual(Object.keys(found), Object.keys(PARTS));
   assert.deepEqual([found.everything, found['with every point']], [[5, 5], [9, 9]]);
   assert.equal(Object.keys(seen).length, Object.keys(PARTS).length); // no two are the same

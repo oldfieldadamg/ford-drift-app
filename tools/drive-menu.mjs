@@ -26,10 +26,17 @@ export async function runOn(page, mode, track, practice) {
   await page.evaluate(([y, t]) => { for (const k of [`mode-${y}`, 'show-track', `track-${t}`]) document.querySelector(`[data-key="${k}"]`).click(); }, [type, track]);
   await page.evaluate(([m, y]) => {
     const set = (k, v) => { const s = document.querySelector(`[data-key="${k}"]`); if (s && s.value !== String(v)) { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } };
-    if (y === 'practice') set('handling', m); else if (y === 'drift') set('gm-lead', m === 'tandem' ? 'chase' : 'none'); else if (y === 'race' && m === 'ta') set('gm-bots', 0); else if (y === 'race' && m === 'race' && game.choice.mode === 'ta') set('gm-bots', 5);
+    if (y === 'drift') set('gm-lead', m === 'tandem' ? 'chase' : 'none'); else if (y === 'race' && m === 'ta') set('gm-bots', 0); else if (y === 'race' && m === 'race' && game.choice.mode === 'ta') set('gm-bots', 5);
   }, [mode, type]);
+  if (type === 'practice' && await page.evaluate(() => game.choice.mode) !== mode) await driveMode(page, mode === 'drift' ? 'Drift' : 'Dirt').then(() => page.evaluate(() => game.menu.show('drive')));
   const now = await page.evaluate(() => [game.choice.track, game.choice.mode].join());
   if (now !== `${track},${mode}`) throw new Error(`picked ${track}, ${mode} and got ${now}`);
+}
+/** Picks a drive mode as a player does, under SETUP, Mode. */
+export async function driveMode(page, name) {
+  await page.evaluate(() => game.menu.setup('mode'));
+  await page.waitForSelector(press(`tune-s:${name}`), WAIT);
+  await page.click(press(`tune-s:${name}`));
 }
 export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
@@ -74,7 +81,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await go('show-car'); await look('off-road cars');
     await half(page, 'on');
     await go('mode-drift');
-    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await look(`pick-${p}`); }
+    for (const p of ['car', 'track']) { await go(`show-${p}`); await look(`pick-${p}`); }
     await go('mode-practice'); await go('track-skid');
     await look('skid');
     await go('track-grid');
@@ -298,24 +305,28 @@ async function front({ newPage, origin, check }) {
   await page.close();
 }
 
-/** Car, track and mode from one page: another mode for one run, back to the usual one with the race type; off-road is for trucks. */
+/** Car and track from one page, another drive mode for one run from SETUP, how the car handles in Practice; off-road is for trucks. */
 async function picking({ newPage, origin, check }) {
   const { page, problems } = await newPage(390, 844, { hasTouch: true, isMobile: true });
   await page.goto(`${origin()}#test`);
   await inMenu(page);
-  const go = key => page.evaluate(s => document.querySelector(s).click(), press(key)), tile = () => page.textContent(`${press('show-mode')} b`), bar = () => page.textContent('#menu .what span');
-  await go('show-mode');
-  const trail = [await tile()];
-  await go('drive-s:Sport / Track');
-  trail.push(await tile(), await bar());
+  const go = key => page.evaluate(s => document.querySelector(s).click(), press(key)), bar = () => page.textContent('#menu .what span'), trail = [await bar()];
+  await driveMode(page, 'Sport / Track');
+  trail.push(await bar());
   await go('start');
   await driving(page);
   trail.push(await page.evaluate(() => game.sim.save.tuneTag.mustang));
   await page.evaluate(() => { game.pause(true); game.toMenu('drive'); });
   await go('mode-race');
   await go('mode-drift');
-  trail.push(await tile());
-  check('another drive mode for one run', trail.join('|') === 'Drift|Sport / Track|MotorLand SP \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|Drift', trail.join('|'));
+  trail.push(await bar());
+  check('another drive mode for one run', trail.join('|') === 'MotorLand SP \u00b7 Drift|MotorLand SP \u00b7 Drift \u00b7 Sport / Track|s:Sport / Track|MotorLand SP \u00b7 Drift', trail.join('|'));
+  const handles = () => page.evaluate(() => [game.choice.mode, game.sim.tuning.driveModes().find(m => m.on).name].join()), practice = [];
+  await go('mode-practice');
+  practice.push(await handles());
+  for (const mode of ['Sport / Track', 'Drift']) { await go('to-tuning'); await driveMode(page, mode); await page.evaluate(() => game.menu.show('drive')); practice.push(await handles()); }
+  await go('mode-drift');
+  check('in Practice the drive mode says how the car handles', practice.join('|') === 'drift,Drift|ta,Sport / Track|drift,Drift', practice.join('|'));
   const settled = car => page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), car, WAIT), where = () => page.evaluate(() => [game.choice.track, game.choice.mode, document.querySelector('[data-key="start"]').textContent].join());
   await half(page, 'off');
   await settled('ford_bronco_4dr_2022');

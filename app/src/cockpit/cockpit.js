@@ -248,17 +248,17 @@ export function createCockpit(scene, canvas, files, { most, prepare } = {}) {
   }
 
   return {
-    /** The seat of this car. car: sim.state.car, model: what is on the screen. general: never the car's own interior. Built when it is first needed. */
-    use(car, model, onlyGeneral) {
-      const large = !onlyGeneral && model.id && cabins.has(model.id), file = large && cabins.get(model.id), cabin = file && cabins.ready(file, twice, prepare) && file; // until its cabin has come, a car that has one shows the general cockpit
-      const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car), !!onlyGeneral].join('|');
+    /** The seat of this car. car: sim.state.car, model: what is on the screen. Built when it is first needed. */
+    use(car, model) {
+      const large = model.id && cabins.has(model.id), file = large && cabins.get(model.id), cabin = file && cabins.ready(file, twice, prepare) && file; // until its cabin has come, a car that has one shows the general cockpit
+      const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car)].join('|');
       if (now?.model === model && key === next) return now;
       clear();
       key = next;
-      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !onlyGeneral && !large && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
-      if (!q.open && !onlyGeneral && !large && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
-      const inside = cabin ? cabin.meta : !q.open && !onlyGeneral && !large && !made && found.get(model);
-      now = { model, id: !onlyGeneral && (cabin || made || inside) && car.id, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
+      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !large && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
+      if (!q.open && !large && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
+      const inside = cabin ? cabin.meta : !q.open && !large && !made && found.get(model);
+      now = { model, id: (cabin || made || inside) && car.id, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
       if (cabin) detailed(cabin, model.id); else if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open && !cabin) hangDice(shapes); // they would hide a real car's screens
       seatDriver(); fetchDriver();

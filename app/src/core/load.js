@@ -1,6 +1,7 @@
 // Fetches data files. Each track and car is its own download.
 import { furnish } from '../cockpit/interiors/index.js';
 import { isPhone } from './device.js';
+import { pictureOf } from './quality.js';
 import { CARS, CRUISES, filesFor } from './choose.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
@@ -159,5 +160,5 @@ export async function loadTrack(track, own, roam) {
 export async function loadFor({ track, mode, draft }, save) {
   if (mode === 'tandem') await import('../modes/partner.js').then(openTandem);
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, lush: save.opts?.lush !== false }, save?.roam);
+  return loadTrack(track, spec && { spec, lush: pictureOf(save.opts || {}).lush }, save?.roam);
 }

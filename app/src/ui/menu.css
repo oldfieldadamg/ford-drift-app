@@ -107,11 +107,6 @@
 .portrait { display: block; flex: none; width: 76px; aspect-ratio: 288 / 128; }
 .cars-row .portrait { width: 100%; max-width: 116px; align-self: center; }
 .cars-row .pick span { font-size: 12px; font-weight: 600; color: var(--pale); }
-.modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin: 8px 0; }
-.page .modes button { display: grid; align-content: start; gap: 3px; padding: 9px 12px; text-align: start; letter-spacing: 0; }
-.modes b { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.modes i { padding: 0 5px; border-radius: 4px; background: #1d6040; font: 700 11px/17px system-ui, sans-serif; }
-.modes small { font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--pale); }
 
 .tracks { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .tracks.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); overflow: visible; }
@@ -276,6 +271,11 @@ body:has(#live:not([hidden])) .songcard { display: none; }
   #menu .view { grid-area: 1 / 1; }
   #menu .side { grid-area: 2 / 1; padding: 10px 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--flair) 0 0 / cover, linear-gradient(rgb(var(--ink)/.95), rgb(var(--ink)/.95)); }
   #menu .carname { font-size: 18px; }
+}
+/* SETTINGS and HELP have a phone's whole screen, without the car. */
+@media (orientation: portrait) and (max-width: 520px) {
+  #menu.plain .view { visibility: hidden; }
+  #menu.plain .side { grid-row: 1 / 3; padding-top: max(10px, env(safe-area-inset-top)); }
 }
 @media (orientation: portrait) and (max-height: 700px) { #menu { grid-template-rows: minmax(0, 23%) minmax(0, 1fr); } } /* a phone's browser with its bars: a whole track card has to fit below the tabs */
 /* The name of a track goes above its drawing where the lower half of the cards is below the edge. */

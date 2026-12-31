@@ -93,7 +93,6 @@ test('the cockpit is built once for each car, turns its wheel, and draws one mir
   assert.ok(own.own && own.wheel.children.length === 2, 'its own wheel, with the missing rim');
   assert.equal(draw(true).mirror, undefined);
   assert.match(own.gauges.shown, /\|22\|/, '100 is 22 mph on its dial');
-  assert.ok(!cockpit.use(carOf('ford_gt_2017'), gt, true).own, 'the setting asks for the general one');
   const f1 = cockpit.use(carOf('redbull_rb22_2026'), model('redbull_rb22_2026'));
   assert.ok(f1.open && f1.mirrors.length === 2 && !f1.dice);
   draw(true);

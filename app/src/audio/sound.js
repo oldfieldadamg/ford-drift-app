@@ -177,7 +177,7 @@ export function createSound(opts, page = window, onSlow = () => {}) {
 
   /** Finds the sound of the car in use. */
   function pick() {
-    const sound = readSound(car?.pkg?.sound), sim = opts().motor === 'loops' || tooSlow ? undefined : simulated(car?.id, sound);
+    const sound = readSound(car?.pkg?.sound), sim = tooSlow ? undefined : simulated(car?.id, sound);
     const key = sim ? `simulated ${car.id}` : sound.type === 'samples' ? `${car.id} ${sound.files.map(f => `${f.rpm}/${f.load}/${f.b64.length}`)}` : `${sound.preset} ${JSON.stringify([sound.ind, sound.indVol, sound.pops, sound.lim])} ${Object.values(sound.fx || {}).map(f => f.b64.length)}`;
     if (wanted?.key === key) return;
     mute();
@@ -210,7 +210,6 @@ export function createSound(opts, page = window, onSlow = () => {}) {
     /** Volume and mute, whenever they may have changed. */
     level() { const v = opts().mute ? 0 : Math.min(1, volume('vol', 0.6)); if (ctx && v !== level) { level = v; glide(master.gain, v, 0.02); } },
     /** The setting of the engine sound was changed. */
-    changed() { tooSlow = false; falls = 0; if (car) pick(); },
     /** next: { id, pkg } of the sim. start: a run begins, so the starter turns too. */
     use(next, start = false) {
       test = undefined;

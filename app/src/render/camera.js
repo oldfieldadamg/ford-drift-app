@@ -4,11 +4,9 @@ import { FROM } from './around.js';
 import { zoomed } from './driver-view.js';
 
 const RAD = Math.PI / 180, FOLLOW = 0.4; // how much of a jump the camera goes along with: with v4.8's 0.75 the car hardly rose in the picture
-// id is the number the live game stores in the player's save.
+// id is the number in the player's save. 1 and 2 were HIGH and TOP-DOWN, up to 7.1.
 export const CAMERAS = [
   { id: 0, name: 'CHASE', dist: 142, h: 106, look: 44, fov: 60, pull: 0.06 },
-  { id: 1, name: 'HIGH', dist: 135, h: 270, look: 60, fov: 56, pull: 0.06 },
-  { id: 2, name: 'TOP-DOWN', h: 560, fov: 50, top: true },
   { id: 3, name: 'COCKPIT', fov: 70, cockpit: true },
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
   { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
@@ -37,7 +35,7 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
  * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills. cave(x, y): the cave around the car, { low, keep(eye) } from endless-caves.js
  */
 export function moveCamera(cam, car, view, dt) {
-  const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, camera = low && view.camera.top ? CAMERAS[4] : view.camera, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
+  const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, { camera } = view, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
   const zoom = (view.zoom || 1) / clamp((car.len || 52) / 52, 0.8, 2.2);
   let want = car.a; // look partly where the car is going, not only where it points
   if (car.sp > 70) want += wrapPi(Math.atan2(car.vy, car.vx) - car.a) * 0.55;
@@ -51,11 +49,6 @@ export function moveCamera(cam, car, view, dt) {
     const { eye, target, up } = view.seat(cam, car, dt);
     shake(cam, eye, car, time, random, dt, 0.25);
     return { eye, target, up, fov: zoomed(cam.fov / RAD, view.driver?.zoom), head: cam.head, inside: true };
-  }
-  if (camera.top) {
-    const under = view.hills ? car.gh : 0, eye = [car.x, under + camera.h / zoom, car.y + 0.01];
-    shake(cam, eye, car, time, random, dt);
-    return { eye, target: [car.x + car.vx * 0.15, under, car.y + car.vy * 0.15], up: [0, 0, -1], fov: cam.fov / RAD };
   }
 
   const back = car.tow ? TOWED : 0; // how far behind the truck's middle the trailer's is

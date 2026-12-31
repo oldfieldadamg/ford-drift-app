@@ -282,7 +282,7 @@ async function one(tools, name) {
     await page.evaluate(() => { document.querySelector('#menu').hidden = false; });
     if (truck) await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'fair', {}, 'mustang');
     await page.evaluate(() => game.pause(true));
-    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
+    for (const hudStyle of ['clean', 'min']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
       await page.evaluate(([h, m, s, p, g, l]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap]);
       const at = `${truck ? 'truck ' : ''}${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`;
       if (truck) { await quiet(); await page.addStyleTag({ content: '.songcard { display: none !important; }' }).then(async tag => { n++; for (const f of await page.evaluate(look, safe)) (found[f] ||= []).push(`${at} without a message`); await tag.evaluate(t => t.remove()); }); }

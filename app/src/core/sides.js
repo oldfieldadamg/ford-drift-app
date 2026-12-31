@@ -49,6 +49,8 @@ export function tidy({ practice, ...choice }, own = {}) {
   if (free && mode !== 'drift') mode = mode === 'tandem' ? 'drift' : 'ta';
   return { ...choice, mode, practice: free };
 }
+/** The race type of Practice once a drive mode is picked (its key in physics/presets.js): Drift slides, the others grip. Anywhere else, and with a tune of the player's own, it stays as it is. */
+export const practiceMode = ({ track, mode, practice }, key, own) => (practice && key.startsWith('s:') && !PADS.includes(track) && modesFor(track, own).includes('drift') ? (key === 's:Drift' ? 'drift' : 'ta') : mode);
 /** The same choice on another track, still the same game type if that track has it. */
 export function withTrack(choice, track, own = {}) {
   const type = typeOf(choice, own), race = type === 'race' && choice.mode === 'drag' ? 'race' : choice.mode;

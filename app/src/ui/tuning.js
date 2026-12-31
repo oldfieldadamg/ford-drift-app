@@ -1,5 +1,6 @@
 // The SETUP page, also beside the road during a run (T): five simple settings, or every slider that the parts on the car open. The rules are in physics/tuning.js and simple.js. It is loaded when it is opened (tuning-door.js).
 // On a phone it is a strip along the bottom edge in the menu (.strip in shop.css), and what the test drive says stands beside the car (.told in menu.js).
+import { practiceMode, typeName } from '../core/sides.js';
 import { AT } from '../physics/ackermann.js';
 import { TYRES } from '../physics/car-data.js';
 import { SETUP_KEYS } from '../physics/chassis.js';
@@ -28,10 +29,15 @@ function tuningPart(game, redraw, group, menu) {
   const { garage, tuning } = game.sim, tyre = TYRES[garage.tyre] || TYRES.sport, drive = garage.drive, presets = tuning.presets(), every = tuning.sliders(), at = s => { const i = (IN[group] || []).indexOf(s.def.k); return i < 0 ? 99 : i; }, sliders = every.filter(s => groupOf(s.def.k) === group).sort((a, b) => at(a) - at(b));
   const paired = k => PAIRS[k.slice(0, -1)] && every.some(s => s.def.k === k.slice(0, -1) + (k.endsWith('F') ? 'R' : 'F'));
   const again = () => { game.dressed(); redraw(); };
-  const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { tuning.use(p.key); again(); } }, p.name),
+  const chip = p => el('span.chipbox', {}, el('button.chip', { key: `tune-${p.key}`, title: p.about, 'aria-pressed': p.on, onclick: () => { if (menu) handles(p.key); tuning.use(p.key); again(); } }, p.name),
     p.own && el('button.icon', { key: `rename-${p.key}`, 'aria-label': `Rename ${p.name}`, title: 'Rename', onclick: () => rename(p) }, '\u270E'),
     p.own && el('button.icon', { key: `delete-${p.key}`, 'aria-label': `Delete ${p.name}`, title: 'Delete', onclick: () => remove(p) }, '\u00D7'));
 
+  /** Practice has no game type that says how the car handles, so the drive mode does. */
+  function handles(key) {
+    const mode = practiceMode(game.choice, key, game.sim.tracks.good);
+    if (mode !== game.choice.mode) game.pick({ mode });
+  }
   const wrong = text => ask({ title: text, cancel: '' });
   async function rename(p) {
     const name = await ask({ title: 'Rename this tune', text: p.name, ok: 'RENAME' }), problem = name && tuning.rename(p.key, name);
@@ -116,12 +122,18 @@ function tuningPart(game, redraw, group, menu) {
     return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group, game.sim.save.opts)].filter(Boolean);
   }
   const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle and adjustable Ackermann (Tyres). Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle and adjustable Ackermann, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
+  /** What the drive mode in use is, and which one is usual. */
+  function about() {
+    const all = tuning.driveModes(), on = all.find(m => m.on), usual = all.find(m => m.isDefault);
+    return el('p.note', {}, [on?.about, usual && usual !== on && `${typeName(game.choice, game.sim.tracks.good)} starts on ${usual.name}.`].filter(Boolean).join(' '));
+  }
   const free = garage.free, drives = garage.drives, mine = tuning.mine || tuning.driveModes().some(m => m.key === 'mine');
   return [
     menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Changes are kept by themselves, for each drive mode.`),
     el('div.lane', {},
       el('h2', {}, 'Drive modes'),
       el('div.chips', {}, presets.filter(p => !p.own).map(chip)),
+      menu && about(),
       el('h2', {}, 'My tunes'),
       el('div.chips', {}, mine && el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
       el('h2', {}, 'Set-up'),

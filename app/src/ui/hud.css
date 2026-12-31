@@ -1,5 +1,5 @@
-/* Readouts: the sports car cluster. Text without boxes, on shade. .touchui: phone controls are on, and .hud-clean, -top, -min and -classic pick how the readouts sit
-   around them. .hud-round: there is room for the round rev counter; otherwise it is flat. hud.js sets --zoom, larger on large screens, and moves #hSlip and #hChain with the car. */
+/* Readouts: the sports car cluster. Text without boxes, on shade. .touchui: phone controls are on. .hud-min leaves out rev counter, map and tyre meters.
+   .hud-round: there is room for the round rev counter; otherwise it is flat. hud.js sets --zoom, larger on large screens, and moves #hSlip and #hChain with the car. */
 #hud { --zoom: 1; --r: 105px; --side: 0px; position: fixed; left: max(env(safe-area-inset-left, 0px), var(--side)); top: env(safe-area-inset-top, 0); width: calc((100% - max(env(safe-area-inset-left, 0px), var(--side)) - max(env(safe-area-inset-right, 0px), var(--side))) / var(--zoom)); height: calc((100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / var(--zoom)); transform: scale(var(--zoom)); transform-origin: 0 0;
   pointer-events: none; user-select: none; -webkit-user-select: none; font: italic 800 14px/1.2 HUD, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.8), 0 0 1px #000; }
 body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide screen they stay near the middle */
@@ -83,7 +83,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 
 #hMap { position: absolute; left: 14px; top: 104px; width: 176px; height: 176px; }
 #hMap { filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
-#hMap.cut { -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+#hMap { -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
 #hTree { position: absolute; left: 50%; top: 12px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; font-size: 13px; text-align: center; }
 #hTree .lights { padding: 6px 8px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(10,14,24,.78); }
 #hTree p { display: flex; gap: 10px; margin: 0 0 4px; }
@@ -111,7 +111,7 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 #hInc .low b { color: #7fe08a; }
 #hInc.warn .big { color: #ffb070; }
 
-.padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .nohelp #hHelp, .inmenu :is(#hud, #touch) { display: none; }
+.padon #hHelp .forkeys, body:not(.padon) #hHelp .forpad, .touchui #hHelp, .touchui:not(.padon) .boost, .inmenu :is(#hud, #touch) { display: none; }
 .touchui #hTL { left: 12px; top: 6px; min-width: 0; }
 .touchui #hTR { right: 12px; top: 6px; min-width: 0; }
 .touchui :is(#hTL, #hTR) .big { font-size: 21px; }
@@ -132,19 +132,14 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .touchui #toast.big { font-size: 64px; }
 .touchui #note { top: calc(22% + 40px); font-size: 14px; max-width: 58vw; white-space: normal; text-align: center; width: max-content; }
 
-.touchui.hud-top #hDial { top: 4px; bottom: auto; }
 @media (orientation: landscape) {
-  .touchui.hud-top #hAids { left: calc(50% + 138px); top: 14px; }
-  .touchui.touchui:not(.hud-top):has(.pedals-buttons) #hAids { top: 58px; } /* pedals and shift buttons leave no room below the speed */
-  .touchui:not(.hud-round, .hud-top, :has(.pedals-buttons)):has(#hAids:not([hidden])) #hDial { bottom: 34px; }
+  .touchui.touchui:has(.pedals-buttons) #hAids { top: 58px; } /* pedals and shift buttons leave no room below the speed */
+  .touchui:not(.hud-round, :has(.pedals-buttons)):has(#hAids:not([hidden])) #hDial { bottom: 34px; }
   .touchui:has(.pedals-buttons):has(#hTree:not([hidden])) #hAids { display: none; } /* the start lights stand there */
 }
 
 .touchui #hMap { left: 150px; top: 12px; width: 84px; height: 84px; }
-.touchui.hud-classic #hMap { left: 152px; top: 54px; width: 64px; height: 64px; }
-@media (max-height: 360px) { .touchui.hud-classic:has(.steer-buttons) #hMap { display: none; } } /* the arrows are there */
 .touchui #hTan, .touchui #hInc { inset: 56px 120px auto auto; translate: none; }
-.touchui.hud-top :is(#hTan, #hInc) { top: 12px; }
 .touchui #hTan { font-size: 12px; }
 .touchui #hTan b { font-size: 14px; }
 .touchui #hInc .big { font-size: 20px; }
@@ -160,38 +155,26 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 .touchui #toast.big { top: 96px; }
 .touchui #toast.big ~ #note { top: 171px; }
 @media (orientation: landscape) { /* LOW and LOCK stand above the messages, and the grade reaches further down */
-  .touchui:not(.hud-top):has(.ranges) #hInc { right: 132px; }
+  .touchui:has(.ranges) #hInc { right: 132px; }
   .touchui:has(.ranges) :is(#toast, #hud #hZone) { top: 136px; }
-  .touchui.hud-classic:has(.ranges) #hud #hZone { top: 144px; }
   .touchui:has(.ranges):has(#note.show) #toast { top: 107px; }
   .touchui:has(.ranges) #note { top: 139px; }
-  .touchui.hud-classic:has(.ranges):has(#note.show) #toast { top: 116px; }
-  .touchui.hud-classic:has(.ranges) #note { top: 147px; }
-  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 104px; left: calc(50% - 86px); font-size: 18px; } /* LOW, LOCK and PSI stand to the right of it */
-  .touchui.hud-top:has(.ranges) #note { top: 136px; }
-}
-@media (orientation: landscape) and (min-height: 421px) { /* there they stand beside the small buttons, at the side */
-  .touchui.hud-top:has(.ranges):has(#note.show) #toast:not(.big) { top: 166px; left: 50%; font-size: 26px; }
-  .touchui.hud-top:has(.ranges) #note { top: 199px; }
-  .touchui.hud-top:has(.ranges) #hud #hZone { top: 166px; }
 }
 @media (orientation: landscape) {
   .touchui:has(.ranges) #toast.big { top: 108px; }
   .touchui:has(.ranges) #toast.big ~ #note { top: 183px; }
 }
-@media (min-width: 740px) and (max-height: 500px) { .touchui:not(.hud-top):has(.ranges):has(.steer-buttons.swap) #hInc { right: 172px; } } /* beside the arrows */
+@media (min-width: 740px) and (max-height: 500px) { .touchui:has(.ranges):has(.steer-buttons.swap) #hInc { right: 172px; } } /* beside the arrows */
 /* A truck with LOW and LOCK: the drift zone stands where the messages come, and makes room for them. */
 .touchui:has(.ranges):has(:is(#note.show, #toast.show)) #hZone { visibility: hidden; }
-@media (orientation: landscape) { .touchui:not(.hud-top):has(.ranges):has(#note.show) #hInc .low { visibility: hidden; position: absolute; } }
+@media (orientation: landscape) { .touchui:has(.ranges):has(#note.show) #hInc .low { visibility: hidden; position: absolute; } }
 .touchui #hud:has(#hTree:not([hidden])) #toast { top: 228px; }
 .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 72px; left: calc(50% - 88px); }
 .touchui #hud:has(#hTree:not([hidden])) #note { top: auto; bottom: 88px; max-width: 240px; }
-.touchui.hud-classic #hud:has(#hTree:not([hidden])) #note { bottom: 112px; }
 
 @media (orientation: portrait) {
   .touchui #hMap { left: 12px; top: 112px; }
-  .touchui.hud-classic #hMap { left: 12px; top: 96px; }
-  .touchui #hTan, .touchui #hInc, .touchui.hud-top :is(#hTan, #hInc) { inset: 206px auto auto 12px; }
+  .touchui #hTan, .touchui #hInc { inset: 206px auto auto 12px; }
   .touchui #hTree { top: 204px; max-width: 170px; }
   .touchui #toast { top: 306px; } /* the four round buttons end above it */
   .touchui #note, .touchui #toast.big ~ #note { top: 340px; }
@@ -199,15 +182,10 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
   .touchui #hZone { top: 262px; }
   .touchui #hud:has(#hTree:not([hidden])) #toast { top: 362px; }
   .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 226px; }
-  .touchui #hud:has(#hTree:not([hidden])) #note, .touchui.hud-classic #hud:has(#hTree:not([hidden])) #note { top: 330px; bottom: auto; max-width: 170px; }
-  .touchui.hud-classic #hZone { left: 12px; translate: none; max-width: 250px; white-space: normal; text-align: center; }
+  .touchui #hud:has(#hTree:not([hidden])) #note { top: 330px; bottom: auto; max-width: 170px; }
   .touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 306px; }
-  .touchui.hud-classic #toast:not(.big) { top: 336px; }
-  .touchui.hud-classic #note { top: 370px; }
-  .touchui:not(.hud-round) #hDial, .touchui.hud-top #hDial { top: 104px; bottom: auto; }
+  .touchui:not(.hud-round) #hDial { top: 104px; bottom: auto; }
   .touchui:not(.hud-round) #hAids { top: 152px; }
-  .touchui.hud-classic #hDial { top: 122px; margin-left: -8px; }
-  .touchui.hud-classic #hAids { top: 170px; margin-left: -8px; }
   #toast.big { font-size: 64px; }
   #toast { font-size: 24px; }
 }
@@ -218,16 +196,13 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
 }
 @media (max-width: 700px) and (orientation: portrait) { #hHelp { display: none; } }
 @media (orientation: landscape) { /* the shift buttons stand beside the brake there */
-  .touchui.hud-classic:has(.pedals-buttons) #hDial { left: calc(50% - 55px); }
-  .touchui.hud-classic:has(.pedals-buttons.swap) #hDial { left: calc(50% + 55px); }
   .touchui:has(.pedals-buttons) #hud:has(#hTree:not([hidden])) #note { left: calc(50% - 75px); }
   .touchui:has(.pedals-buttons.swap) #hud:has(#hTree:not([hidden])) #note { left: calc(50% + 75px); }
 }
-@media (max-width: 385px) and (orientation: portrait) { .touchui:not(.hud-classic):has(.ranges) #hDial { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
+@media (max-width: 385px) and (orientation: portrait) { .touchui:has(.ranges) #hDial { margin-left: max(-7px, 178px - 50vw); } } /* between the map and LOW, LOCK and PSI */
 /* A small iPhone in the browser: the pedals reach up to where the messages would be, so those go to the side with the brake. */
 @media (max-height: 600px) and (orientation: portrait) {
   .touchui.touchui.touchui #hud #hZone { top: 256px; padding: 1px 8px; }
-  .touchui.hud-classic:has(.ranges) #hInc { min-width: 0; max-width: 200px; white-space: normal; } /* LOW, LOCK and PSI stand beside it */
   .touchui.touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 284px; left: 12px; right: auto; translate: none; }
   .touchui.touchui.touchui.touchui:has(.ranges):has(#touch.swap) #hud #hZone { left: auto; right: 12px; }
   .touchui.touchui.touchui #hud #toast:not(.big) { top: 284px; font-size: 16px; }

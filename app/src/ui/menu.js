@@ -14,7 +14,7 @@ import { workshopPage, workshopView } from '../workshop/door.js';
 
 const PAGES = { drive: 'DRIVE', garage: 'GARAGE', shop: 'SHOP', tuning: 'SETUP', settings: 'SETTINGS', help: 'HELP' };
 const STRIP = '(max-height: 520px) and (orientation: landscape), (max-width: 520px) and (orientation: portrait)'; // phones: here the pages of STRIPS are a strip along the bottom edge, and the car has the rest
-const STRIPS = ['garage', 'shop', 'tuning'];
+const STRIPS = ['garage', 'shop', 'tuning'], PLAIN = ['settings', 'help']; // PLAIN: on an upright phone they have the whole screen
 const INSIDE = { workshop: 'garage', boards: 'drive', community: 'drive', bests: 'drive' }; // pages without a tab of their own, and the page they belong to
 
 /**
@@ -81,6 +81,7 @@ export function createMenu(root, game, still) {
     page.className = `page ${at}`;
     const strip = STRIPS.includes(at) && small.matches;
     root.classList.toggle('strip', strip);
+    root.classList.toggle('plain', PLAIN.includes(at));
     root.classList.toggle('list', strip && (at !== 'garage' || !['cars', undefined].includes(views.garage.part))); // settings below each other: only pictures move sideways
     facts.replaceChildren();
     page.replaceChildren(...make[at](game, redraw, views[at]));
@@ -112,12 +113,14 @@ export function createMenu(root, game, still) {
   small.addEventListener('change', () => { if (STRIPS.includes(at) && !root.hidden) redraw(true); });
   /** The SHOP, at one part. */
   function shop(id) { views.shop = { at: id }; show('shop'); }
-  /** The DRIVE page with one of its pickers: car, track or mode. */
+  /** The SETUP page, at one group of tuning-door.js. */
+  function setup(part) { views.tuning.part = part; show('tuning'); }
+  /** The DRIVE page with one of its pickers: car or track. */
   function pick(what) { views.drive.pick = what; show('drive'); reveal(`show-${what}`); }
   /** Brings a control of the page into view. */
   function reveal(key) { const e = page.querySelector(`[data-key="${key}"]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   return {
-    area, show, shop, pick, redraw, reveal, bar,
+    area, show, shop, setup, pick, redraw, reveal, bar,
     get open() { return !root.hidden; },
     /** The start screen, while it is shown. */
     get home() { return !root.hidden && at === 'home' ? home : undefined; },

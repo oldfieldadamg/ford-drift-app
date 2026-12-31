@@ -55,16 +55,10 @@ test('the close camera stays above the roof, and follows the slide by 55%', () =
   close([cam.yaw], [Math.PI / 2 * 0.55]);
 });
 
-test('top-down looks straight down on the car, with the track the same way up all the time', () => {
-  const v = moveCamera({ yaw: 1, shake: 0 }, at({ vx: 100, z: 30, gh: 30 }), { camera: CAMERAS.find(c => c.top), hills: { height: () => 0, wall: () => false } }, 1 / 60);
-  close(v.eye, [1000, 590, 500.01]);
-  close(v.target, [1015, 30, 500]);
-  assert.deepEqual(v.up, [0, 0, -1]);
-});
-
 test('Drift and the other modes remember their own camera', () => {
   assert.deepEqual([savedCamera({}, 'drift').id, savedCamera({}, 'ta').id], [0, 4]);
-  assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 3]);
+  assert.deepEqual([savedCamera({ camDr: 4, camGr: 3 }, 'drift').id, savedCamera({ camDr: 4, camGr: 3 }, 'race').id], [4, 3]);
+  assert.deepEqual([savedCamera({ camDr: 1 }, 'drift').id, savedCamera({ camGr: 2 }, 'race').id], [0, 4]); // HIGH and TOP-DOWN are gone
   assert.equal(savedCamera({ camDr: 5 }, 'drift').id, 0); // 5.0's DRONE
   assert.deepEqual([savedCamera({}, 'ta', true).id, savedCamera({ camCr: 3, camGr: 1 }, 'ta', true).id], [5, 3]); // on a rock trail
   const visits = low => { const seen = new Set(); for (let c = CAMERAS[0]; !seen.has(c); c = nextCamera(c, low)) seen.add(c); return seen; };

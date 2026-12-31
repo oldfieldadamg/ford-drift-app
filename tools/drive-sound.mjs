@@ -83,22 +83,11 @@ async function visit({ newPage, origin, check, shots }) {
   if (shots) await page.screenshot({ path: path.join(shots, 'song-card.png') });
   check('M is silence, N the next song', muted < 1e-3 && next !== song, `${song}, then ${next}`);
 
-  // The player's own file, kept beside v4.8's.
-  await page.evaluate(() => new Promise(done => { const r = indexedDB.open('frd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'); t.objectStore('f').put({ name: 'old.mp3', blob: new Blob(['x']) }, 'track'); t.oncomplete = () => { r.result.close(); done(); }; }; }));
-  await page.evaluate(() => game.toMenu('settings'));
-  await page.click('[data-key="tab-sound"]');
-  const folder = new URL('../music/lobby/', import.meta.url);
-  await page.setInputFiles('#menu input[type=file]', { name: 'My tune.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync(new URL(encodeURI(fs.readdirSync(folder)[0]), folder)) });
-  await until(page, () => game.sounds.file.name === 'My tune');
-  await page.evaluate(() => { game.sounds.set('menuMusic', true); });
-  const mine = await until(page, () => game.sounds.music.source === 'file' && game.sounds.file.audio.currentTime > 0.2);
-  const kept = await page.evaluate(() => new Promise(done => { const r = indexedDB.open('frd_music', 1); r.onsuccess = () => { const q = r.result.transaction('f').objectStore('f').getAllKeys(); q.onsuccess = () => done(q.result.join()); }; }));
-  check('an own music file plays, and v4.8 keeps its own', mine && kept === 'next,track', kept);
   check('no errors with the sound on', !problems.length, problems.slice(0, 3).join(' | ') || 'none');
   await page.close();
 }
 
-/** The simulated engine of every car, the driver's seat, the way back to the loops: by the setting, on a slow device, and without the file. */
+/** The simulated engine of every car, the driver's seat, the way back to the loops: on a slow device, and without the file. */
 async function engines({ newPage, origin, check }) {
   const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_dark_horse_2024', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
@@ -124,11 +113,7 @@ async function engines({ newPage, origin, check }) {
   const calm = await loudest(page, 0.4);
   await page.evaluate(() => game.sounds.set('eng', 1));
   check('wind and road are heard from the seat and not from outside', noisy && wind > 0.01 && calm < wind / 4, `${wind.toFixed(3)}, outside ${calm.toFixed(3)}`);
-  await page.evaluate(() => game.sounds.set('motor', 'loops'));
-  const light = await until(page, () => game.sounds.sound.state.voices === 14 && !game.sounds.sound.state.motor), loops = await loudest(page, 0.4);
-  await page.evaluate(() => game.sounds.set('motor', 'sim'));
-  const back = await until(page, () => game.sounds.sound.state.motor && !game.sounds.sound.state.voices);
-  check('the setting changes to the earlier sounds and back during a run', light && loops > 0.005 && back && !problems.length, problems[0] || `${loops.toFixed(3)}`);
+  check('no errors from the driver\u2019s seat', !problems.length, problems[0] || 'none');
   await page.close();
 
   const other = await newPage(320, 180);

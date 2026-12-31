@@ -3,6 +3,7 @@ import { CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
 import songFiles from 'virtual:songs';
 import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
+import { pictureOf } from './core/quality.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
 import { FRESH, dirtKey } from './core/new-grip.js';
@@ -105,7 +106,7 @@ async function start() {
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
-  const trackLook = o => `${o.props !== false}`; // settings that change what is built
+  const trackLook = o => `${pictureOf(o).lush}`; // what is built differently
   const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
 
@@ -226,7 +227,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
@@ -328,7 +329,7 @@ async function start() {
   async function tapped() {
     if (!thumbs()) return;
     const answer = sim.save.opts.steerMode === 'tilt' && tilt.allow(); // before full screen, which can use up the tap
-    goFull(window, sim.save.opts);
+    goFull(window);
     await answer;
     if (noTilt && tilt.works) { noTilt = false; tilt.centre(); if (!menu.open) controls(); }
   }
@@ -350,11 +351,11 @@ async function start() {
     await phoneTest({
       get sim() { return sim; }, get sharp() { return sharp; }, get info() { return renderer.info; }, canvas: screen, renderer, set camera(c) { camera = c; }, get robot() { return robot; }, set robot(r) { robot = r; },
       quick: location.hash === '#test',
-      async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window, sim.save.opts); await open({ practice: false, ...want }); }, redraw(dt = 0) { draw(1, dt, performance.now() / 1000); }, send: reporting.send,
+      async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window); await open({ practice: false, ...want }); }, redraw(dt = 0) { draw(1, dt, performance.now() / 1000); }, send: reporting.send,
       leave() { location.replace(location.pathname + (location.hash === '#test' ? '#test' : '')); if (location.search === '') location.reload(); },
     }, parts);
   }
-  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
+  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, pictureOf(sim.save.opts, isPhone(window)).res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
   let sitting; // the driver's seat is being made ready
   function take(next) {
@@ -450,7 +451,7 @@ async function start() {
     hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, shot: params.kit.shot, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
     const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
-    view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
+    view.roll = tilt.horizon(tilting(), opts(), dt);
     view.ride = !calm;
     denting.update(dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
