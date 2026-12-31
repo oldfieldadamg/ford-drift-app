@@ -17,7 +17,7 @@ test('own tracks take part in every choice', () => {
   assert.deepEqual([modesFor('a', own), modesFor('b', own), modesFor('gone', own)], [['drift', 'ta', 'race'], ['ta', 'drift', 'race'], []]);
   assert.equal(trackAfter({ track: 'b', mode: 'race' }, own), 'offroad');
   assert.equal(trackAfter({ track: 'offroad', mode: 'race' }, own), 'b', 'dirt after dirt');
-  assert.equal(trackAfter({ track: 'a', mode: 'race' }, own), 'fair');
+  assert.equal(trackAfter({ track: 'a', mode: 'race' }, own), 'depot');
   assert.equal(trackAfter({ track: 'a', mode: 'race' }, own, () => false), undefined);
   assert.equal(withTrack({ track: 'depot', mode: 'tandem' }, 'a', own).mode, 'drift', 'no lead car on own tracks');
   assert.deepEqual(withType({ track: 'b', mode: 'race' }, 'practice', [], own), { track: 'b', mode: 'ta', practice: true });

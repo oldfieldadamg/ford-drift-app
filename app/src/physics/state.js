@@ -42,7 +42,7 @@ export function createState(env) {
   addTracks(sim);
   const { save, TRACK_DEFS, CARS } = sim;
   for (const [id, spec] of Object.entries({ ...save.custom, ...env.drafts })) addOwn(sim, id, spec);
-  if (!TRACK_DEFS[save.track]) save.track = 'fair';
+  if (!TRACK_DEFS[save.track]) save.track = 'motorland';
   try { v47Migrate(sim); v51Migrate(sim); v53Migrate(sim); } catch (e) { logError(sim, e); }
   for (const id in CARS) v47Base(CARS[id]);
   sim.P = effParams(sim);

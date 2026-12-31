@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from '../app/test/online-server.js';
+import { SEASON } from '../app/src/core/version.js';
 import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, SEEN = { seenVer: '7.1', home: 'motorland', opts: { a2hs: 1 } };
@@ -14,10 +15,9 @@ const picture = (page, shots, name) => shots && page.screenshot({ path: path.joi
 
 /** A server with other players on it. */
 export function filled() {
-  const s = createServer({ season: 'v7.1' });
+  const s = createServer({ season: SEASON });
   s.put('names/rival', { uid: 'rival', name: 'Rival' });
-  for (let i = 0; i < 12; i++) s.put(`seasons/v7.1/boards/drift~fair~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
-  s.put('seasons/v7.0/boards/drift~fair~90/scores/old', { name: 'Old hand', car: 'Ford GT', v: 77777, at: 1.7e12 });
+  for (let i = 0; i < 12; i++) s.put(`seasons/${SEASON}/boards/drift~depot~90/scores/p${i}`, { name: i ? `Driver number ${i}` : EVIL, car: i % 2 ? 'Porsche 911 GT3 RS' : EVIL, v: 1000 * (i + 1), x: 'best chain 1,234', at: 1.7e12 });
   const share = (id, name, author, from, more) => { s.put(`tracks/${id}`, { uid: id.split('_')[0], author, name, type: 'circuit', theme: 'fair', surf: 'asphalt', tags: 'race drift', stars: 2, len: 1234, pv: outline, ver: '4.8', at: 1.7e12, ...more }); s.put(`trackData/${id}`, { uid: id.split('_')[0], data: JSON.stringify(spec(from)) }); };
   share('rival_c1', 'Ring of the Rival', 'Rival', 'owncircuit');
   share('rival_c2', 'Hill run', 'Rival', 'ownstage', { type: 'stage' });
@@ -43,7 +43,7 @@ export const said = (page, words) => page.waitForFunction(w => new RegExp(w).tes
 
 /** A new player's first runs. */
 async function firstResults(tools) {
-  const { check, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  const { check, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'depot' });
   await page.click(press('start'));
   await driving(page);
   const before = [server.log.length, await page.evaluate(() => !!document.querySelector('dialog[open]'))].join();
@@ -59,7 +59,7 @@ async function firstResults(tools) {
   const taken = await page.waitForFunction(() => /taken/.test(document.querySelector('dialog .warn').textContent), null, WAIT).then(() => true);
   await page.fill('dialog input', 'New  Driver');
   await page.keyboard.press('Enter');
-  const posted = await said(page, 'Posted online'), row = await page.textContent('.board .me'), mine = server.get('seasons/v7.1/boards/drift~fair~90/scores/player1');
+  const posted = await said(page, 'Posted online'), row = await page.textContent('.board .me'), mine = server.get(`seasons/${SEASON}/boards/drift~depot~90/scores/player1`);
   await picture(page, shots, 'results');
   check('a name is picked, and the run is posted with its place', /3 to 16/.test(rule) && taken && /number 7/.test(posted) && /New Driver/.test(row) && mine?.v === 6500 && mine.car === 'Ford Mustang Dark Horse SC', posted);
   check('what others wrote is only ever text', await page.evaluate(t => !document.querySelector('.panel img') && [...document.querySelectorAll('.board td')].some(e => e.textContent === t), EVIL), 'names and cars');
@@ -69,19 +69,19 @@ async function firstResults(tools) {
   await page.click('[data-do="retry"]');
   await finish(page, 99999);
   const best = await said(page, 'New online best');
-  check('only a better run takes its place', /not posted/.test(worse) && /number 1\./.test(best) && server.get('seasons/v7.1/boards/drift~fair~90/scores/player1').v === 99999, best);
+  check('only a better run takes its place', /not posted/.test(worse) && /number 1\./.test(best) && server.get(`seasons/${SEASON}/boards/drift~depot~90/scores/player1`).v === 99999, best);
 
   await page.click('[data-do="boards"]');
   await page.waitForSelector('.page.boards .board .me', WAIT);
   const names = await page.evaluate(() => [document.querySelector('[data-key="o-track"]').value, document.querySelector('[data-key="o-board"]').value, document.querySelectorAll('#menu .board tr').length].join());
-  await page.focus(press('o-season'));
-  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key); // the season before, from the list
-  const old = await page.waitForFunction(() => /Old hand/.test(document.querySelector('#menu .board')?.textContent), null, WAIT).then(() => page.evaluate(() => document.activeElement.dataset.key));
+  await page.focus(press('o-board'));
+  for (const key of ['Enter', 'ArrowDown', 'Enter']) await page.keyboard.press(key); // the next board, from the list
+  const other = await page.waitForFunction(() => /No results here yet/.test(document.querySelector('#menu div.boards').textContent), null, WAIT).then(() => page.evaluate(() => [document.activeElement.dataset.key, document.activeElement.value].join()));
   await page.selectOption(press('o-track'), 'drag');
   await page.waitForFunction(() => /No results here yet/.test(document.querySelector('#menu div.boards').textContent), null, WAIT);
   await page.keyboard.press('Escape');
   const back = await page.evaluate(() => document.querySelector('[aria-current=page]').dataset.key);
-  check('the boards page: this run\u2019s board, older versions, other tracks, by keys', names === 'fair,drift~fair~90,14' && old === 'o-season' && back === 'page-drive', `${names}, ${old}, ${back}`);
+  check('the boards page: this run\u2019s board, other boards, other tracks, by keys', names === 'depot,drift~depot~90,14' && other === 'o-board,drift~depot~180' && back === 'page-drive', `${names}, ${other}, ${back}`);
 
   await page.click(press('page-settings'));
   await page.click(press('tab-game'));
@@ -99,7 +99,7 @@ async function firstResults(tools) {
 
 /** A server that does not answer never stands in the way; runs from an address do not count. */
 async function trouble(tools) {
-  const { check, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { driver: 'Ann Lee', opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  const { check, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { driver: 'Ann Lee', opts: { a2hs: 1, time: 90 }, track: 'depot' });
   server.fail(503);
   await page.click(press('start'));
   await finish(page, 3000);
@@ -115,13 +115,13 @@ async function trouble(tools) {
   const on = await driving(page).then(() => true, () => false);
   await page.waitForFunction(() => game.sim.state.cd < 2.5, null, WAIT);
   server.wait = 0;
-  for (let i = 0; i < 100 && server.get('seasons/v7.1/boards/drift~fair~90/scores/player1')?.v !== 4000; i++) await page.waitForTimeout(100);
-  check('a slow server does not hold up the next run', on && server.get('seasons/v7.1/boards/drift~fair~90/scores/player1')?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
+  for (let i = 0; i < 100 && server.get(`seasons/${SEASON}/boards/drift~depot~90/scores/player1`)?.v !== 4000; i++) await page.waitForTimeout(100);
+  check('a slow server does not hold up the next run', on && server.get(`seasons/${SEASON}/boards/drift~depot~90/scores/player1`)?.v === 4000 && await page.evaluate(() => !game.paused), 'driving, and still posted');
   await page.waitForFunction(() => !localStorage.getItem('frd_next_unsent'), null, WAIT); // else the next page asks about that result again
   await page.goto('about:blank');
   await page.waitForTimeout(3300); // what the last page asked while the server was slow is only noted now
   const sent = server.log.length;
-  await page.goto(`${origin()}?track=fair&mode=drift#test`);
+  await page.goto(`${origin()}?track=depot&mode=drift#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, WAIT);
   await finish(page, 9e6);
   await page.waitForTimeout(300);
@@ -190,10 +190,10 @@ async function community(tools) {
 /** The new pages and the results at every size. */
 async function fits(tools) {
   const left = Object.entries(SIZES), one = async ([name, size]) => {
-    const server = filled(), { page, problems } = await open(tools, server, { driver: 'Sixteen Letters9', custom: { c9: spec('owncircuit') }, gm: { mode: 'ta', taLaps: 1 }, track: 'fair', lb: { 'ta|fair|1': Array.from({ length: 10 }, (_, i) => ({ n: 'W'.repeat(16), car: 'W'.repeat(40), dr: 'rwd', t: 100 + i })) }, opts: { a2hs: 1, steerMode: 'stick' } }, size, name === 'desktop' ? {} : phone), bad = [];
-    server.put('seasons/v7.1/boards/lap~fair/scores/me', { name: 'W'.repeat(16), car: 'W'.repeat(40), v: 61.23, x: 'W'.repeat(60), at: 1.7e12 });
+    const server = filled(), { page, problems } = await open(tools, server, { driver: 'Sixteen Letters9', custom: { c9: spec('owncircuit') }, gm: { mode: 'ta', taLaps: 1 }, track: 'depot', lb: { 'ta|depot|1': Array.from({ length: 10 }, (_, i) => ({ n: 'W'.repeat(16), car: 'W'.repeat(40), dr: 'rwd', t: 100 + i })) }, opts: { a2hs: 1, steerMode: 'stick' } }, size, name === 'desktop' ? {} : phone), bad = [];
+    server.put(`seasons/${SEASON}/boards/lap~depot/scores/me`, { name: 'W'.repeat(16), car: 'W'.repeat(40), v: 61.23, x: 'W'.repeat(60), at: 1.7e12 });
     const look = async (what, root) => { bad.push(...(await page.evaluate(faults, root)).map(t => `${what}: ${t}`)); await picture(page, tools.shots, `${name}-${what}`.replaceAll(' ', '-')); };
-    await page.evaluate(() => game.online.look('fair', 'lap~fair'));
+    await page.evaluate(() => game.online.look('depot', 'lap~depot'));
     await page.evaluate(() => game.menu.show('boards'));
     await page.waitForSelector('#menu .board', WAIT);
     await look('boards', '#menu');
@@ -222,7 +222,7 @@ async function fits(tools) {
 
 /** The best times on this device, on the results and on a page of their own. They need no server. */
 async function here(tools) {
-  const { page, problems } = await open(tools, filled(), { driver: 'Ann Lee', grip53: 1, gm: { mode: 'race', rLaps: 1, bots: 3, diff: 'hard' }, track: 'fair', opts: { a2hs: 1, fblPost: false }, lb: { 'race|fair|1': [{ n: 'Old hand', car: 'Ford GT', dr: 'rwd', t: 1, pos: 1, of: 4, diff: 'pro' }] } });
+  const { page, problems } = await open(tools, filled(), { driver: 'Ann Lee', grip53: 1, gm: { mode: 'race', rLaps: 1, bots: 3, diff: 'hard' }, track: 'depot', opts: { a2hs: 1, fblPost: false }, lb: { 'race|depot|1': [{ n: 'Old hand', car: 'Ford GT', dr: 'rwd', t: 1, pos: 1, of: 4, diff: 'pro' }] } });
   await page.click(press('start'));
   await driving(page);
   await page.evaluate(() => { const c = game.sim.state; c.cd = 0; c.rt = 80.5; Object.assign(c.rp, { lap: 1, ps: Math.floor(game.sim.track.pts.length / 2) }); });
@@ -234,8 +234,8 @@ async function here(tools) {
   await page.click(press('d-clear'));
   await page.click('dialog button:has-text("CLEAR")');
   await page.waitForFunction(() => /No times yet/.test(document.querySelector('.page.bests').textContent), null, WAIT);
-  const kept = await page.evaluate(() => 'race|fair|1' in game.sim.save.lb);
-  tools.check('best times on this device: on the results, on their page, and emptied', /^2, Ann Lee, .*1:20\.5\d P\d\/4 Hard$/.test(row) && before === 'race|fair|1,3' && !kept && !quiet(problems).length, `${row} | ${before} | ${quiet(problems)[0] || ''}`);
+  const kept = await page.evaluate(() => 'race|depot|1' in game.sim.save.lb);
+  tools.check('best times on this device: on the results, on their page, and emptied', /^2, Ann Lee, .*1:20\.5\d P\d\/4 Hard$/.test(row) && before === 'race|depot|1,3' && !kept && !quiet(problems).length, `${row} | ${before} | ${quiet(problems)[0] || ''}`);
   await page.close();
 }
 

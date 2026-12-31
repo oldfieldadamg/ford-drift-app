@@ -106,9 +106,9 @@ async function skidPad() {
     const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
     const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const first = [];
-    for (const t of ['fair', 'depot']) first.push(await go(t));
+    for (const t of ['lydden', 'depot']) first.push(await go(t));
     let last;
-    for (let i = 0; i < 5; i++) for (const t of ['fair', 'depot']) last = await go(t);
+    for (let i = 0; i < 5; i++) for (const t of ['lydden', 'depot']) last = await go(t);
     return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
   });
   check('ten changes of track leave nothing behind', memory[0] === memory[1], memory.join(' then '));
@@ -123,7 +123,7 @@ async function garage() {
   check('a new player gets no empty car storage', !(await page.evaluate(() => indexedDB.databases())).length, 'none made');
   const memory = await page.evaluate(async () => {
     const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
-    const pair = ['ford_gt_2017', 'cartoon_sports_car_orig'], first = [];
+    const pair = ['ford_gt_2017', 'ford_shelby_gt500_2020'], first = [];
     for (const c of pair) first.push(await go(c));
     let was = first[1], last;
     for (let round = 0; round < 3; round++) { // the clouds come after the first picture and bring their few pictures along once
@@ -170,7 +170,7 @@ async function garage() {
   await page.click('[data-key="start"]');
   const own = await page.waitForFunction(() => !game.paused && game.sim.state.car.id === 'mine', null, { timeout: 30000 }).then(() => true, () => false);
   check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
-  const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
+  const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'depot', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('an own car races against its like', raced[0] > 0 && raced[1] < 520000 && !problems.length, problems[0] || `${raced[0]} others, ${raced[1].toLocaleString()} triangles`);
   await page.evaluate(() => game.toMenu('garage'));
   await page.waitForSelector('.car b');
@@ -420,13 +420,13 @@ async function gamepadOnPhone() {
 async function races() {
   const { page, problems } = await newPage(320, 180);
   await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm: { bots: 3, raceLaps: 1, botCars: 'mixed' } }));
-  await page.goto(origin() + '?track=fair&mode=race#test');
+  await page.goto(origin() + '?track=depot&mode=race#test');
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { const c = game.sim.state; c.cd = 0.01; setTimeout(() => { c.rp.lap = c.laps; }, 1000); });
   await page.waitForFunction(() => game.sim.mode !== 'play', null, { timeout: 20000 }).catch(() => {});
   const title = await page.locator('[data-panel="title"]').textContent(), rows = await page.locator('[data-panel="rows"] div').count();
   await page.click('[data-do="next"]');
-  const next = await page.waitForFunction(() => game.sim.state.track !== 'fair' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
+  const next = await page.waitForFunction(() => game.sim.state.track !== 'depot' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
   check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
   const memory = await page.evaluate(async () => {
     const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track

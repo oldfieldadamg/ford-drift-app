@@ -25,7 +25,6 @@ export const TESTED = {
   nissan_silvia_s13_1992: { g: 0.84, cla: 0 },          // Motor Trend, July 1991: the 240SX, its sister with another engine
   f150_raptor_r: { g: 0.7, cla: 0 },                 // estimate
   ford_bronco_4dr_2022: { g: 0.7, cla: 0 },          // estimate
-  cartoon_sports_car_orig: { g: 1, cla: 0 },         // estimate
   redbull_rb22_2026: { g: 1.8, cla: 4.5 },           // estimate
 };
 const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super: { g: 1.06, cla: 0.6 }, hyper: { g: 1.15, cla: 1.5 }, truck: { g: 0.7, cla: 0 } }; // the player's own cars

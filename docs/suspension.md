@@ -46,7 +46,7 @@ Ride height and softness no longer add or take grip on asphalt outside Drift (`o
 
 A check against a third source: Tire Rack found the best hot pressures between 30 and 40 psi, mostly 34 to 36, with very small differences in the middle.
 
-Pressures: the cold ones on each car's door, see "Factory figures" below. **Estimates:** cartoon car 33 and 38, own cars 33, own trucks 38.
+Pressures: the cold ones on each car's door, see "Factory figures" below. **Estimates:** own cars 33, own trucks 38.
 
 **The strip under the sliders** (`physics/test-drive.js`, `ui/test-drive.js`): the same driving model does a silent test on flat, dry asphalt after each change, in four parts so that a phone's finger never waits. Corner: the pull in a steady bend at 60 mph. Balance: how much more grip the back has than the front. Exit: speed after two seconds of full gas out of a bend at 45 mph. Lift-off: how much quicker the car turns for a moment off the gas. Stop: from 60 mph. The arrows compare with the drive mode in use. It takes 25 to 170 ms in all on a cloud computer; not measured on a phone.
 
@@ -68,7 +68,7 @@ New sliders on asphalt outside Drift: camber (Tyres) and shocks (Springs), for e
 | Braking and launch | next to nothing: 0.25% at 3 degrees, from the uneven load across the tread | worked out with the load rule of step 1; the published tyres have 0 to 0.00002 there (PDX3) |
 | Stiff rear axles | AE86, Raptor R, Bronco and own trucks have no rear camber, and body lean does not tip those wheels | how these axles are built |
 
-Camber as it comes: see "Factory figures" below. **Estimates:** GTD, Ford GT, 911 Turbo S, cartoon car and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
+Camber as it comes: see "Factory figures" below. **Estimates:** GTD, Ford GT, 911 Turbo S and own cars (street cars have 0.5 to 1 in front and 1 to 2 behind).
 
 **Shocks**: 35% of what stops all swinging on the car's own springs, as in step 1, now for each axle. They stay the same when the springs change, so stiffer springs need firmer ones. They work
 
@@ -228,7 +228,6 @@ A drift car measured on the track: up to 1.3 g in a slide and about 1 g for much
 |---|---|---|---|---|---|---|---|
 | Mustang Dark Horse SC | 1.11 | 1.68 | 1.03 | 89 | 92 | 4.7 | 4.1 |
 | BMW 525i | 0.8 | 1.88 | 0.74 | 96 | 133 | 6.9 | 7.5 |
-| Cartoon car | 1 | 1.68 | 0.87 | 90 | 100 | 4.6 | 4.5 |
 | Corvette C8 | 1.03 | 1.71 | 0.97 | 101 | 118 | 4.2 | 4.4 |
 | Raptor R | 0.7 | 1.85 | 0.66 | 122 | 153 | 3.5 | 4.2 |
 | Bronco | 0.7 | 1.82 | 0.68 | 125 | 150 | 7.4 | 7.6 |
@@ -395,7 +394,7 @@ The setting Weight feel now only does something outside Drift.
 - Why: in Drift the differential is welded. In a bend the outer rear wheel has further to go by turn rate x track, so both tyres are dragged and push against the turn, with a lever of half the track. That moment grows with the square of the track. With an open differential the same two widths differ by 1% instead of 6%.
 - The other cars move by at most 4% in the same slide (BMW and Silvia 3% less, they were 8 and 10% too narrow).
 - Full steering at walking pace keeps the published turning circle. A small tilt in Drift turns the hatch 8 to 9% harder up to 35 mph, because its wheelbase was 7% too long; other cars stay within 8%.
-- Estimates: the F1 car's track (1,900 mm over the tyres less one tyre). The cartoon car and the player's own cars still go by their outline.
+- Estimates: the F1 car's track (1,900 mm over the tyres less one tyre). The player's own cars still go by their outline.
 - Springs do at most 90% of the work against leaning, the bar the rest (`CHASSIS.springs`): on their real, wider tracks the estimated springs of the GTD and the Raptor R behind would have done all of it.
 - Not changed: where the wheels touch hills and ruts (`jumps.js`) follows the drawn car, so that wheels stand where they are seen.
 

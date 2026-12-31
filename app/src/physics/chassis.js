@@ -44,7 +44,6 @@ const SETUP = {
   bmw_525i_e34_1990: { hz: [1.15, 1.35], roll: 3.8, psi: [32, 30], camber: [-0.2, -2.3], caster: 7.9, diff: 'open' },
   toyota_ae86_trueno_coupe_beams: { hz: [1.27, 1.55], roll: 3.3, psi: [27.5, 27.5], camber: [0.25, 0], caster: 2.75, beam: true, diff: 'clutch' }, // the hatch's: the car stands as high as it left the factory
   nissan_silvia_s13_1992: { hz: [1.35, 1.5], roll: 3.3, psi: [29, 29], camber: [-0.75, -1.2], caster: 6.75, diff: 'viscous' },
-  cartoon_sports_car_orig: { hz: [1.4, 1.5], roll: 1.6, psi: [33, 38], camber: [-0.8, -1.4], caster: 7, diff: 'clutch' },
   f150_raptor_r: { hz: [1.2, 1.35], roll: 5, psi: [38, 38], camber: [-0.5, 0], caster: 3.5, beam: true, diff: 'open' },
   ford_bronco_4dr_2022: { hz: [1.3, 1.45], roll: 5.5, psi: [39, 39], camber: [0.1, 0], caster: 3.35, beam: true, diff: 'open', locker: true },
   redbull_rb22_2026: { hz: [4, 4.2], roll: 0.2, psi: [28, 26], camber: [-2.7, -1.5], caster: 10, diff: 'race' },

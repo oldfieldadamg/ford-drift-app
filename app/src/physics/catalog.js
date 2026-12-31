@@ -233,7 +233,7 @@ const CARS = {
     }),
   },
 };
-// Cars that the players made, and the cartoon car: the same kinds of parts, with what they do on the cars above.
+// Cars that the players made: the same kinds of parts, with what they do on the cars above.
 const like = 'that it does here what it does on the cars it was measured on';
 const ANY = {
   blower: { n: 'Supercharger kit', g: 'engine', usd: 9000, est: like, more: 0.34, kg: 50, nose: 0.6, d: '34% more power, as 5 psi give a Corvette.', src: 'ProCharger' },

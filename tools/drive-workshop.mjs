@@ -175,7 +175,7 @@ async function fromLive(tools) {
   await says(page, 'is saved');
   const gt = await page.evaluate(() => { const p = game.sim.garage.performance(); return [game.sim.garage.car.name, p.real, /647/.test(p.about)].join(); });
   check('a car of the game is the start of an own one', gt === 'My Ford GT (2017),true,true', gt);
-  const race = await page.evaluate(() => game.open({ car: game.sim.car.id, track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
+  const race = await page.evaluate(() => game.open({ car: game.sim.car.id, track: 'depot', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('and races', race[0] > 0 && race[1] < 520000, `${race[0]} others, ${race[1].toLocaleString()} triangles`);
   await page.evaluate(() => game.toMenu('workshop'));
   await page.click(press('w-close'));

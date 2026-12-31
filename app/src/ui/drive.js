@@ -1,6 +1,6 @@
 // The DRIVE page of one side, on-road or off-road: race type first, then its tracks and options, then the weather.
 import cards from '../../data/track-cards.json';
-import { CARS, HOME, modesFor } from '../core/choose.js';
+import { CARS, HOME, PAIRS, cardFor, modesFor, oneCard } from '../core/choose.js';
 import { TYPES, carFits, listedFor, sideOf, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
@@ -63,20 +63,20 @@ function ownPicture(id, layout) {
   return box;
 }
 
-const made = ['skid', 'motorlandsp', 'ddc', 'dirttest', 'proving']; // for practice: first in its list
+const made = ['skid', 'ddc', 'dirttest', 'proving']; // for practice: first in its list
 /** Which tracks to show, favourites first: those of the side and the race type of `now`, { track, mode }. view: { q, filter }, filter: all or a group of GROUPS. */
 export function listTracks({ now, view, save, garage, tracks }) {
-  const own = tracks.good, cards = cardsOf({ tracks, save }), q = view.q.trim().toLowerCase(), fav = id => garage.isFavourite('t', id), type = typeOf(now, own), side = sideOf(now.track, own);
+  const own = tracks.good, cards = cardsOf({ tracks, save }), q = view.q.trim().toLowerCase(), fav = id => garage.isFavourite('t', cardFor(id)), type = typeOf(now, own), side = sideOf(now.track, own);
   const inGroup = { stage: c => c.open, drift: c => !c.open && c.tags.includes('drift'), loop: c => !c.open && !c.layouts && c.tags.includes('race'), mine: c => c.own }[view.filter] || (() => true);
   const first = id => (type === 'practice' && made.includes(id)) || (type === 'drift' && id === HOME);
-  return Object.keys(cards).filter(id => (cards[id].broken || listedFor(id, type, side, own)) && inGroup(cards[id]) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)))
+  const fits = id => (cards[id].broken || listedFor(id, type, side, own)) && inGroup(cards[id]) && (!q || `${cards[id].name} ${cards[id].desc}`.toLowerCase().includes(q)), there = Object.keys(cards).filter(fits);
+  return oneCard(there, [now.track, ...garage.recent('t')])
     .sort((a, b) => fav(b) - fav(a) || first(b) - first(a));
 }
 
 /** All cards: the game's tracks and the player's own. */
 const cardsOf = sim => ({ ...cards, ...ownCards(sim) });
-const padKey = id => (id === 'motorlandsp' ? 'mlLayout' : 'padLayout');
-function layoutOf(id, save) { const all = cards[id]?.layouts, now = save[padKey(id)]; return all && (Object.hasOwn(all, now) ? now : Object.keys(all)[0]); }
+function layoutOf(id, save) { const all = cards[id]?.layouts, now = save.padLayout; return all && (Object.hasOwn(all, now) ? now : Object.keys(all)[0]); }
 const cardOf = (id, sim) => cards[id] || ownCards(sim)[id];
 export const trackName = (id, sim) => cardOf(id, sim).name;
 /** A road from start to finish, not a circuit. */
@@ -143,13 +143,13 @@ export function drivePage(game, redraw, view) {
 
   const pick = id => { game.pick(withTrack({ ...now }, id, own)); redraw(); };
   const card = id => {
-    const c = cards[id], fav = garage.isFavourite('t', id);
+    const c = cards[id], base = cardFor(id), name = PAIRS[base]?.name || c.name, fav = garage.isFavourite('t', base);
     if (c.broken) return el('div.track.broken', {}, el('div.box', {}, el('b', {}, c.name), el('p.warn', {}, c.broken), button('TRACK BUILDER', { key: `gone-${id}`, title: 'It can be deleted there', onclick: () => game.build() })));
     return el('div.track', {},
       el('button.pick', { key: `track-${id}`, 'aria-pressed': id === now.track, onclick: () => pick(id) },
-        c.own ? picture(c) : ownPicture(id, layoutOf(id, save)), el('b', {}, c.name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
+        c.own ? picture(c) : ownPicture(id, layoutOf(id, save)), el('b', {}, name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
         el('small', {}, `${'\u2605'.repeat(c.stars)}${'\u2606'.repeat(3 - c.stars)}`), el('small.best', {}, records(id, save))),
-      el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', id); redraw(); } }, fav ? '\u2605' : '\u2606'));
+      el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', base); redraw(); } }, fav ? '\u2605' : '\u2606'));
   };
   const inList = filter => listTracks({ now, view: { q: '', filter }, save, garage, tracks: sim.tracks }).length, groups = Object.keys(GROUPS).filter(inList), few = side === 'off' && inList('all') < 7; // nothing to search
   if (few) view.q = '';
@@ -158,7 +158,7 @@ export function drivePage(game, redraw, view) {
   const fill = () => { const list = listTracks({ now, view, save, garage, tracks: sim.tracks }); box.replaceChildren(...list.map(card)); found.textContent = list.length ? '' : 'No track fits. Clear the search or pick \u201cAll\u201d.'; };
   fill();
 
-  const c = cards[now.track], L = c.layouts?.[layoutOf(now.track, save)];
+  const c = cards[now.track], L = c.layouts?.[layoutOf(now.track, save)], pair = PAIRS[cardFor(now.track)];
   const length = c.metres && (c.metres >= 1000 ? `${(c.metres / 1000).toFixed(2)} km` : `${c.metres} m`);
   const boards = el('div.buttons', {}, game.online.hasBoards(now.track) && button('ONLINE BOARD', { key: 'boards', onclick: () => { game.online.look(); game.show('boards'); } }),
     now.mode !== 'drag' && !isEndless(now.track) && !c.layouts && button('BEST TIMES HERE', { key: 'bests', title: 'The best laps and races on this device', onclick: () => game.show('bests') }));
@@ -168,7 +168,8 @@ export function drivePage(game, redraw, view) {
     ...(opts.tgrid ? [find, box, found] : [box, found, find]), // a long grid is searched from above; a strip stays high on a phone's small page
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
     c.own && el('div.buttons', {}, button('EDIT THIS TRACK', { key: 'edit', onclick: () => game.edit(now.track) })),
-    L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save[padKey(now.track)] = v; game.changed(); redraw(); } }),
+    L && choice({ label: 'Layout', key: 'layout', options: Object.fromEntries(Object.entries(c.layouts).map(([k, l]) => [k, l.name])), value: layoutOf(now.track, save), help: L.desc, onchange: v => { save.padLayout = v; game.changed(); redraw(); } }),
+    pair && choice({ label: pair.label, key: 'pair', options: pair.of, value: now.track, onchange: pick }),
     boards,
     el('div.tools', {}, button('COMMUNITY TRACKS', { key: 'community', onclick: () => game.show('community') }), button('BUILD A TRACK', { key: 'build', onclick: () => game.build() }),
       button('SHOW ALL AS A GRID', { key: 'track-grid', 'aria-pressed': !!opts.tgrid, onclick: () => { opts.tgrid = !opts.tgrid; game.changed(); redraw(); } })),

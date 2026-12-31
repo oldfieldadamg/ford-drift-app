@@ -25,7 +25,7 @@ Four lanes each way and 45 mph are on the map.
 - From 12 to 13 Mile `town-places.js` has the church (32 m tall tower, height and shape read off the photos beside the outline on the map), the flats, the cemetery's gate and the motel's sign (its name is made up). The lamps there have one arm in the photos and two in the game.
 - About three of five spaces at the shops have a parked car, from eight of the traffic models. The nearest 34 are drawn.
 - Streets end after a few hundred metres at a ROAD CLOSED barricade.
-- Red lights cost nothing. 100 credits a mile, as in the endless runs. No clock, no laps, no finish, no racing line, no online boards, no helicopter (it would fly between the shops).
+- Red lights cost nothing. No clock, no laps, no finish, no racing line, no online boards, no helicopter (it would fly between the shops).
 
 ## Traffic lights
 

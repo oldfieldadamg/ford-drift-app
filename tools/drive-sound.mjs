@@ -89,7 +89,7 @@ async function visit({ newPage, origin, check, shots }) {
 
 /** The simulated engine of every car, the driver's seat, the way back to the loops: on a slow device, and without the file. */
 async function engines({ newPage, origin, check }) {
-  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_dark_horse_2024', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'cartoon_sports_car_orig', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
+  const { page, problems } = await newPage(320, 180), cars = ['mustang', 'ford_mustang_dark_horse_2024', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'redbull_rb22_2026', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
   await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { musicOn: false, menuMusic: false, ambience: false } })));
   await page.goto(`${origin()}?track=skid#test`);
   await there(page);
@@ -139,17 +139,17 @@ async function engines({ newPage, origin, check }) {
 /** Which station plays, in the real game. */
 async function stations({ newPage, origin, check }) {
   const { page, problems } = await newPage(320, 180), found = [];
-  await page.goto(`${origin()}?track=fair#test`);
+  await page.goto(`${origin()}?track=depot#test`);
   await there(page);
   await page.keyboard.press('ShiftLeft');
-  for (const [car, track, mode] of [['mustang', 'fair', 'drift'], ['mustang', 'depot', 'tandem'], ['mustang', 'fair', 'ta'], ['mustang', 'suzuka', 'race'], ['mustang', 'drag', 'drag'], ['f150_raptor_r', 'offroad', 'drift'], ['f150_raptor_r', 'offroad', 'race']]) {
+  for (const [car, track, mode] of [['mustang', 'depot', 'drift'], ['mustang', 'depot', 'tandem'], ['mustang', 'depot', 'ta'], ['mustang', 'suzuka', 'race'], ['mustang', 'drag', 'drag'], ['f150_raptor_r', 'offroad', 'drift'], ['f150_raptor_r', 'offroad', 'race']]) {
     await page.evaluate(w => game.open({ ...w, weather: { sky: 'clear', tod: 'day' } }), { car, track, mode });
     await until(page, () => game.sounds.radio.now);
     const s = await now(page);
     found.push(`${mode} on ${track}: ${s.station}${s.song.startsWith(s.station) && s.voices + s.crowds >= 0 ? '' : ' WRONG SONG'}`);
   }
-  const want = 'drift on fair: drift, tandem on depot: drift, ta on fair: race, race on suzuka: race, drag on drag: race, drift on offroad: offroad, race on offroad: offroad';
-  const crowds = await page.evaluate(() => game.open({ car: 'mustang', track: 'fair', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => game.sounds.sound.state.crowds));
+  const want = 'drift on depot: drift, tandem on depot: drift, ta on depot: race, race on suzuka: race, drag on drag: race, drift on offroad: offroad, race on offroad: offroad';
+  const crowds = await page.evaluate(() => game.open({ car: 'mustang', track: 'depot', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => game.sounds.sound.state.crowds));
   check('every race type has its station', found.join(', ') === want && crowds > 0 && !problems.length, problems[0] || found.join(', '));
   await page.close();
 }

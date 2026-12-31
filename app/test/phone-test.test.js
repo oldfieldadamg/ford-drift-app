@@ -1,6 +1,7 @@
 // The phone test: its driver stays on the road without a player, and its numbers say what a player sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CARS, TRACKS } from '../src/core/choose.js';
 import { pictureOf } from '../src/core/quality.js';
 import { createDriver } from '../src/phone-test/driver.js';
 import { SCENES } from '../src/phone-test/scenes.js';
@@ -11,6 +12,7 @@ import { data } from './load.js';
 
 test('it drives every scene by itself: it moves, and stays on the road where there is one', () => {
   for (const scene of SCENES) {
+    assert.ok(TRACKS[scene.track] && CARS[scene.car], scene.name);
     const sim = createSim({ ...data, save: { ...data.save, wx: scene.weather }, onEvent(type, d) { if (type === 'error') throw d.error; } }), drive = createDriver(scene);
     sim.start(scene);
     let far = 0, wide = 0, fast = 0;

@@ -22,7 +22,7 @@ const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/mode
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 };
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 
-for (const [id, was] of Object.entries(live.cockpit.cars)) test(`${id}: the same cockpit as in v4.8`, () => {
+for (const [id, was] of Object.entries(live.cockpit.cars).filter(([id]) => id === 'mustang' || data.cars[id])) test(`${id}: the same cockpit as in v4.8`, () => {
   const car = carOf(id), q = seatFor(car), shapes = cockpitShapes(q);
   assert.equal(sideOf(car), was.seat);
   for (const [k, v] of Object.entries(was.q)) {

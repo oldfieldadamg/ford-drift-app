@@ -233,10 +233,10 @@ async function truck({ newPage, origin, check }) {
   await page.click('[data-do="builder"]');
   await page.click(press('b-back'));
   await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
-  await page.evaluate(() => { document.querySelector('[data-key="track-fair"]').click(); });
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')).track === 'fair', null, { timeout: 10000 }).catch(() => {}); // it is written now and then
+  await page.evaluate(() => { document.querySelector('[data-key="track-depot"]').click(); });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')).track === 'depot', null, { timeout: 10000 }).catch(() => {}); // it is written now and then
   const s = await page.evaluate(() => { const { track, car } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return `${car} on ${track}`; });
-  check('a dirt track is tested in a truck, and then everything is as it was', said === 'ford_bronco_4dr_2022' && s === 'redbull_rb22_2026 on fair' && !problems.length, problems[0] || `${said}, then ${s}`);
+  check('a dirt track is tested in a truck, and then everything is as it was', said === 'ford_bronco_4dr_2022' && s === 'redbull_rb22_2026 on depot' && !problems.length, problems[0] || `${said}, then ${s}`);
   await page.close();
 }
 

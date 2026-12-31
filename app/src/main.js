@@ -1,5 +1,5 @@
 // Puts the game together: physics, picture, controls, menu and save.
-import { CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
+import { CARS, GONE_CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
 import songFiles from 'virtual:songs';
 import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
@@ -70,7 +70,7 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 
 async function start() {
   loading.take();
-  const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
+  const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars([...Object.keys(CARS), ...GONE_CARS]), own = saved.cars;
   newTypes(file.data); newHome(file.data);
   const choice = opening(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));

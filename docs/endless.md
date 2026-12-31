@@ -66,9 +66,9 @@ Free roam (Adam, Dec 29: "a free roam endless Rocky Mountain thing would be cool
 | Trees end | about 11,700 ft, small and bent below that | about 3,600 m or 11,800 ft in the northern San Juans (USGS Professional Paper 1782; its summary can be read as 3,460 to 3,660 m) |
 | Length | 0.2 to 2.7 miles, about 0.9 | Holy Cross City 4.4, Imogene 11.9 miles: ours are shorter, so that there is more to find |
 
-Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps.com (Imogene Pass), trail4runner.com (Black Bear Pass). Season: late September, so the aspens are gold. Own choices, not judged by Adam: names, season, ratings, credits.
+Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps.com (Imogene Pass), trail4runner.com (Black Bear Pass). Season: late September, so the aspens are gold. Own choices, not judged by Adam: names, season, ratings.
 
-**Finding trails** (`roam.js`, `save.roam`): a trail is found after 45 m on it and finished once all of its 16 parts were driven, in any order and on any day. The map shows trails not found yet dashed, found ones white, finished ones green. 20 credits times the rating for finding, 60 for finishing, 100 a mile. The mountains stay until the player asks for NEW MOUNTAINS (DRIVE page), and the next run begins at the junction passed last. A `?seed=` in the address counts for that run only.
+**Finding trails** (`roam.js`, `save.roam`): a trail is found after 45 m on it and finished once all of its 16 parts were driven, in any order and on any day. The map shows trails not found yet dashed, found ones white, finished ones green. The mountains stay until the player asks for NEW MOUNTAINS (DRIVE page), and the next run begins at the junction passed last. A `?seed=` in the address counts for that run only.
 
 **Caves and tunnels** (Adam picked "Caves in the Rockies" on Dec 29). Two kinds: a **tunnel** on the way between two junctions, natural or dug by miners, and a **crystal cave**, a dead end with a hall. About one trail in six has one, 90 to 215 m long; in five of six mountains tried the first is 200 to 470 m from the start.
 
@@ -76,7 +76,7 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 - *Two heights at one place.* The mountain keeps its own (`land.open`, `T.endless.outside`: for the picture of the ground, trees, grass). `T.endless.under` is the cave the truck is in. Only while it is set do `height()` and `ground()` mean the cave's floor. `go(x, z, h)`, called in each step from `roam.js`, sets it at a mouth by place and height, so a truck on top of the mountain stays there.
 - *Picture* (`world/endless/caves.js`): one mesh a cave, made bit by bit within 330 m, with the daylight and the light of crystals and lamps worked out for each point (`den`). `MOUTH_CUT` in `surface.js` cuts the hole into the hillside. From outside only the first 34 m of stones and half the rings are drawn; deep inside nothing outside is drawn and the way out is a bright card.
 - *Light:* `dark` goes from 0 to 1 over 15 m, by truck and camera. `dim()` in `stage.js` and `renderer.js` turns down sun, sky, haze and reflections, adds the colour of the crystals nearby, and turns the lamps on.
-- *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof. TOP-DOWN becomes the close chase camera in there.
+- *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof.
 - *Trap:* no ruts from 4 m before a mouth on (`ground()` gives depth 0). The net of the soft ground takes its height from a picture seen from above, which is the mountain there, and stood up as spikes.
 - After a change: `node --test app/test/endless-caves.test.js app/test/endless-rockies.test.js`, then look at a mouth from outside and inside.
 

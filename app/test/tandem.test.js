@@ -22,7 +22,7 @@ const start = (track, chased, car = 'mustang') => {
 
 test('the lead car starts from a standstill as the same car does with a player in it', () => {
   // v4.8's lead was at 40 mph half a second after GO. The Mustang's rear tires allow about 0.7 g: 40 mph takes 2.6 s, and a driver has to react first.
-  const { bot, you } = tandemRun({ track: 'tsukuba', driver: 'drifter', secs: 8 });
+  const { bot, you } = tandemRun({ track: 'ddc', driver: 'drifter', secs: 8 });
   assert.ok(bot[20] > 1.4 && bot[20] < 2.4, `20 mph after ${bot[20]?.toFixed(2)} s`);
   assert.ok(bot[40] > 2.8 && bot[40] < 4, `40 mph after ${bot[40]?.toFixed(2)} s`);
   for (const mph of [30, 40, 50, 60]) assert.ok(Math.abs(bot[mph] - you[mph]) < 0.5, `${mph} mph: lead ${bot[mph]?.toFixed(2)} s, player ${you[mph]?.toFixed(2)} s`);
@@ -34,7 +34,7 @@ test('it is the player\'s car a second time: with the same steering and pedals i
     openTandem({ spawn(sim, c, T) { inner = sim; b = createSecondCar(sim, c, T, c.car, { x: c.x, y: c.y, a: c.a, i: c.gi }); c.v39 = { b, tan: 0 }; return b; }, step() {} });
     try {
       const sim = createSim({ ...data, random: seeded(7), save: { opts: { time: 0, csHelp: 0.7 }, gm: { tandem: true } }, onEvent: (what, d) => { if (what === 'error') throw d.error; } });
-      sim.start({ car, track: 'fair', mode: 'drift' });
+      sim.start({ car, track: 'ddc', mode: 'drift' }); // room to slide 8 s without touching anything
       const c = sim.state;
       c.cd = 0;
       for (let t = 0; t < 8; t += DT) { // off the line, a flick, a slide on the gas, the handbrake, the brakes
@@ -71,7 +71,7 @@ test('after a spin that leaves it rolling backwards it stops and drives on', () 
 });
 
 test('a car with less power starts slower', () => {
-  const slow = tandemRun({ track: 'tsukuba', car: 'toyota_ae86_trueno', secs: 9 }).bot, quick = tandemRun({ track: 'tsukuba', secs: 9 }).bot;
+  const slow = tandemRun({ track: 'ddc', car: 'toyota_ae86_trueno', secs: 9 }).bot, quick = tandemRun({ track: 'ddc', secs: 9 }).bot;
   assert.ok((slow[60] ?? Infinity) > quick[60] + 1, `AE86 ${slow[60]?.toFixed(1)} s, Mustang ${quick[60]?.toFixed(1)} s to 60 mph`);
 });
 
@@ -144,7 +144,7 @@ test('the chase car stays at the door of a player who drives cleanly, and hardly
 
 test('it copies the angle of the player and changes direction with them', () => {
   const off = [];
-  tandemRun({ track: 'fair', chased: true, secs: 22, each: sim => { const { b, me, air: gap } = sim.state.v39; if (Math.abs(me.beta) > 0.3 && gap < 4 * M) off.push(Math.abs(b.beta - me.beta) * 57.3); } });
+  tandemRun({ track: 'depot', chased: true, secs: 22, each: sim => { const { b, me, air: gap } = sim.state.v39; if (Math.abs(me.beta) > 0.3 && gap < 4 * M) off.push(Math.abs(b.beta - me.beta) * 57.3); } });
   off.sort((p, q) => p - q);
   assert.ok(off.length > 300, 'they slide side by side');
   assert.ok(off[off.length >> 1] < 12, `median difference ${off[off.length >> 1].toFixed(0)} degrees`);
@@ -203,7 +203,7 @@ test('air between two cars: a car\'s width side by side, its length nose to tail
 });
 
 test('what a sliding car can do: all of the rear grip is used, along or across', () => {
-  const { b } = start('fair', false).tv, idle = reach(b, 1, 0.6, 1), full = reach(b, 1, 0.6, idle.most * 0.99);
+  const { b } = start('depot', false).tv, idle = reach(b, 1, 0.6, 1), full = reach(b, 1, 0.6, idle.most * 0.99);
   assert.ok(idle.most > 70 && idle.most < 115, `most across ${idle.most.toFixed(0)} units/s2 with a grip of 1 (99.6 is 1 g)`);
   assert.ok(idle.up > full.up + 20, 'who corners at the limit has little left to speed up');
 });
@@ -211,7 +211,7 @@ test('what a sliding car can do: all of the rear grip is used, along or across',
 test('its tire marks are as wide as its rear tires and lie under them', () => {
   const run = feet => {
     const marks = [], sim = createSim({ ...data, random: seeded(7), save: { opts: { time: 0 }, gm: { tandem: true, chased: false } }, onEvent: (what, d) => { if (what === 'error') throw d.error; if (what === 'mark') marks.push(d); } });
-    sim.start({ car: 'toyota_ae86_trueno', track: 'tsukuba', mode: 'drift' });
+    sim.start({ car: 'toyota_ae86_trueno', track: 'ddc', mode: 'drift' });
     const { state: c } = sim, { b } = c.v39, off = [];
     for (let t = 0; t < 14; t += DT) {
       marks.length = 0; c.feet = feet;

@@ -57,7 +57,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Raptor R | Whipple | 3.0 l over 900 hp: fromtheroad.ford.com. 3.8 l 1,043 hp: Hennessey VelociRaptoR 1000 |
 | Raptor R, Bronco | Lifts | Eibach +2.5/+1.5 inches, $798; Icon stage 3, $5,026. No spring rates are published: as the truck's own |
 | Bronco | Tune, bumper | Ford Performance M-9603-B27, 355 hp, $850. Steel bumper with skids 140 lb |
-| Own cars, cartoon car | All | Shares of the car's own power and stiffness, from the cars above |
+| Own cars | All | Shares of the car's own power and stiffness, from the cars above |
 
 **Our own estimates**, also marked in the SHOP: most fitted prices; the brake bias valve; everything under "estimate" above.
 

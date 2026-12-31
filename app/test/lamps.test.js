@@ -34,7 +34,7 @@ test('every car has the lamps of the real one', () => {
   const old = 'BACK BEAM MARK TAIL', now = 'BACK BEAM DAY MARK STOP TAIL', want = {
     f150_raptor_r: 'BACK BEAM DUAL MARK STOP TAIL', ford_bronco_4dr_2022: now, mustang: now, ford_mustang_dark_horse_2024: now, ford_mustang_mach1_2021: now, ford_mustang_gtd_2025: now, chevrolet_corvette_c8: now,
     ford_shelby_gt500_2020: 'BEAM DAY MARK STOP TAIL', ford_gt_2017: 'BEAM DAY MARK STOP TAIL', porsche_911_gt3rs_992_2023: 'BEAM DAY MARK STOP', porsche_911_turbo_s_2021: 'BEAM DAY MARK STOP TAIL',
-    bmw_525i_e34_1990: 'BACK BEAM MARK STOP', nissan_silvia_s13_1992: old, toyota_ae86_trueno: old, toyota_ae86_trueno_coupe_beams: old, ford_gt40_1968: 'BEAM TAIL', redbull_rb22_2026: 'RAIN', cartoon_sports_car_orig: 'BACK BEAM TAIL',
+    bmw_525i_e34_1990: 'BACK BEAM MARK STOP', nissan_silvia_s13_1992: old, toyota_ae86_trueno: old, toyota_ae86_trueno_coupe_beams: old, ford_gt40_1968: 'BEAM TAIL', redbull_rb22_2026: 'RAIN',
   };
   assert.deepEqual(Object.keys(CARS).sort(), [...ids].sort());
   for (const id of ids) {
@@ -73,7 +73,6 @@ test('reflectors and turn signals stay dark', () => {
   none('ford_gt_2017', (x, y, z) => x < -20 && y < 5 && z < 8, 'reflectors in the bumper');
   none('porsche_911_gt3rs_992_2023', (x, y) => x < -15 && y < 6, 'reflectors in the bumper');
   none('porsche_911_turbo_s_2021', (x, y) => x < -15 && y < 6, 'reflectors in the bumper');
-  none('cartoon_sports_car_orig', (x, y, z) => x < 0 && z < 5.5, 'the reflector between its lamps');
   none('nissan_silvia_s13_1992', (x, y) => x > 0 && y < 5, 'turn signals in the bumper');
   none('toyota_ae86_trueno', (x, y) => x > 0 && y < 6, 'turn signals in the bumper');
   none('bmw_525i_e34_1990', (x, y) => x < 0 && y > 8.05, 'turn signals at the back');

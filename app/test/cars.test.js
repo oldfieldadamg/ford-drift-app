@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { data, seeded } from './load.js';
 import { carFileModel, readCarFile } from '../src/core/car-file.js';
-import { CARS, choose } from '../src/core/choose.js';
+import { CARS, GONE_CARS, choose } from '../src/core/choose.js';
 import { packParts, readPart } from '../src/core/model.js';
 import { createSim } from '../src/physics/sim.js';
 
@@ -17,9 +17,10 @@ const run = (settings, track = 'fair', mode = 'ta') => {
 
 test('every car file is read as the live game reads it', () => {
   const dir = new URL('../../cars/', import.meta.url), files = fs.readdirSync(dir).filter(f => f.endsWith('.drcar.json'));
-  assert.equal(files.length, 10);
+  assert.equal(files.length, 10); // one of them only v4.8 has
   for (const f of files) {
     const { sound, ...got } = readCarFile(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))).settings; // sound is checked in slice 8
+    if (GONE_CARS.includes(got.uid)) continue;
     const { sound: _, ...want } = data.cars[got.uid];
     assert.deepEqual(got, want);
     assert.ok(Object.hasOwn(CARS, got.uid), `${got.uid} is not in the car list`);

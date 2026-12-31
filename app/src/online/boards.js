@@ -1,10 +1,10 @@
 // Which online board a finished run belongs on, and what the boards are called. No network here. The names of the boards are v4.8's.
-import { TRACKS } from '../core/choose.js';
+import { TRACKS, judged, modesFor } from '../core/choose.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { DIFFS, v27Order } from '../modes/race.js';
 import { clamp } from '../physics/util.js';
 
-const PADS = ['skid', 'motorlandsp', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies', 'woodward'], TIMES = [60, 90, 180], LAPS = { ta: [1, 3, 5, 10], race: [1, 2, 3, 5, 8, 10] };
+const PADS = ['skid', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'endlessdunes', 'endlesstrail', 'endlessrockies', 'woodward'], TIMES = [60, 90, 180], LAPS = { ta: [1, 3, 5, 10], race: [1, 2, 3, 5, 8, 10] };
 export const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
 const ms = t => Math.round(t * 1000) / 1000, laps = n => `${n} ${n === 1 ? 'lap' : 'laps'}`;
 const span = s => (s % 60 ? `${s} s` : `${s / 60} min`);
@@ -50,15 +50,15 @@ export function boardsOf({ state: c, track: T, done, diff }) {
   return one(`drift~${id}~${c.secs}`, score, `Drift score · ${T.name} · ${span(c.secs)}`, `best chain ${Math.floor(c.bestChain).toLocaleString('en-US')}`);
 }
 
-/** All boards of a track: { board: name }. open: it is a stage. secs: the length of a drift run in the settings. */
+/** All boards of a track for the game types that it has: { board: name }. open: it is a stage. secs: the length of a drift run in the settings. */
 export function boardsFor(track, open, secs) {
   if (track === 'drag') return { 'drag~1320': '1/4 mile', 'drag~660': '1/8 mile' };
   const id = safe(track);
   if (open) return { [`drift~${id}~stage`]: 'Drift score', [`ta~${id}~stage`]: 'Time trial', [`race~${id}~stage`]: 'Race' };
-  const times = [...new Set([...TIMES, secs].filter(Boolean))].sort((a, b) => a - b);
+  const times = !judged(track) ? [] : [...new Set([...TIMES, secs].filter(Boolean))].sort((a, b) => a - b), races = modesFor(track).includes('race') ? LAPS.race : [];
   return Object.fromEntries([
     ...times.map(t => [`drift~${id}~${t}`, `Drift score: ${span(t)}`]), [`lap~${id}`, 'Best single lap'],
-    ...LAPS.ta.map(n => [`ta~${id}~${n}`, `Time trial: ${laps(n)}`]), ...LAPS.race.map(n => [`race~${id}~${n}`, `Race: ${laps(n)}`]),
+    ...LAPS.ta.map(n => [`ta~${id}~${n}`, `Time trial: ${laps(n)}`]), ...races.map(n => [`race~${id}~${n}`, `Race: ${laps(n)}`]),
   ]);
 }
 /** The board that the player's next run would go on. gm: save.gm. */

@@ -114,13 +114,13 @@ Adam, Dec 30: "No handbrake animation on vehicles that don't have one like that"
 | Dark Horse SC, GTD, Shelby GT500, Ford GT, Corvette C8, both 911s | switch | stays on the wheel |
 | Raptor R, Bronco | switch | stays on the wheel |
 | Ford GT40 | handle under the dash | stays on the wheel |
-| F1 car, cartoon car, players' own cars | none | stays on the wheel |
+| F1 car, players' own cars | none | stays on the wheel |
 
 It works in every mode. A tap is pulled in full even if the game's handbrake is already off again; the physics do not wait for the hand. Gear lever and handbrake are worked by the same hand, one after the other. Where hinge and grip are is read off the models (`BRAKES`); how far a lever comes up, 19 degrees (24 in the Dark Horse), is our own choice. **A new car with a lever needs a line in `BRAKES`**; the test says whether the lever is found, whole, and nothing else moves.
 
 ## Changing gear
 
-Adam, Dec 30: "On manual cars the driver must shift as well". Cars with a lever that a hand moves, on the real one: Mach 1, the regular Dark Horse, BMW 525i, Silvia, AE86, AE86 BEAMS coupe and GT40, and the cartoon sports car, whose model has a lever and three pedals. All others have two clutches, a torque converter or paddles, and both hands stay on the wheel. The regular Dark Horse has six gears by hand, the SC two clutches.
+Adam, Dec 30: "On manual cars the driver must shift as well". Cars with a lever that a hand moves, on the real one: Mach 1, the regular Dark Horse, BMW 525i, Silvia, AE86, AE86 BEAMS coupe and GT40. All others have two clutches, a torque converter or paddles, and both hands stay on the wheel. The regular Dark Horse has six gears by hand, the SC two clutches.
 
 - The game shifts first, then the picture follows: the hand needs 0.2 s to the lever, the lever 0.17 s along a lane or 0.24 s into another one, the hand 0.3 s back. Where the gearbox shifts by itself at the redline, the hand goes there 0.28 s early, so lever and engine change together. It does not go early in a slide or with the wheel turned.
 - The clutch foot goes down as the hand arrives, and with a clutch kick. The right foot goes from the gas to the brake.
@@ -130,7 +130,7 @@ Adam, Dec 30: "On manual cars the driver must shift as well". Cars with a lever 
 - The lever is part of the cabin's mesh. `looseLever()` finds its points by their distance from the line from foot to knob, turns them around a point below the console, and lets the boot follow less the lower it is. Only those points go to the graphics card again. It costs no draw.
 - The driver behind the windows changes gear as well.
 
-Gates: five and six gears as an H. Reverse is left of first in the six-speeds and the BMW, right and back in the other five-speeds. The GT40's ZF box has first back beside reverse. Own choices, not measured: 5 cm from neutral to a gear, 3.6 cm between lanes, reverse of the BEAMS coupe's J160, and four lanes for the cartoon car's eight gears.
+Gates: five and six gears as an H. Reverse is left of first in the six-speeds and the BMW, right and back in the other five-speeds. The GT40's ZF box has first back beside reverse. Own choices, not measured: 5 cm from neutral to a gear, 3.6 cm between lanes, and reverse of the BEAMS coupe's J160.
 
 **A new manual car needs a line in `LEVERS`** (read knob and foot off its cabin; the test says whether the lever is found, whole, and nothing else moves). One without the line keeps both hands on the wheel.
 

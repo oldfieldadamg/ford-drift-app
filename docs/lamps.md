@@ -45,7 +45,7 @@ A new car needs an entry in `cars.mjs`. `app/test/lamps.test.js` fails without o
 - **Ford GT.** LED outline by day, two lamps inside. **Corvette C8.** The hockey stick by day.
 - **911 (992).** Four points by day. The strip across the back is a tail light only: on braking the lamps below it and the third brake light come on.
 - **BMW E34.** Tail and brake light are two chambers of the same lamp.
-- **GT40, Silvia, AE86s, cartoon car.** No daytime light. One red lamp for both, brighter on braking.
+- **GT40, Silvia, AE86s.** No daytime light. One red lamp for both, brighter on braking.
 - **F1 2026.** No brake light. The rear light is on in rain and flashes while the car harvests energy ([formula1.com](https://www.formula1.com), "What do the new lights on F1 cars mean?"). Here it blinks while braking, which is when most is harvested.
 
 ## Our own choices

@@ -42,7 +42,6 @@ What the cars wear (all other figures of the real cars: `docs/vehicle-specs.md`)
 | Raptor R | 37x12.50R17 on 8.5 | same | Ford, technical specifications 2024; counted as 315/80R17 |
 | Bronco | 315/70R17 on 8.5 | same | the Sasquatch package: Ford Performance (M-1007-DC17A) |
 | RB22 | 280/45R18 on 11 | 375/35R18 on 13.5 | widths: [Pirelli](https://www.pirelli.com), 2026 rules: 25 mm narrower in front and 30 mm in the back than the 305 and 405 of 2025. Rim widths from memory |
-| Cartoon car | 265/50R17 on 9 | same | our choice |
 
 `unit` turns millimetres into game units for each model, because the models are not all to one scale.
 

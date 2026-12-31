@@ -38,7 +38,7 @@ The Raptor R has its right front wheel up on a rock and the other three on the g
 | | Free roam | Red Fins Trail Park, Rock Trail, River Crossing, Endless Dunes and Trail | `ta` |
 | | Practice | Dirt Test Track, Truck Proving Ground, Badlands | `ta` or `drift`, `practice` |
 
-Practice has no clock and no last lap and posts nothing online. Boards keep their names, so the database rules did not change. What is gone: a timed drift score on dirt (drifting on dirt is practice now), and trucks in the lists of the road (`?car=f150_raptor_r&track=fair` still works).
+Practice has no clock and no last lap and posts nothing online. Boards keep their names, so the database rules did not change. What is gone: a timed drift score on dirt (drifting on dirt is practice now), and trucks in the lists of the road (`?car=f150_raptor_r&track=depot` still works).
 
 A save from before 6.7 is brought over once (`newTypes()`): "no time limit" and "no last lap" become practice, and a truck left on the road makes room for the last road car.
 

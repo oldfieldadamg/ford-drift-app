@@ -81,7 +81,7 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
   };
   const computer = async () => {
     const { page, problems, start, now, driving, see, tidy, finish } = await open(960, 540);
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     const loose = await tidy();
     await see('before');
     await page.evaluate(() => { const { film } = game.bookends; game.bookends.to(film.shots.length - 1, 0.9); }); // here a second takes ten
@@ -96,14 +96,14 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     const table = await now();
     check('Escape opens the table', table.table && !table.card, 'yes');
     await page.evaluate(() => game.toMenu('drive'));
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     await page.keyboard.down('KeyW');
     await page.waitForFunction(() => !game.bookends.now && !game.paused, null, WAIT);
     await page.waitForFunction(() => game.sim.state.sp > 20, null, WAIT);
     await page.keyboard.up('KeyW');
     check('the gas key starts the run and is held', true, 'yes');
     await page.evaluate(() => game.toMenu('drive'));
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     await page.click('[data-bookend="tune"]');
     const tray = await page.evaluate(() => ({ live: !document.querySelector('#live').hidden, now: game.bookends.now, paused: game.paused }));
     await page.click('[data-key="live-close"]');

@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { CARS } from '../app/src/core/choose.js';
 
-const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
+const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
 const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022', 'toyota_ae86_trueno_coupe_beams']; // the cabin is a file of its own and comes a moment later
 const DRAWN = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r']; // cockpit/interiors/
 const SCREENS = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
@@ -38,7 +38,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
   }
 
   async function driving() {
-    const { page, problems } = await open('?track=fair&mode=ta', 480, 270);
+    const { page, problems } = await open('?track=depot&mode=ta', 480, 270);
     const s = await page.evaluate(async () => {
       const gas = () => ({ steer: 0.3, throttle: 1, brake: 0, hand: false }), tach = () => getComputedStyle(document.querySelector('.tach')).display;
       game.look(0.1);
@@ -60,7 +60,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   /** The dials in a car's own interior, a picture on a model (a made-up square), and the AE86, which has both and mirrors in its own housings. */
   async function gauges() {
-    const { page, problems } = await open('?track=fair&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
+    const { page, problems } = await open('?track=depot&mode=ta&car=ford_mustang_gtd_2025', 480, 270);
     const s = await page.evaluate(async () => {
       game.look(0.1); game.drawOnce(0.1); await game.stage.cockpit.soon; game.drawOnce(0.1);
       const gas = () => ({ steer: 0, throttle: 1, brake: 0, hand: false }), { gauges: g } = game.stage.cockpit, before = g.shown;
@@ -140,7 +140,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   /** Two pictures from the same place a moment apart. */
   async function alive() {
-    const { page, problems } = await open('?track=fair&mode=drift', 640, 360);
+    const { page, problems } = await open('?track=depot&mode=drift', 640, 360);
     const s = await page.evaluate(async () => {
       const gl = document.querySelector('canvas').getContext('webgl2'), size = [gl.drawingBufferWidth, gl.drawingBufferHeight];
       const shot = dt => { game.drawOnce(dt); const a = new Uint8Array(size[0] * size[1] * 4); gl.readPixels(0, 0, ...size, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };

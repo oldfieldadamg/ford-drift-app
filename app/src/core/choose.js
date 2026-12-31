@@ -12,10 +12,12 @@ import { V26_SKY, V26_TOD } from '../physics/weather.js';
 export const CARS = {
   mustang: 'Mustang Dark Horse SC', ford_mustang_dark_horse_2024: 'Mustang Dark Horse', ford_mustang_gtd_2025: 'Mustang GTD', ford_shelby_gt500_2020: 'Mustang Shelby GT500', ford_mustang_mach1_2021: 'Mustang Mach 1', ford_gt_2017: 'Ford GT', ford_gt40_1968: 'Ford GT40',
   f150_raptor_r: 'F-150 Raptor R', ford_bronco_4dr_2022: 'Bronco 4-Door', chevrolet_corvette_c8: 'Corvette C8 Stingray', porsche_911_gt3rs_992_2023: 'Porsche 911 GT3 RS', porsche_911_turbo_s_2021: 'Porsche 911 Turbo S',
-  toyota_ae86_trueno: 'Toyota AE86 Trueno', toyota_ae86_trueno_coupe_beams: 'Toyota AE86 BEAMS Coupe', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)', cartoon_sports_car_orig: 'Cartoon Sports Car',
+  toyota_ae86_trueno: 'Toyota AE86 Trueno', toyota_ae86_trueno_coupe_beams: 'Toyota AE86 BEAMS Coupe', bmw_525i_e34_1990: 'BMW 525i (E34)', nissan_silvia_s13_1992: 'Nissan Silvia (S13)', redbull_rb22_2026: 'Red Bull RB22 (F1)',
 };
+/** Cars that left the game. v4.8's downloads of them are not cars of the player's own. */
+export const GONE_CARS = ['cartoon_sports_car_orig'];
 const BUILT_IN = {
-  skid: 'Skid Pad Practice', motorlandsp: 'MotorLand Open Pad', fair: 'Fairlane Sweepers', depot: 'Dearborn Depot', ridge: 'Ridge Run',
+  skid: 'Skid Pad Practice', depot: 'Dearborn Depot',
   ddc: 'DDC Handling Track', drag: 'Drag Strip', offroad: 'Badlands Off-Road Park', dirttest: 'Dirt Test Track',
   proving: 'Truck Proving Ground', rocktrail: 'Sandstone Trail', river: 'River Crossing',
 };
@@ -35,6 +37,16 @@ export const CRUISES = { woodward: 'Woodward Avenue' };
 const CIRCUITS = [...Object.keys(REAL), 'ddc', ...Object.keys(CRUISES)]; // built from map and height data by tools/circuits/, also in survey-<id>.json. v4.8's flat ones are in test/live/circuits.json, for its recordings
 const TOUGE = { haruna: 'Mt. Haruna', irohadown: 'Irohazaka downhill', irohaup: 'Irohazaka uphill' };
 const MOUNTAIN = { haruna: 'haruna', irohadown: 'iroha', irohaup: 'iroha' };
+/** Racing circuits: Drift does not list them, only Practice lets a car slide there (Adam, Dec 31). */
+const RACED = ['suzuka', 'spa', 'nurb', 'brands', 'zandvoort', 'rbring', 'tsukuba', 'laguna', 'roadatlanta'];
+/** Drift courses too tight for a field of cars (Adam, Dec 31). */
+const NO_RACE = ['mcentral', 'mctoday', 'burnyard'];
+/** Two courses at one place share a card with a switch: { [the card's track]: { name, label of the switch, of: { [track id]: what the switch calls it } } }. Each keeps its own records and boards. */
+export const PAIRS = { mcentral: { name: 'Michigan Central', label: 'Year', of: { mcentral: 'Drift events of 2013 to 2015', mctoday: 'Today' } }, irohadown: { name: 'Irohazaka', label: 'Direction', of: { irohadown: 'Downhill, road 1', irohaup: 'Uphill, road 2' } } };
+/** The track whose card this one is on. */
+export const cardFor = track => Object.keys(PAIRS).find(id => track in PAIRS[id].of) || track;
+/** These tracks with one card for each pair: the course that stands first in `last` (picked, or driven last), else the card's own. */
+export const oneCard = (tracks, last = []) => [...new Set(tracks.map(id => { const card = cardFor(id); return card in PAIRS ? [...last, card, id].find(t => cardFor(t) === card && tracks.includes(t)) : id; }))];
 /** { [track id]: short name } */
 export const TRACKS = { ...BUILT_IN, ...PARK, ...ENDLESS, ...REAL, ...SURVEYED, ...TOUGE, ...CRUISES };
 
@@ -45,6 +57,9 @@ const TREELESS = ['skid', 'depot', 'rocktrail'];
 /** Which files a track needs: { scenery: set of core/venue-files.js, touge: mountain or undefined, survey: bool, surveyed: bool, what draws measured ground, growth: set of core/growth.js, also: more of them }. */
 export const filesFor = track => ({ ...(track === 'endlessrockies' && { scenery: 'rockies' }), also: track in PARK ? ['cascades', 'rockies'] : track === 'endlesstrail' ? ['cascades'] : [], touge: MOUNTAIN[track], survey: track in SURVEYED || track in PARK || CIRCUITS.includes(track), surveyed: track in SURVEYED || track === 'proving' || ONLY_LOW.includes(track), growth: track === 'endlessrockies' ? 'rockies' : TREELESS.includes(track) ? undefined : REGION[track] || (MOUNTAIN[track] || track in SURVEYED ? 'woods' : DIRT.includes(track) ? 'trees' : 'michigan') });
 
+/** Does the Drift game type have this track? A circuit may only be drifted in Practice. */
+export const judged = track => !RACED.includes(track);
+
 /** The race types of the physics: tandem is Drift behind a lead car, ta drives against the clock. What the player picks from is in sides.js. */
 /** Which of them a track has. The first one is what it starts with. own: { id: sketch } of the tracks the player drew. */
 export function modesFor(track, own = {}) {
@@ -53,7 +68,8 @@ export function modesFor(track, own = {}) {
   if (['dirttest', 'proving'].includes(track)) return ['ta', 'drift'];
   if (ONLY_LOW.includes(track) || track in CRUISES) return ['ta'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
-  return ['drift', 'ta', ...(['skid', 'motorlandsp'].includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
+  if (RACED.includes(track)) return ['ta', 'race', 'drift'];
+  return ['drift', 'ta', ...(track === 'skid' || NO_RACE.includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
 const LIT = ['mctoday', 'irwindale']; // tracks whose lights are what one comes for
@@ -80,7 +96,7 @@ export function choose(search, save, saved = {}) {
   if (isDirt(track, own) && !Object.hasOwn(CRAWLERS, car) && (ONLY_LOW.includes(track) || !Object.hasOwn(saved, car) || !v48HasOffMode(saved[car]))) {
     if (namesRun(search)) car = Object.keys(CRAWLERS)[0]; else track = HOME; // no other car can go there. A save from before 6.0 may have a road car on dirt: the car stays
   }
-  const modes = modesFor(track, own), mode = pick('mode', modes, !namesRun(search) && modes.includes(before) ? before : modes[0]);
+  const modes = modesFor(track, own), usual = [before, before === 'tandem' && 'drift'].find(m => modes.includes(m)), mode = pick('mode', modes, (!namesRun(search) && usual) || modes[0]);
   return {
     car,
     track,

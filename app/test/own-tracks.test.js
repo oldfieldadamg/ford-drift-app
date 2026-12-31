@@ -23,7 +23,7 @@ test('a broken track is named, and the others still work', () => {
   const sim = createSim({ ...data, save: { custom, track: 'dot' } });
   assert.deepEqual(Object.keys(sim.tracks.good), ['good']);
   assert.deepEqual(Object.keys(sim.tracks.broken).sort(), ['dot', 'empty', 'fair', 'none']);
-  assert.equal(sim.save.track, 'fair');
+  assert.equal(sim.save.track, 'motorland');
   assert.deepEqual(Object.keys(sim.save.custom), Object.keys(custom), 'nothing is thrown away');
   assert.throws(() => buildOwn('dot', custom.dot, false), /Dot.*cannot be driven/);
 });
@@ -36,7 +36,7 @@ test('keeping, changing and deleting a track', () => {
   assert.ok(sim.tracks.def('c1').ctrl.length > 20);
   sim.choose({ track: 'c1' });
   sim.tracks.remove('c1');
-  assert.deepEqual([sim.save.track, sim.save.custom], ['fair', {}]);
+  assert.deepEqual([sim.save.track, sim.save.custom], ['motorland', {}]);
 });
 
 test('a test drive is not in the save', () => {

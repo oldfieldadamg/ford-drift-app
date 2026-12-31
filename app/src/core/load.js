@@ -16,7 +16,7 @@ import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
 
-const colliderFiles = import.meta.glob('../../data/colliders/*.json', { import: 'default' });
+const colliderFiles = import.meta.glob(['../../data/colliders/*.json', '!../../data/colliders/{fair,ridge,motorlandsp}.json'], { /* those three are only for v4.8's recordings */ import: 'default' });
 const carFiles = import.meta.glob('../../data/cars/*.json', { import: 'default' });
 const modelFiles = import.meta.glob('../../data/models/*.json', { import: 'default' });
 const modelBins = import.meta.glob('../../data/models/*.bin', { import: 'default', query: '?url', eager: true }); // addresses that are known from the start: asking for each first would be one more way to the server and back
@@ -151,7 +151,7 @@ export async function loadTrack(track, own, roam) {
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
-    !/^(skid|motorlandsp|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
+    !/^(skid|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
 }
