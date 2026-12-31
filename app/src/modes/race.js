@@ -1,6 +1,7 @@
 // Race and time attack: grid, bots, positions. Moved from the live game as it is; slice 6 works on it.
 import { driveTraffic, meetTraffic } from './traffic-door.js';
 import { lineSpeeds, lineUp, steer } from './opponent.js';
+import { partsOf, shortcut } from '../physics/circuit.js';
 import { v4pBrakeU } from '../physics/brakes.js';
 import { WR } from '../physics/car-data.js';
 import { curCar, effParams, v48HasOffMode, v48NoKit } from '../physics/cars.js';
@@ -77,8 +78,8 @@ function v27Prog(o,T,mi,md,strict){ // lap counting + distance along the race fo
  if(md>hw+90)return;
  const s=((mi-4)%n+n)%n;
  if(o.ps<0){o.ps=s;o.lap=s>n*0.5?-1:0;o.seen=1<<Math.min(7,Math.floor(s/n*8));o.dist=o.lap*L+cum[s];return;}
- o.seen|=1<<Math.min(7,Math.floor(s/n*8));
- if(o.ps>n*0.75&&s<n*0.25){let cnt=0;for(let k=0;k<8;k++)if(o.seen&(1<<k))cnt++;if(o.rev||o.lap<0||!strict||cnt>=5){o.lap++;o.rev=false;o.just=true;}o.seen=1;}
+ o.seen|=1<<Math.min(7,Math.floor(s/n*8));if(strict&&!o.cut&&shortcut(T,o.ps,s))o.cut=o.told=true;
+ if(o.ps>n*0.75&&s<n*0.25){let cnt=0;for(let k=0;k<8;k++)if(o.seen&(1<<k))cnt++;if(o.rev||o.lap<0||!strict||cnt>=partsOf(T)&&!o.cut){o.lap++;o.rev=false;o.just=true;}o.seen=1;o.cut=false;}
  else if(o.ps<n*0.25&&s>n*0.75){o.lap--;o.rev=true;}
  o.ps=s;o.dist=o.lap*L+cum[s];
 }
@@ -145,7 +146,7 @@ function v27Race(sim,c,T,dt,tq){
   if(!T.open&&c.laps&&c.lap&&c.lap.n>=c.laps&&c.fin==null){c.fin=c.lap.laps.reduce((a,b)=>a+b,0);finishSession(sim,true);}
   return;}
  // race
- if(T.open)c.rp.dist=trackCum(T)[Math.max(4,c.prog||4)];else{v27Prog(c.rp,T,tq.mi,tq.md,true);if(c.rp.just){c.rp.just=false;if(c.rp.lap===c.laps-1&&c.laps>1)v26Sub(sim,'FINAL LAP','#ffc83d',2);}}
+ if(T.open)c.rp.dist=trackCum(T)[Math.max(4,c.prog||4)];else{v27Prog(c.rp,T,tq.mi,tq.md,true);if(c.rp.told){c.rp.told=false;v26Sub(sim,'SHORTCUT  This lap does not count','#ff8a6a',3);}if(c.rp.just){c.rp.just=false;if(c.rp.lap===c.laps-1&&c.laps>1)v26Sub(sim,'FINAL LAP','#ffc83d',2);}}
  const away=b=>T.open&&b.fin!=null&&!sim.as48,cars=[c].concat(c.bots.filter(b=>!away(b)));
  for(const b of c.bots){if(away(b)){leave(b,dt);continue;}v27BotStep(sim,c,T,b,dt,cars);v27Static(b,T,false,sim.as48);}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const imp=v27Pair(sim,cars[i],cars[j]);if(imp&&i===0)v27HitFx(sim,c,imp,true);}

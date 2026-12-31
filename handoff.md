@@ -4,6 +4,10 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 **Updated:** Dec 30, 2026. **7.0 is live** after Adam's "4. Fine ship", "5. Fine ship" and "3. Is good ship" (1:04 PM ET, for 7.0 only). It was put together on `claude/project-thread-ddwlg6`; `/test/` holds an older 7.0 and nothing newer. Adam wants to try each version from one page, not many.
 
+## 7.0.1: DDC
+
+- The whole proving ground around DDC's handling track (`docs/ddc.md`, from `claude/project-thread-digtxx`), alone on top of 7.0, after Adam's "Good ship" (Dec 31, 9:47 AM ET, for DDC only). Nothing of 7.1 is in it. 7.1 has to take in `main` before its release. The boards' season stays v7.0: the database rules know no season with three numbers. Not measured on a phone.
+
 ## In 7.0, now live
 
 - In it: Michigan Central (`docs/michigan-central.md`; Adam on today's station: "Seems better let's call it done for now"), M1 Concourse (`docs/m1-concourse.md`; "Good frame rate good too"), the Burn Yard (`docs/burn-yard.md`; "Play test is fine add"), Woodward from 12 to 14 Mile (`docs/woodward.md`; "Fps is fine, and so far so good", "Great much improved" for the traffic cars; **the mile from 12 to 13 Mile is not judged**), the light (`docs/light.md`; "Looks great, the only consistent low I got was around 45fps, so serviceable"), things that break (`docs/destructible.md`; "track destruction checked"), the new people (`docs/people.md`; "A real upgrade, good") and gears that no longer overrev the engine under braking (`app/test/downshift.test.js`).

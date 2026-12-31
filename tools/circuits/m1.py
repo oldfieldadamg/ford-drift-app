@@ -3,12 +3,15 @@
 import json,math,io,os,subprocess,numpy as np,concurrent.futures as cf
 from scipy.ndimage import gaussian_filter1d,map_coordinates,gaussian_filter,distance_transform_edt
 from osm import P as PLACES
-LA,LO,_=PLACES['m1']; R=6378137.
-ky=111132.95-559.85*math.cos(2*math.radians(LA)); kx=111412.88*math.cos(math.radians(LA))-93.5*math.cos(3*math.radians(LA))
-X0,Y0,X1,Y1,G=-560,-740,660,600,.5
+R=6378137.
+def place(name,box,scan):
+    """what is read: a place of osm.py, its box in metres and the name of the scan at USGS"""
+    global NAME,LA,LO,kx,ky,X0,Y0,X1,Y1,G,SCAN
+    NAME=name; LA,LO,_=PLACES[name]; ky=111132.95-559.85*math.cos(2*math.radians(LA)); kx=111412.88*math.cos(math.radians(LA))-93.5*math.cos(3*math.radians(LA)); X0,Y0,X1,Y1=box; G=.5; SCAN=scan
+place('m1',(-560,-740,660,600),'USGS_LPC_MI_31Co_Oakland_2016_LAS_2019')
 def points():
     import laspy
-    B='https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_MI_31Co_Oakland_2016_LAS_2019/'
+    B=f'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{SCAN}/'
     g=lambda p:subprocess.run(['curl','-s','-f','-m','60',B+p],capture_output=True).stdout
     b=json.loads(g('ept.json'))['bounds']; W=b[3]-b[0]; f=lambda x,y:((math.radians(LO+x/kx))*R,math.asinh(math.tan(math.radians(LA-y/ky)))*R); (x0,y1),(x1,y0)=f(X0,Y0),f(X1,Y1)
     def hit(k): d,x,y,z=map(int,k.split('-')); s=W/2**d; return b[0]+x*s<x1 and b[0]+(x+1)*s>x0 and b[1]+y*s<y1 and b[1]+(y+1)*s>y0
@@ -23,11 +26,11 @@ def points():
         def rd(k): q=laspy.read(io.BytesIO(g(f'ept-data/{k}.laz'))); x,y=np.array(q.x),np.array(q.y); i=(x>x0)&(x<x1)&(y>y0)&(y<y1); return np.c_[(np.degrees(x[i]/R)-LO)*kx,-(np.degrees(np.arctan(np.sinh(y[i]/R)))-LA)*ky,np.array(q.z)[i],np.array(q.intensity)[i],np.array(q.classification)[i],np.array(q.return_number)[i]]
         return np.vstack(list(ex.map(rd,[k for k,c in H.items() if c>0])))
 def pictures():
-    if os.path.exists('m1-ras.npz'): return dict(np.load('m1-ras.npz'))
+    if os.path.exists(f'{NAME}-ras.npz'): return dict(np.load(f'{NAME}-ras.npz'))
     p=points(); nx,ny=int((X1-X0)/G),int((Y1-Y0)/G)
     def ras(m,v,top=False):
         i=((p[m,1]-Y0)/G).astype(int).clip(0,ny-1); j=((p[m,0]-X0)/G).astype(int).clip(0,nx-1); a=np.full((ny,nx),-1e9 if top else 0.); n=np.zeros((ny,nx)); np.add.at(n,(i,j),1); (np.maximum if top else np.add).at(a,(i,j),v[m]); a=np.where(n>0,a if top else a/np.maximum(n,1),np.nan); return a[tuple(distance_transform_edt(np.isnan(a),return_distances=False,return_indices=True))]
-    first=p[:,5]==1; o=dict(ground=ras(p[:,4]==2,p[:,2]),top=ras(first,p[:,2],True),light=ras(first,p[:,3])); np.savez_compressed('m1-ras.npz',**{k:v.astype(np.float32) for k,v in o.items()}); return o
+    first=p[:,5]==1; o=dict(ground=ras(p[:,4]==2,p[:,2]),top=ras(first,p[:,2],True),light=ras(first,p[:,3])); np.savez_compressed(f'{NAME}-ras.npz',**{k:v.astype(np.float32) for k,v in o.items()}); return o
 def even(p):
     q=np.vstack([p,p[:1]]); s=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]; n=int(s[-1]); u=np.linspace(0,s[-1],n,endpoint=False); return np.c_[np.interp(u,s,q[:,0]),np.interp(u,s,q[:,1])],s[-1]
 def middle(light):

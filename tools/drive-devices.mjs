@@ -2,7 +2,7 @@
 const WAIT = { timeout: 60000 }, press = key => `[data-key="${key}"]`;
 const run = '?car=mustang&track=skid&mode=ta';
 const ready = page => page.waitForFunction(() => window.game?.sim && document.querySelector('#boot').classList.contains('gone'), null, WAIT);
-const old = opts => page => page.addInitScript(o => { if (!localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0', car: 'mustang', track: 'fair', opts: { a2hs: 1, fs: false, ...o } })); }, opts);
+const old = opts => page => page.addInitScript(o => { if (!localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.0.1', car: 'mustang', track: 'fair', opts: { a2hs: 1, fs: false, ...o } })); }, opts);
 /** Only the layout counts here: without pictures everything is quick. */
 const blind = page => page.evaluate(() => { game.stage.draw = () => {}; });
 

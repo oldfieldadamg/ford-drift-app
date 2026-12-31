@@ -47,6 +47,12 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 ## Changelog
 
+### v7.0.1: DDC, all of it
+
+- **DDC.** The whole proving ground around the handling track: crossovers, parking lot, the building in the middle, control tower, bridge, skid pads and oval tracks, traced from the USGS laser scan of 2017 (`docs/ddc.md`). Heights and lap are the same as before.
+- **Shortcuts.** A lap there that leaves out part of the course does not count in Time trial and Race, and the minimap shows all the asphalt.
+- Online boards stay those of 7.0.
+
 ### v7.0: Detroit
 
 - **Michigan Central**, twice: the drift course of 2013 to 2015, and the restored station and park at night with its floodlights (`docs/michigan-central.md`).
