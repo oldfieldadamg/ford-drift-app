@@ -1,0 +1,1 @@
+var e=new URL(`m20-CovBFMJ2.bin`,import.meta.url).href;export{e as default};

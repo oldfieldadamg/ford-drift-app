@@ -1,0 +1,1 @@
+var e=new URL(`shoe-C8Paa2zn.webp`,import.meta.url).href;export{e as default};

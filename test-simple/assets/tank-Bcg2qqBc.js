@@ -1,0 +1,1 @@
+var e=new URL(`tank-BE6QffNi.webp`,import.meta.url).href;export{e as default};
