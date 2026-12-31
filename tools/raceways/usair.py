@@ -12,6 +12,7 @@ PADDOCK=[(336,198),(344,190),(350,191),(360,200),(356,214),(350,226),(340,238),(
 PITLOT=[(137,176),(155,166),(188,150),(230,141),(252,132),(292,102),(297,80),(312,64),(310,70),(302,84),(299,100),(301,118),(312,113),(318,121),(308,130),(300,139),(284,158),(270,167),(255,175),(238,180),(236,190),(212,196),(210,184),(200,190),(192,195),(154,205)] # behind the building for tech, whose shadow hides it from the laser
 YARD=[(318,118),(337,103),(396,144),(400,152),(388,178),(374,186),(363,170),(353,162),(347,168),(343,160),(349,146),(349,139),(337,126),(331,122)] # tables, stage and the bumper cars of the old amusement park
 DRIVE=[(400,140),(418,143),(428,160),(420,163),(413,170),(414,186),(420,205),(430,212),(432,225),(424,228),(412,212),(404,198),(398,188),(390,186),(376,198),(392,182),(402,180),(412,158)]
+SPOTS=[[(316,303),(326,302),(328,312),(321,323),(314,320),(319,310)],[(338,242),(353,222),(361,228),(347,250),(342,250)],[(341,248),(351,250),(351,270),(341,285)]] # patches at the rim of the paddock that the scan of 2015 has as grass or walls
 MOUTH=[(428,107),(441,105),(446,96),(464,115),(450,109),(443,111),(430,127),(415,135)]
 # ---- the laps, drawn on the aerial photos; middle() moves them into the middle of their road
 TOWER=[(229,287),(240,278),(250,269),(260,258),(268,247),(273.5,235),(273,224),(267,214),(257,208),(245,206.5),(232,207.5),(220,213)]
@@ -62,7 +63,7 @@ def rim(c):
         d=P.at(P.sd,*q.T)-.35; g=np.c_[P.at(P.sd,q[:,0]+.5,q[:,1])-P.at(P.sd,q[:,0]-.5,q[:,1]),P.at(P.sd,q[:,0],q[:,1]+.5)-P.at(P.sd,q[:,0],q[:,1]-.5)]; g/=np.maximum(np.hypot(*g.T),.3)[:,None]; q=q-g*np.clip(d,-1,1)[:,None]
     q=q[np.abs(P.at(P.sd,*q.T)-.35)<.3]; q=gaussian_filter1d(q,1.2,axis=0,mode='nearest') if len(q)>3 else q; return q if len(q)>3 else None
 def main():
-    P.pictures().asphalt(REGION,318,pads=[PADDOCK,PITLOT,YARD,DRIVE,MOUTH]).coarse(660).smooth_road(flat=[PADDOCK]); W=Writer(P); print('asphalt %.0f m2'%(P.on.sum()*G*G))
+    P.pictures().asphalt(REGION,318,pads=[PADDOCK,PITLOT,YARD,DRIVE,MOUTH,*SPOTS]).coarse(660).smooth_road(flat=[PADDOCK]); W=Writer(P); print('asphalt %.0f m2'%(P.on.sum()*G*G))
     laps={}
     for k,p in LAPS.items():
         w,L,wide=middle(P,p) if k!='usairpad' else (*even(curve(np.array(p))),0); laps[k]=w; z=P.height(*w.T,P.fz); s=P.at(P.sd,*w.T); print('%-9s %5.0f m, road %4.1f m wide, tightest bend %4.1f m, %.1f m high to low, edge nearest %.1f m, off asphalt %d m'%(k,L,wide,bend(w),np.ptp(z),-np.sort(s)[-(len(s)//50+1)],(s>0).sum()))

@@ -24,8 +24,8 @@ export function openDearborn(X) {
 }
 
 /** A painted line whose pieces meet without gaps. */
-export function strip(X, line, wide, y = 0.62, c = WHITE, m = PAINT) {
-  const n = line.length, side = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * wide / 2, (b[0] - a[0]) / l * wide / 2]; });
+export function strip(X, line, broad, y = 0.62, c = WHITE, m = PAINT) {
+  const n = line.length, side = line.map((p, i) => { const wide = broad.call ? broad(i / (n - 1)) : broad, a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * wide / 2, (b[0] - a[0]) / l * wide / 2]; });
   for (let i = 1; i < n; i++) { const [a, b, p, q] = [line[i - 1], line[i], side[i - 1], side[i]]; X.main.quad([a[0] - p[0], y, a[1] - p[1]], [b[0] - q[0], y, b[1] - q[1]], [b[0] + q[0], y, b[1] + q[1]], [a[0] + p[0], y, a[1] + p[1]], c, m, [0, 1, 0]); }
 }
 export const fine = (a, b, most = 6) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / most)); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };

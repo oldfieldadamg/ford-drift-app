@@ -1,5 +1,5 @@
 // Drives the built game, from the website's main page, with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id, tandem:<track> ...]
 // "bench": only the benchmark cars and tracks, for checks during work. Everything (no names) before a release.
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
@@ -39,9 +39,11 @@ import { seat } from './drive-seat.mjs';
 import { soundChecks } from './drive-sound.mjs';
 import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
+import { placeOf } from '../app/src/core/layouts.js';
 
 // A baseline, high grip, a rear engine, a truck, low power with the heaviest model; then sliding, drift, grip, hills, jumps and the strip.
 const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
+const once = id => placeOf(id) === id || id === 'usairfull' || id === 'usairpad'; // the layouts of a raceway share their scenery: its first, its longest and its pad stand for all, a name drives any other
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.webmanifest': 'application/json', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
@@ -488,11 +490,11 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { if (args.includes('--jobs=1')) for (const part of [phone, gamepad, gamepadOnPhone]) await part(); else await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
+  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
-    for (const t of V39_TRACKS) queue.push([t, 'toyota_ae86_trueno', 'tandem']);
+    for (const t of V39_TRACKS.filter(once)) queue.push([t, 'toyota_ae86_trueno', 'tandem']);
     queue.push(['drag', undefined, 'drag', { dOpp: 'toyota_ae86_trueno' }]);
   }
   if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks

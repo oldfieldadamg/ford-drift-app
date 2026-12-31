@@ -319,7 +319,7 @@ function plant(X, wood, free) {
     const d = wide.get(key); return d - off > 4500 || d - off > 3000 && d + off < 4500 ? d : away(x, z);
   };
   wood.each((x, z, tall, dense, G) => {
-    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core || X.site?.kind === 'raceway' ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
+    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : X.site?.kind === 'raceway' ? 1.5 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));

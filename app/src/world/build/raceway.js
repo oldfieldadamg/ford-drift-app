@@ -72,12 +72,17 @@ function blocks(X, line) {
 /** Black lines that sliding cars left, mostly where they drift: two for each car, closer together the more it stood across. */
 function rubber(X) {
   const { T } = X, rnd = mulberry(815), on = (x, z) => T.circuit.map.at(x, z) === 4;
-  const mark = (line, wide) => { let part = []; const end = () => { if (part.length > 2) { const k = 0.36 + 0.3 * rnd(); strip(X, part, wide, 0.44 + rnd() * 0.1, X.pave(...part[part.length >> 1]).map(v => v * k), ASPHALT); } part = []; }; for (const p of line) { if (on(...p)) { part.push(p); if (part.length > 9) { const last = part.at(-1); end(); part.push(last); } } else end(); } end(); };
+  const round = l => [l[0], ...l.slice(1).flatMap((b, i) => { const a = l[i], at = k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; return [at(0.25), at(0.75)]; }), l.at(-1)];
+  const mark = (line, wide) => { // thin where it begins and ends
+    const k = 0.4 + 0.32 * rnd(), y = 0.44 + rnd() * 0.1; let part = [];
+    const end = () => { if (part.length > 2) strip(X, round(part), t => wide * Math.min(1, 0.12 + 7 * Math.min(t, 1 - t)), y, X.pave(...part[part.length >> 1]).map(v => v * k), ASPHALT); part = []; };
+    for (const p of line) if (on(...p)) part.push(p); else end(); end();
+  };
   for (const flat of X.site.worn) {
     const p = pairs(flat), n = p.length, tan = p.map((_, i) => { const a = p[(i + n - 2) % n], b = p[(i + 2) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), bend = p.map((_, i) => { const a = tan[(i + n - 6) % n], b = tan[(i + 6) % n]; return a[0] * b[1] - a[1] * b[0]; });
-    for (let k = 0; k < n / 2.4; k++) {
+    for (let k = 0; k < n / 3; k++) {
       const from = Math.floor(rnd() * n), long = 6 + Math.floor(rnd() * 22), off = (rnd() - 0.5) * 5.4, drift = (rnd() - 0.5) * 3.4, angle = 0.35 + rnd() * 0.8; if (Math.abs(bend[from]) < 0.12 && rnd() < 0.7) continue;
-      for (const s of [-0.5, 0.5]) mark(Array.from({ length: long }, (_, i) => { const j = (from + i) % n, o = (off + drift * Math.sin(i / long * 3) - Math.sign(bend[j]) * 0.6 + s * 1.5 * Math.cos(angle)) * M, a = s * 1.5 * Math.sin(angle) * M; return [p[j][0] - tan[j][1] * o + tan[j][0] * a, p[j][1] + tan[j][0] * o + tan[j][1] * a]; }), (0.1 + 0.1 * rnd()) * M);
+      for (const s of [-0.5, 0.5]) mark(Array.from({ length: long }, (_, i) => { const j = (from + i) % n, o = (off + drift * Math.sin(i / long * 3) - Math.sign(bend[j]) * 0.6 + s * 1.5 * Math.cos(angle)) * M, a = s * 1.5 * Math.sin(angle) * M; return [p[j][0] - tan[j][1] * o + tan[j][0] * a, p[j][1] + tan[j][0] * o + tan[j][1] * a]; }), (0.09 + 0.09 * rnd()) * M);
     }
   }
   for (const [x, z, r] of X.site.donuts || []) for (let k = 0; k < 5; k++) { const a0 = rnd() * 6.28, turn = 1.5 + rnd() * 4.5, q = r * (0.8 + 0.4 * rnd()), cx = x + (rnd() - 0.5) * 2, cz = z + (rnd() - 0.5) * 2, m = Math.ceil(turn * q / 0.9); for (const e of [0, 1.1]) mark(Array.from({ length: m }, (_, i) => X.site.L(cx + Math.cos(a0 + turn * i / m) * (q + e), cz + Math.sin(a0 + turn * i / m) * (q + e))), 0.2 * M); }

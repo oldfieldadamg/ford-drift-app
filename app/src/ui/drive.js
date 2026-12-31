@@ -167,7 +167,7 @@ export function drivePage(game, redraw, view) {
       groups.length > 1 && el('select', { key: 'track-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, ['all', ...groups].map(v => el('option', { value: v, selected: v === view.filter }, GROUPS[v] || 'All tracks'))));
   const back = isReversed(now.track), layouts = pair?.both && Object.fromEntries(Object.entries(pair.of).filter(([id]) => !isReversed(id) && listedFor(id, type, side, own)));
   const which = pair && el('div.rows.tight', {}, choice(pair.both ? { label: pair.label, key: 'pair', options: layouts, value: courseOf(now.track), onchange: id => pick(turned(id, back)) } : { label: pair.label, key: 'pair', options: pair.of, value: now.track, onchange: pick }), // right below the cards, or nobody finds the second course
-    pair.both && choice({ label: 'Direction', key: 'pair-way', options: { on: 'As usual', back: `The other way around${pair.back[courseOf(now.track)] ? `, "${pair.back[courseOf(now.track)]}"` : ''}` }, value: back ? 'back' : 'on', onchange: v => pick(turned(now.track, v === 'back')) }));
+    pair.both && choice({ label: 'Direction', key: 'pair-way', options: { on: 'Usual way', back: pair.back[courseOf(now.track)] ? `Reversed, "${pair.back[courseOf(now.track)]}"` : 'Reversed' }, value: back ? 'back' : 'on', onchange: v => pick(turned(now.track, v === 'back')) }));
   const trackPicker = () => [
     ...(opts.tgrid ? [find, box, found, which] : [box, found, which, find]), // a long grid is searched from above; a strip stays high on a phone's small page
     el('p.about', {}, el('b', {}, c.name), length && ` ${length}${c.open ? ' from start to finish' : ' lap'}`, el('br'), c.desc),
