@@ -9,8 +9,9 @@ import { capBeg, capEnd, looseWall } from './capture.js';
 import { corner as key, Corners, createKept } from './corners.js';
 import { buildBurnYard } from './burnyard.js';
 import { buildCentral, coreOf } from './central.js';
-import { CLOSE, FAR, ROUGH, SMALL } from './chunks.js';
+import { CLOSE, FAR, MARKS, ROUGH, SMALL } from './chunks.js';
 import { growConcourse, layConcourse, openConcourse, raiseConcourse } from './concourse.js';
+import { growDearborn, layDearborn, openDearborn, raiseDearborn } from './dearborn.js';
 import { METRE as PERSON } from './people.js';
 import { placePosts } from './posts.js';
 import { buildRoads } from './road.js';
@@ -51,11 +52,14 @@ function buildLand(X, land, lane, woods) {
     }
     const h = s / 2, x = X_(i + h), z = Z_(j + h), reach = s * U * 0.71, m = away(x, z), d = m - reach;
     if (m + reach < (rough ? -40 : -26)) return; // under the road
+    const map = land.cut, own = map && (land.at(x, z) === 4 || s < 32 && map(X_(i), Z_(j), s)); // asphalt of a proving ground, however far from the lap
     let more = s > 256;
+    if (map && rough && !more && s === ROUGH_CELLS) more = map(X_(i), Z_(j), s); // or its roads would come apart in the distance
     if (!more && s > (rough ? ROUGH_CELLS : LEAST)) {
       const most = d < 60 ? 2 : d < 300 ? 4 : d < 1000 ? 8 : d < 4000 ? 16 : 64;
       more = s > most;
-      if (!more) more = bent(i, j, s, d < 200 ? 0.4 : 0.8 + (d - 200) * 0.0035);
+      if (!more) more = bent(i, j, s, d < 200 || own ? 0.4 : map ? Math.min(2.5, 0.8 + (d - 200) * 0.0035) : 0.8 + (d - 200) * 0.0035);
+      if (!more && map) more = map(X_(i), Z_(j), s);
       if (!more && d < 3000) more = s >= 16 ? land.busy(X_(i), Z_(j), s / 16) : s > (d < 100 ? 1 : d < 500 ? 2 : 4) && land.near(x, z) < reach;
       if (!more && d < 1500 && s > (d < 500 ? 2 : 4)) more = lane(x, z, 300) < reach;
     }
@@ -93,7 +97,7 @@ function buildLand(X, land, lane, woods) {
     for (const [i, j, s] of leaves) {
       if (main.a.length > FULL) flush();
       const round = [[i, j]], u = i + s, v = j + s; between(i, j, u, j, round); round.push([u, j]); between(u, j, u, v, round); round.push([u, v]); between(u, v, i, v, round); round.push([i, v]); between(i, v, i, j, round);
-      const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b))), busy = s < 16 && land.busy(X_(i), Z_(j), 1), kinds = busy ? p.map(q => land.at(q[0], q[1])) : [0], most = Math.max(...kinds);
+      const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b))), busy = land.cut || s < 16 && land.busy(X_(i), Z_(j), 1), kinds = busy ? p.map(q => land.at(q[0], q[1])) : [0], most = Math.max(...kinds);
       const c = p.length > 4 ? P(X_(i + s / 2), Z_(j + s / 2), s > 1 ? high(i + s / 2, j + s / 2) : low(X_(i + s / 2), Z_(j + s / 2))) : null, put = kinds.some(k => k !== most) ? (() => { const rest = kinds.find(k => k !== most); for (const q of c ? [...p, c] : p) q.e = Math.min(land.off(most, q[0], q[1]), 60); return (...t) => cut(t, most, rest); })() : (...t) => tri(...t, most);
       if (c) p.forEach((a, q) => put(a, p[(q + 1) % p.length], c)); else { put(p[0], p[1], p[2]); put(p[0], p[2], p[3]); }
     }
@@ -203,7 +207,7 @@ function drawBuildings(X) {
       for (const [q, r, s] of [[a, d, r0], [b, c, r1]]) { main.tri(e(q), e(r), s, wall, 0); }
     } else for (const t of triangles(p)) { const [a, b, c] = t.map(i => [p[i][0], top, p[i][1]]); main.tri(a, b, c, roof, 0, [0, 1, 0]); }
     if (own) own.draw(X, walls); else if (shop) drawRoof(X, p, top, size);
-    if (!open && roadQuery(null, T, ...p[0], 1500).d < 900) for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * turn, nz = -(b[0] - a[0]) / l * turn; if (l > 6) rec.b.push([(a[0] + b[0]) / 2 - nx * 4, (a[1] + b[1]) / 2 - nz * 4, l / 2, 4, heading(a, b)]); }
+    if (!open && (T.circuit.grounds || roadQuery(null, T, ...p[0], 1500).d < 900)) for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * turn, nz = -(b[0] - a[0]) / l * turn; if (l > 6) rec.b.push([(a[0] + b[0]) / 2 - nx * 4, (a[1] + b[1]) / 2 - nz * 4, l / 2, 4, heading(a, b)]); }
   }
 }
 
@@ -255,7 +259,7 @@ function drawWalls(X) {
       const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (l < 0.5) continue;
       const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, s = far(x - dz * 9, z + dx * 9) > far(x + dz * 9, z - dx * 9) ? 1 : -1, nx = -dz * s, nz = dx * s, d = far(x, z), turn = heading(a, b); // n: away from the road
-      if (d < 1400) { if (kind === 0) rec.concrete.push(rec.b.length); rec.b.push([x + nx * 5, z + nz * 5, l / 2 + 1, 6.6, turn]); const w = LOOSE[kind]; if (w) looseWall(X, w[0], Math.max(1, Math.ceil(l / 42)), w[1] * s, w[2], w[3]); }
+      if (d < 1400 || T.circuit.grounds) { if (kind === 0) rec.concrete.push(rec.b.length); rec.b.push([x + nx * 5, z + nz * 5, l / 2 + 1, 6.6, turn]); const w = LOOSE[kind]; if (w) looseWall(X, w[0], Math.max(1, Math.ceil(l / 42)), w[1] * s, w[2], w[3]); }
       const m = Math.max(1, Math.ceil(l / 42)), at = (k, o) => [a[0] + dx * l * k / m + nx * o, a[1] + dz * l * k / m + nz * o];
       const face = (k, o0, y0, o1, y1, c, mat, n, wide = 1) => { const q = [[...at(k, o0), y0], [...at(k + wide, o0), y0], [...at(k + wide, o1), y1], [...at(k, o1), y1]].map(v => [v[0], v[2], v[1]]); main.quad(...q, c, mat, n); };
       const fenced = kind === 0 && d < T.width / 2 + 260;
@@ -270,6 +274,8 @@ function drawWalls(X) {
         } else if (kind === 3 && X.site) { stacks(main, at, k, Math.max(1, Math.round(l / m / 6.6)), [-nx, -nz]);
         } else if (kind === 3) {
           const n = Math.max(1, Math.round(l / m / 6.6)); for (let t = 0; t < n; t++) { const q = at(k + (t + 0.5) / n, 3); main.lathe([[3.3, 0], [3.3, 9.5], [0, 9.5]], 7, (t >> 1) % 2 ? [0.85, 0.85, 0.86] : [0.07, 0.07, 0.08], 0, q[0], 0, q[1]); }
+        } else if (kind === 5) { // the brick wall of 1951, with a light cap
+          const c = [0.47, 0.27, 0.2]; for (const [o, s] of [[0, -1], [3, 1]]) face(k, o, -6, o, 23, c, 18, [nx * s, 0, nz * s]); face(k, -0.4, 23, 3.4, 23, [0.66, 0.63, 0.57], 7, [0, 1, 0]); for (const [o, s] of [[-0.4, -1], [3.4, 1]]) face(k, o, 21.8, o, 23, [0.6, 0.57, 0.51], 7, [nx * s, 0, nz * s]);
         } else if (kind === 4) { const c = [0.16, 0.25, 0.1]; face(k, -4, -2, -3, 15, c, 0, [-nx, 0.3, -nz]); face(k, -3, 15, 3, 15, c, 0, [0, 1, 0]); face(k, 4, -2, 3, 15, c, 0, [nx, 0.3, nz]); }
         if (kind === 2 || fenced) { // wire: posts and lines, as thin as it looks from the car
           const y = fenced ? 10 : 0, up = fenced ? 24 : 19, o = fenced ? 2 : 0, l1 = l / m; face(k, o, y - 1, o, y + up, post, 10, [-nx, 0, -nz], 0.9 / l1);
@@ -367,7 +373,7 @@ function tilt(T, a) {
 /** X: from scene.js. */
 export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
-  rec.off++; X.map = keepOff(X); bridge(X); if (T.circuit.site) openConcourse(X);
+  rec.off++; X.map = keepOff(X); bridge(X); const [open, lay, raise, grow] = T.circuit.grounds ? [openDearborn, layDearborn, raiseDearborn, growDearborn] : [openConcourse, layConcourse, raiseConcourse, growConcourse]; if (T.circuit.site) open(X);
   if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
   const far = T.cruise ? townLayer(X) : undefined;
@@ -375,16 +381,16 @@ export function buildCircuit(X) {
     const road = T.cruise ? drawStreet : drawRoad;
     road(X, T.cruise ? 2 : 1); lift(() => CLOSE); road(X, T.cruise ? 8 : 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);
-    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else { drawBoards(X); v26Scene(X); } if (X.site) layConcourse(X); lift();
+    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else if (!T.circuit.grounds) { drawBoards(X); v26Scene(X); } if (X.site) { if (T.circuit.grounds) lift(); lay(X); } lift(T.circuit.grounds ? () => MARKS : undefined);
   }
   drawWalls(X); lift(() => SMALL);
-  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raiseConcourse(X); X.flushWide(far); if (T.cruise) closeTown(X, null);
+  drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raise(X); X.flushWide(far); if (T.cruise) closeTown(X, null);
   const spots = new Set(), mark = (x, z) => spots.add(`${Math.floor(x / 24)},${Math.floor(z / 24)}`);
   for (const b of rec.b) { const c = Math.cos(b[4]), s = Math.sin(b[4]); for (let u = -b[2]; u <= b[2]; u += 14) for (let v = -b[3]; v <= b[3]; v += 14) mark(b[0] + u * c + v * s, b[1] - u * s + v * c); }
   for (const [, , flat] of X.map.buildings) { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 20) for (let z = Math.min(...zs); z < Math.max(...zs); z += 20) if (inPolygon(p, x, z)) mark(x, z); }
   const clear = (x, z) => [-9, 9].every(u => [-9, 9].every(v => !spots.has(`${Math.floor((x + u) / 24)},${Math.floor((z + v) / 24)}`)));
   X.inWall = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].some(k => spots.has(`${Math.floor((x + r * Math.cos(k * Math.PI / 4)) / 24)},${Math.floor((z + r * Math.sin(k * Math.PI / 4)) / 24)}`));
-  X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0;
-  X.across?.(); plant(X, wood, X.free); if (X.site) growConcourse(X); X.flushWide(); if (!T.circuit.core && !T.cruise) placePosts(X, lane);
+  X.free = (x, z, room = 0) => roadQuery(null, T, x, z, 400).d > X.hw + 12 + room && clear(x, z) && lane(x, z, 90) > 4 + room * 0.4 && land.at(x, z) === 0 && (!land.cut || land.off(4, x, z) > 6 + room);
+  X.across?.(); plant(X, wood, X.free); if (X.site) grow(X); X.flushWide(); if (!T.circuit.core && !T.cruise && !T.circuit.grounds) placePosts(X, lane);
   rec.off--;
 }
