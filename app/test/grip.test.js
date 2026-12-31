@@ -25,7 +25,7 @@ function hold(car, mph, input, { mode = 'ta', sky = 'clear' } = {}) {
     if (i >= 120) { out.side += Math.abs(turn) / DT * s * UNIT / G / n; out.long += (s - v) / DT * UNIT / G / n; }
     c.vx *= v / s; c.vy *= v / s;
   }
-  return { ...out, stops: -v4pBrakeU(sim, null, c.car, v, 1) * UNIT / G, limit: latLimit(c.car, sim.params, sim.params.grip, v * UNIT) / G };
+  return { ...out, stops: c.v4pB && -v4pBrakeU({}, c, c.v4pB.car, v, 1) * UNIT / G, limit: latLimit(c.car, sim.params, sim.params.grip, v * UNIT) / G };
 }
 
 // The limit is what a whole car holds on a circle with the gas on. Rolling free, its four tyres give up to 6% more; slowly, with the front wheels turned far, less.
@@ -36,7 +36,7 @@ for (const car of CARS) test(`${car} corners at its limit and not above it`, () 
   }
 });
 
-test('the limits are the published figures and a quarter', () => {
+test('the limits are the published figures', () => {
   for (const [car, g] of [['ford_mustang_gtd_2025', 1.17], ['porsche_911_gt3rs_992_2023', 1.18], ['mustang', 1.11], ['chevrolet_corvette_c8', 1.03]]) {
     const { limit } = hold(car, 45, { steer: 1 });
     assert.ok(Math.abs(limit / g - 1) < 0.06, `${car}: ${limit}`);

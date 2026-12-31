@@ -4,6 +4,16 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 **Updated:** Dec 30, 2026. **7.0 is live** (PR 34, main 9888b945, Dec 30, 2:34 PM ET). **7.1 is on `/test/`** from `claude/project-thread-ddwlg6` and waits for Adam: they have not said that it may be released, or named a version for the driver. Adam wants to try each version from one page, not many.
 
+## The simpler game (this branch, `claude/project-thread-gh6wmu`, on top of 7.1; not in 7.1)
+
+Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`. Nothing here is released, and Adam has not driven it yet.
+
+- `/test-simple/` has everything but the grip, `/test-grip/` the same with the real grip outside Drift (71af341f; the 25% on top of the published figures are gone, so laps get 5 to 7% longer). Adam decides on the grip after driving both. The release that brings it needs `BOARDS` = its version.
+- Drift keeps leaning 20% less than real (`DRIFT_LEANS` in `chassis.js`), because the old 25% was in there too and Adam likes how Drift drives.
+- With the real grip a drive mode still changes the tires without a part: Dark Horse SC 1.11 g in Sport / Track (published), 0.94 in Stock, 1.14 in Drag.
+- v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
+- River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
+
 ## Now: 7.1, on trial
 
 - **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).
@@ -36,7 +46,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Crash test dummy ("Tbd") and stiffer doors: only on `/test-crash/`, `claude/project-thread-hxqnjt`.
 - 21 old test pages were removed from `main` on Dec 30 (459d238e); their last state is in bb005386.
 - **Keep `/test-exhaust/` (the exhaust bench)** whenever test pages are cleaned up: Adam wants it pinned (Dec 30).
-- The SHOP's prices, whether Simple is enough, and whether locked sliders are welcome.
+- Whether Simple is enough in the SETUP, and whether locked sliders are welcome.
 
 ## Next
 
@@ -85,12 +95,10 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 - Dark Horse sits on the rev limiter in 1st in Drift with automatic gears.
 - The Simulation tyre model runs wide with the Corvette, Ford GT and 911 in the drift bot.
 - The tandem drift bot works on 8 tracks only.
-- Phones have no boost button, so nitrous does nothing there (in both games).
 
 ## Waiting on Adam
 
 - These were left out. Does he want any back: the car lift in the 3D view, making or removing whole car packs, "Cars from the website" and PLAY TEST SOUND?
-- Should phones get a boost button? v4.8 has none, so for now the new game has none.
 - A drive on his phone at `/?fps`: tilt direction and strength (iPhone asks for permission after START), level horizon, two thumbs at once, notch and home bar, full screen or Add to Home Screen, turning the phone mid-run, and the frame rate on `/?track=haruna&fps`, also in the cockpit (CAM).
 - How does it sound, on his computer and his phone? On an iPhone the ring/silent switch may mute it.
 - Does the map in the Track Builder load, and does AUTO-TRACE find a track he knows?
