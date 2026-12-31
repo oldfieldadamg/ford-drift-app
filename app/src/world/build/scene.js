@@ -18,6 +18,7 @@ import { buildPadScene } from './pads.js';
 import { buildRoads } from './road.js';
 import { v27Scene, v29Crowds, v30Gallery } from './roadside.js';
 import { buildStands } from './stands.js';
+import { buildStrip } from './strip.js';
 import { addUrban } from './urban.js';
 
 /**
@@ -91,7 +92,7 @@ export function buildWorld({ key, track: T, pad, woods = false, groves = false, 
   chunks.add(main.a,null,()=>FAR);main.a.length=0;
  }
  if(T.pad)buildPadScene(X);else{
-  buildRoads(X);if(T.area)buildDirtPad(X);flush();
+  buildRoads(X);if(T.area)buildDirtPad(X);if(T.dragStrip)buildStrip(X);flush();
   buildStands(X);
   if(TG)v30Gallery(X);else{v29Crowds(X);placeWorkers(X);}
   for(let s=-1;s<=1;s+=2)for(let k=0;k<6;k++){const p=at(0,k*40-80,s*(hw+26));if(!onRoad(p[0],p[1],8))X.cones.push(p);} // start straight

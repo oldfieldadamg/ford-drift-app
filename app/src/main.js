@@ -447,7 +447,7 @@ async function start() {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids, oneBar: touch.oneBar }, dt);
     const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed }, pose);
     const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
     view.roll = tilt.horizon(tilting(), opts(), dt);

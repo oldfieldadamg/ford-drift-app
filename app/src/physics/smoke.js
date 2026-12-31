@@ -1,4 +1,5 @@
 // Smoke of sliding tyres on asphalt: how much, where it leaves the tyre and how it moves on. render/smoke.js draws it. What it follows, with sources: docs/smoke.md
+import { cooling } from './burnout.js';
 import { CAR, WR } from './car-data.js';
 import { curCar, lookOf } from './cars.js';
 import { doorPsi } from './chassis.js';
@@ -38,11 +39,11 @@ export const HEAT = {
 
 /**
  * How much rubber smokes, in W, and the tread's heat after dt. own: { at: \u00b0C of the whole tread }.
- * w: { v: m/s that it slides, roll: m/s of the tread around the wheel, load: N, force: N if known, or grips: 0 to 1, how much of its grip is used, tyre: { wide, tall: m, air: Pa } }
+ * w: { v: m/s that it slides, roll: m/s of the tread around the wheel, load: N, force: N if known, or grips: 0 to 1, how much of its grip is used, tyre: { wide, tall: m, air: Pa }, cools: share of the usual cooling, if known }
  */
 export function rubbed(own, w, dt) {
   const H = HEAT, { wide, tall, air } = w.tyre, size = wide * Math.PI * tall / H.size, grip = Math.max(0.4, H.grip - H.fades * own.at), force = w.force ?? grip * w.load * (w.grips ?? 1), work = force * w.v;
-  own.at += (H.into * work + H.rolls * w.load * Math.abs(w.roll) - H.sheds * size * (own.at - H.air)) * dt / (H.store * size);
+  own.at += (H.into * work + H.rolls * w.load * Math.abs(w.roll) - H.sheds * size * (w.cools ?? 1) * (own.at - H.air)) * dt / (H.store * size);
   if (!(work > 0)) return own.flash = 0;
   const long = w.load / (air * wide * H.across), under = Math.min(H.longest, long / Math.max(Math.abs(w.roll), 0.1)); // s that a piece of tread is on the road
   own.flash = 2 * H.into * (force / w.load) * air / H.land * w.v * Math.sqrt(under / Math.PI) / H.soaks; // a thick body whose surface is heated evenly for so long
@@ -128,6 +129,6 @@ export function slidesOf(sim, c, vf, vl, inp, dt) {
     const load = S.load[i], front = i < 2, roll = (road ? S.w : S.each)?.[i] ?? S.w[i >> 1], grips = Math.min(1, S.slip[i]); // up to the best slip the force still grows
     if (!(load > 50)) return undefined;
     const x = vf - av * (i % 2 ? -1 : 1) * (car.wid / 2 - 2), y = vl + (front ? 1 : -1) * av * car.len * 0.3, r = roll / V4PU; // how this wheel moves over the road
-    return { over: front ? [x - r * cd, y - r * sd] : [x - r, y], roll, load, force: road ? Math.hypot(road.along[i], road.aside[i]) : undefined, grips, tyre: own.rubber.tyres[i >> 1] };
+    return { over: front ? [x - r * cd, y - r * sd] : [x - r, y], roll, load, force: road ? Math.hypot(road.along[i], road.aside[i]) : undefined, grips, tyre: own.rubber.tyres[i >> 1], cools: c.dg ? cooling(vf * V4PU, roll) : 1 };
   }), { m: +sim.P.mass || 1500, v: Math.hypot(vf, vl) * V4PU, h: (c.gh || 0) * V4PU, engine: own.rubber.engine, gas: inp.throttle }, dt);
 }
