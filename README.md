@@ -55,7 +55,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Real grip outside Drift:** corners and stops as in the road tests. One drive mode for asphalt, Grip, in place of Sport / Track, Stock and Drag; only tires and parts change the grip. Lap and stage times on asphalt and the online boards start over.
 - **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
 - **Ackermann:** both front wheels from above under the slider.
-- The banner over the start has the game's name and no Ford Racing logo.
+- The banner over the start and the long signs on pit buildings, towers and grandstands carry the game's name in place of Ford Racing.
 
 ### v7.1: Tandem and the driver
 

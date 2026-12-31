@@ -2,27 +2,35 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 31, 2026. **7.1 is live** (from `claude/project-thread-ddwlg6`), after Adam's "Yes all of it" (Dec 31, 12:02 PM ET) to "Should all of 7.1 go live, or only the new tandem?". It holds 7.0.1 (the new DDC, `docs/ddc.md`). Adam wants to try each version from one page, not many.
+**Updated:** Dec 31, 2026. **7.1 is live** (PR 35, main 6388e029, 2:19 PM ET). **7.2 is on `/test/`** from `claude/project-thread-ddwlg6` after Adam's "Yes and will do" (Dec 31) to "Should I join those four into one 7.2 test version?". That is a test version, not a go-ahead to release. Adam wants to try each version from one page, not many.
 
-## The simpler game (this branch, `claude/project-thread-gh6wmu`, on top of 7.1; not in 7.1)
+## In 7.2, on trial
 
-Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`. Nothing here is released.
+The four parts below: the simpler game with real grip, the prepped Drag Strip, USAIR and Grange, and the drawing of the Ackermann angles (`ui/ackermann-view.js`). Changes to them belong on `claude/project-thread-ddwlg6` now. `BOARDS` is 7.2: grip and drag times changed.
 
-- Adam drove both test pages and keeps the real grip outside Drift ("Real grip feels good, let's keep it", Dec 31). `/test-grip/` has the branch as it is, `/test-simple/` is gone. The release that brings it needs `BOARDS` = its version; lap and stage times on asphalt start over by themselves (`road72` in `core/new-grip.js`).
+- The banner over the start and the long signs of pit buildings, the Japanese tower and the American water tower say the game's name instead of Ford Racing (Adam, Dec 31: "remove ford racing logo from the big banner"). The small feather flags beside the older tracks still have the logo (`data/images/ford-racing.jpg`, `mFR` in `world/build/stands.js`).
+- Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
+- Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+
+## The simpler game (`claude/project-thread-gh6wmu`)
+
+Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`.
+
+- Adam drove both test pages and keeps the real grip outside Drift ("Real grip feels good, let's keep it", Dec 31). `/test-grip/` has the branch as it is, `/test-simple/` is gone. Lap and stage times on asphalt start over by themselves (`road72` in `core/new-grip.js`).
 - Drift keeps leaning 20% less than real (`DRIFT_LEANS` in `chassis.js`), because the old 25% was in there too and Adam likes how Drift drives.
 - Drive modes no longer change grip without a part (Adam, Dec 31). Stock, Sport / Track and Drag were the same car but for that, so they are one mode, Grip. Corners and launches stay as they were, stops now match the road tests: Dark Horse SC 70-0 in 132 ft (published 131), before 117.
 - The racing line shows red sooner where bumps make the wheels light (`light` in `lineGround()`): up to 7.1 three cars that followed it left the road at the Nürburgring.
 - Seen, not fixed: in about 1 of 1,000 simulated hits a piece of a fence or a stone stays 30 to 40 cm inside the Raptor's front for a moment (`physics/wreck.js`).
-- v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
+- v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more.
 - River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
 
-## On trial by itself: USAIR and Grange
+## USAIR and Grange
 
-- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`, source only; `docs/usair.md`, `docs/grange.md`), on `/test-usair/`. It contains the simpler game with the real grip and the DDC branch. Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
+- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`; `docs/usair.md`, `docs/grange.md`). Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
 
 ## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
 
-On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with a separate brake pedal, a smooth rival and one that can be beaten; all three are in since Dec 31, afternoon, not judged yet (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it. The stutter was in every other car, races and tandem too: `nextPose()` in `render/pose.js`; the live 7.0 has it.
+On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with a separate brake pedal, a smooth rival and one that can be beaten; all three are in since Dec 31, afternoon, not judged yet (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it. The stutter was in every other car, races and tandem too: `nextPose()` in `render/pose.js`; the live 7.0 has it.
 
 ## In 7.1, now live
 
@@ -31,7 +39,7 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - **MotorLand SP** (151a145f of `claude/project-thread-xffilb`, `docs/motorland.md`): the real course, the track that Drift starts on, with judged run and 141 parked cars. Adam read 30 FPS and less in the cockpit in its infield; with 27% less work per picture 36 to 39. Since then cabin and landscape share the small picture (`together()` in `render/renderer.js`), 28 to 39% less time per picture here, not read on the phone yet.
 - **Reloads at MotorLand SP, solved** (`claude/project-thread-xffilb`, `docs/reloads.md`; Adam, Dec 31: "Keeps resetting in 7.1 on motorland even outside the car", report 8D69K-TW4A6): it was `flat` values in our shaders, for which Safari makes new memory with every piece drawn, 500 a picture there and 22 to 35 elsewhere. Now none on any track. Adam since: "Ran several laps no reset, fps in mid 40s now at the heaviest".
 - **Tandem** (6f1461a5 of `claude/project-thread-j9wfap`, `docs/tandem.md`): the other car really drives, as lead or as chase car. **Practice without zones** (`save.gm.plain`). **One switch for drift** with the Angle kit (`docs/drift-mode.md`). None judged by Adam.
-- **Ackermann** (f9c3b0c5 of `claude/project-thread-l0id4v`, "Ackermann" in `docs/suspension.md`): slider in degrees with the angle kit, factory figures without it (only the Silvia's is published). Since then, not in `/test/` yet: a drawing of both front wheels under the slider, and the car in the shop turns its wheels along (`/test-ackermann/`). Not judged.
+- **Ackermann** (f9c3b0c5 of `claude/project-thread-l0id4v`, "Ackermann" in `docs/suspension.md`): slider in degrees with the angle kit, factory figures without it (only the Silvia's is published). Not judged.
 - **Slip angles** (e9782425 of `877kah`; Adam: below 15 degrees the car snaps back; grip cars should rotate; picked "Both fixes"): outside Drift the rear grip follows tyre widths and weight and the help eases the steering of a sliding car; in Drift the help catches from 15 degrees. Section 7 of `docs/drift-evidence.md`. Not driven by Adam yet.
 - **Quicker loading** (59c5771a of `claude/project-thread-prw9sn`; "Nothing may hold up the page" in `CLAUDE.md`): shaders made one by one before they are seen, tracks built faster. The driver's and the parked cars' are made ahead too, since the join. Not measured on a phone.
 - **Drift zones** and Irwindale (`ow8w11`, `docs/drift-zones.md`, `docs/irwindale.md`): not judged.
