@@ -1,1 +1,0 @@
-var e=new URL(`f150_raptor_r-DJq6H-Jc.bin`,import.meta.url).href;export{e as default};

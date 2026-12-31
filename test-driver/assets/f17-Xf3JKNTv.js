@@ -1,1 +1,0 @@
-var e=new URL(`f17--_thPMff.bin`,import.meta.url).href;export{e as default};

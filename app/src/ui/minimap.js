@@ -26,7 +26,7 @@ export function framing({ vx, vy }, view) {
 
 export function createMinimap(canvas) {
   const g = canvas.getContext('2d');
-  let T, lines, mode = 'off', picture, x0, y0, scale, reach, at, px, dots, last = 0;
+  let T, lines, mode = 'off', picture, grounds, x0, y0, scale, reach, at, px, dots, last = 0;
 
   const trace = (c, line) => { c.beginPath(); line.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
   function across(c, i, half, colour, wide) { // a line over the road
@@ -60,6 +60,14 @@ export function createMinimap(canvas) {
     c.stroke();
     c.fill();
   }
+  /** All the asphalt of a proving ground, so that its crossovers show: one pixel for each 2 m, from the map of its edges. */
+  function paved() {
+    const { nx, nz, d } = T.survey.grid, all = Object.assign(document.createElement('canvas'), { width: nx, height: nz }), c = all.getContext('2d'), p = c.createImageData(nx, nz);
+    for (let i = 0; i < d.length; i++) p.data.set([205, 214, 232, clamp(60 - d[i] * 6, 0, 115)], i * 4);
+    c.putImageData(p, 0, 0);
+    return all;
+  }
+  const ground = c => { if (!grounds) return; const { x0, z0, G, nx, nz } = T.survey.grid; c.drawImage(grounds, x0 - G / 2, z0 - G / 2, nx * G, nz * G); };
   /** The whole track, drawn once. */
   function paint(size) {
     picture = document.createElement('canvas');
@@ -68,6 +76,7 @@ export function createMinimap(canvas) {
     c.scale(1 / u, 1 / u);
     c.translate(-x0, -y0);
     if (T.area) pad(c, u);
+    ground(c);
     roads(c, lines, [['rgba(0,0,0,.5)', 20 * u], ['#ffffff', 12 * u]]);
     if (T.park) lab(c, w);
     T.park?.trails.forEach((t, i) => roads(c, [lines[i]], [[t.colour, w * 0.7]]));
@@ -80,6 +89,7 @@ export function createMinimap(canvas) {
       canvas.hidden = !T || T.pad || T.endless && !T.endless.way && !T.endless.ways || T.dragStrip || wish === 'off';
       if (canvas.hidden) { mode = 'off'; return; }
       lines = linesOf(T);
+      grounds = T.circuit?.grounds && T.survey.grid ? paved() : undefined;
       const A = T.area, all = [...lines.flat(), ...(A ? [[A.x0, A.z0], [A.x1, A.z1]] : [])], pad = T.width * 0.8, [xs, ys] = [0, 1].map(j => all.reduce(([a, b], p) => [Math.min(a, p[j]), Math.max(b, p[j])], [Infinity, -Infinity]));
       const size = Math.max(xs[1] - xs[0], ys[1] - ys[0]) + pad * 2;
       x0 = (xs[0] + xs[1] - size) / 2;
@@ -135,6 +145,7 @@ export function createMinimap(canvas) {
         });
         const w = Math.max(T.width * 0.5, 3.5 * dots * u), n = T.pts.length, from = nearest(T, x, y), count = Math.ceil(reach * 1.25 / Math.max(1, T.len / n));
         if (T.area) pad(g, u / 4);
+        ground(g);
         roads(g, near, [['rgba(0,0,0,.5)', w + 5 * u], ['#ffffff', w]]);
         if (T.park) lab(g, w);
         if (T.park) T.park.trails.forEach((t, i) => roads(g, [lines[i]], [[t.colour, Math.max(T.width * 0.42, 3 * u)]])); // each trail in the colour of its posts

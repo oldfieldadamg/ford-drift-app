@@ -92,12 +92,12 @@ export function plantGroves(X, gaps) {
 
 /** What covers the ground around the car, for render/grass.js. free: of the world's gaps. ground: its colour. sort: as in sortOf(). */
 export function meadow(T, pad, free, ground, sort) {
-  const lawn = T.circuit?.core?.speedway, sim = { SKID: pad }, hw = T.width / 2, { straw } = sortOf(T.theme, sort), STRAW = [0.86, 0.74, 0.47];
+  const mown = !!T.circuit?.grounds, lawn = mown || T.circuit?.core?.speedway, sim = { SKID: pad }, hw = T.width / 2, { straw } = sortOf(T.theme, sort), STRAW = [0.86, 0.74, 0.47];
   const green = ground.map(v => v * 1.45), dry = ground.map((v, i) => (straw === 1 ? v * 0.7 + STRAW[i] * 0.42 : v * 1.3 + STRAW[i] * 0.12));
   return (x, z, chance) => {
     const q = trackQuery(sim, T, x, z, hw + 330), off = q.d - hw, patch = patches(x / 70, z / 70, 41), tall = patches(x / 230, z / 230, 42);
     if (off < 99 || off < 194 && Math.abs(T.kap?.[q.mi] || 0) > 1 / 650 || !free(x, z)) return undefined; // run-off and gravel traps
-    if (lawn && off < 1500) return chance < 0.5 + 0.3 * patch ? { kind: 0, high: 0.9 + 0.7 * tall, tint: [green, dry][+(patch > 0.6)] } : undefined;
+    if (lawn && (mown || off < 1500)) return chance < 0.5 + 0.3 * patch ? { kind: 0, high: 0.9 + 0.7 * tall, tint: [green, dry][+(patch > 0.6)] } : undefined;
     if (straw === 1) return chance < 0.1 + 0.2 * patch ? { kind: 1, high: 5 + 3 * tall, tint: dry } : undefined;
     const low = Math.min(1, 0.45 + (off - 99) / 260); // mown beside the track
     if (chance > 0.35 + 0.5 * patch + 0.25 * low) return undefined;

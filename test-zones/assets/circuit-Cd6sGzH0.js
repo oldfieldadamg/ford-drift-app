@@ -1,1 +1,0 @@
-var e=new URL(`circuit-BY4XR2qj.bin`,import.meta.url).href;export{e as default};

@@ -42,8 +42,8 @@ export function buildRoads(X){
   // asphalt (extra routes sit a hair higher so the join is clean)
   if(!T.circuit)ribbon(-hw,hw,0.3+ri*0.01,()=>asp,DS?11:12); // a real circuit brings its own, circuit.js
   if(DS){const rut=[asp[0]*0.78,asp[1]*0.76,asp[2]*0.74];[-1,1].forEach(sd=>ribbon(sd*hw*0.4-7,sd*hw*0.4+7,(T.elev?0.9:0.33)+ri*0.01,()=>rut,11));}
-  // kerbs (inside of corners)
-  const kerbOn=i=>!DS&&!TG&&Math.abs(R.kap[i])>1/1100;
+  // kerbs (inside of corners), not on the roads of a proving ground
+  const kerbOn=i=>!DS&&!TG&&!T.circuit?.grounds&&Math.abs(R.kap[i])>1/1100;
   const kc=i=>X.look?X.look.kerbs[Math.floor(i/3)%2]:(Math.floor(i/3)%2)?[.85,.08,.1]:[.95,.95,.95];
   ribbon(hw,hw+15,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]>0&&!masked(R,ri,i,hw+7,hw+8))?kc(i):null,8);
   ribbon(-hw-15,-hw,onTop(T,0.5),i=>(kerbOn(i)&&R.kap[i]<0&&!masked(R,ri,i,-hw-7,hw+8))?kc(i):null,8);

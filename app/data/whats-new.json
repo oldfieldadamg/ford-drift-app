@@ -12,6 +12,10 @@
   ["Quicker start", "The first screen comes sooner, tracks load faster, and the first seconds of a run stutter much less. On phones the view from the driver's seat takes a good deal less work to draw, and the mirrors no longer hold up the picture when they first come into view."],
   ["Nissan Silvia", "A new steering wheel, made after photos of the real one."]
  ],
+ "7.0.1": [
+  ["DDC, all of it", "Ford's proving ground in Dearborn around the handling track: every crossover and shortcut, the parking lot, the building in the middle, the control tower, skid pads and oval tracks, traced from a laser scan and open to drive on. The minimap shows them."],
+  ["Shortcuts", "A lap at DDC that takes a crossover does not count in Time trial and Race. Drift and Practice are free."]
+ ],
  "7.0": [
   ["Detroit", "Michigan Central twice, as the drift course of 2013 to 2015 and restored and lit at night, and M1 Concourse with its garages and Event Center, all traced from maps, measurements and photos."],
   ["Woodward Avenue", "A new game type, Cruise: drive from 12 to 14 Mile with traffic, working lights and the shops along the road. No clock, no finish."],

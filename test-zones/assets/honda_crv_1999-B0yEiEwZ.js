@@ -1,1 +1,0 @@
-var e=new URL(`honda_crv_1999-BTiZRomQ.bin`,import.meta.url).href;export{e as default};

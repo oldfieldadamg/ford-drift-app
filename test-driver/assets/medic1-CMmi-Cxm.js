@@ -1,1 +1,0 @@
-var e=new URL(`medic1-qprV8moJ.bin`,import.meta.url).href;export{e as default};

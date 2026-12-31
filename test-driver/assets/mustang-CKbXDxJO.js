@@ -1,1 +1,0 @@
-var e=new URL(`mustang-BD5VeGHf.webp`,import.meta.url).href;export{e as default};

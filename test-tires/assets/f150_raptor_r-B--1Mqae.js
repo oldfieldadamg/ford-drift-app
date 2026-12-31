@@ -1,1 +1,0 @@
-var e=new URL(`f150_raptor_r-DM4z5rdG.webp`,import.meta.url).href;export{e as default};

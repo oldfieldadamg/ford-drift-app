@@ -26,7 +26,7 @@ export function smoothAt({ x0, z0, G, nx, nz, h }, x, z) {
 
 const inside = ({ x0, z0, G, nx, nz }, x, z) => Math.min(x - x0, z - z0, x0 + (nx - 1) * G - x, z0 + (nz - 1) * G - z);
 
-/** T.survey: { fine, wide, far } as in the file, from the finest to the widest (far: may be missing), over: what comes on top of wide near the road of a circuit (tools/circuits/), 0 elsewhere, also: more fine ones, for other places, and edge: { x0, z0, G, nx, nz, d }, how far each point is from the edge of the asphalt, in 1/10 m, minus on the asphalt. Returns what terrain.js wants as T.elev. */
+/** T.survey: { fine, wide, far } as in the file, from the finest to the widest (far: may be missing), over: what comes on top of wide near the road of a circuit (tools/circuits/), 0 elsewhere, also: more fine ones, for other places, and edge: { x0, z0, G, nx, nz, d }, how far each point is from the edge of the asphalt, in 1/10 m (or steps of `step` units), minus on the asphalt. Returns what terrain.js wants as T.elev. */
 export function surveyElev(T) {
   const [fine, wide, far] = ['fine', 'wide', 'far'].map(name => T.survey[name] && readGrid(T.survey[name]));
   const within = (grid, over, around) => (x, z) => { // over: this far inside its border a grid gives way to the wider one
@@ -52,7 +52,7 @@ export function mapEdge(T, x, z) {
   const fx = (x - E.x0) / E.G, fz = (z - E.z0) / E.G, i = Math.floor(fx), j = Math.floor(fz);
   if (i < 0 || j < 0 || i >= E.nx - 1 || j >= E.nz - 1) return Infinity;
   const u = fx - i, v = fz - j, k = j * E.nx + i, d = E.d, s = (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + E.nx] * (1 - u) + d[k + E.nx + 1] * u) * v;
-  return s > 125 ? Infinity : s * 1.017;
+  return s > 125 ? Infinity : s * (E.step || 1.017);
 }
 
 /** How hard the ground presses on each wheel against standing still: less over a crest, more in a dip and where a slope catches a wheel. For tarmac, where the tyres work out the weight shift of driving themselves. */

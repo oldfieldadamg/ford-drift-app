@@ -1,1 +1,0 @@
-var e=new URL(`f15-CNC-Htpk.webp`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`trees-california-CYMRTXxz.bin`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`f07-CDOIVBF_.bin`,import.meta.url).href;export{e as default};

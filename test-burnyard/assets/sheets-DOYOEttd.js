@@ -1,1 +1,0 @@
-var e=new URL(`sheets-lh4KmMv3.webp`,import.meta.url).href;export{e as default};

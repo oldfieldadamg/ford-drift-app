@@ -1,1 +1,0 @@
-var e=new URL(`toyota_corolla_2014-CKz76t3m.bin`,import.meta.url).href;export{e as default};

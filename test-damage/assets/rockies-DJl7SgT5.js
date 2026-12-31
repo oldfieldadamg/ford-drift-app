@@ -1,1 +1,0 @@
-var e=new URL(`rockies-D_8NziQY.bin`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`ford_f100_1970-b7KRRmzW.webp`,import.meta.url).href;export{e as default};

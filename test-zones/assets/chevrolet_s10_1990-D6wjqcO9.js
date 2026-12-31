@@ -1,1 +1,0 @@
-var e=new URL(`chevrolet_s10_1990-BeI9rJFU.webp`,import.meta.url).href;export{e as default};
