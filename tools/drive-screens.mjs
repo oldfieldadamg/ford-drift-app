@@ -203,7 +203,7 @@ async function one(tools, name) {
     await show('drive'); await go('mode-ta'); await show('bests'); await see('best times', true);
     await show('community'); await page.waitForSelector('.shared', WAIT); await see('community tracks', true);
     await show('workshop'); await see('workshop', true);
-    await go('w-copy'); await page.waitForFunction(() => document.querySelector('[data-key="w-name"]'), null, { timeout: 15000 }); await see('workshop with a car', true);
+    await go('w-copy'); await page.waitForFunction(() => document.querySelector('[data-key="w-name"]'), null, WAIT); await see('workshop with a car', true);
     await page.evaluate(() => { game.workshop.close(); }); await page.waitForTimeout(200);
     if (await page.$('dialog[open]')) { await see('popup put away'); await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].at(-1).click()); }
   };
