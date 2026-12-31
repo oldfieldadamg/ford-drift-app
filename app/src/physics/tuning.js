@@ -6,14 +6,14 @@ import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from
 import { angleCounts, angleIn, angleOn } from './drift-mode.js';
 import { retuned, unused } from './garage.js';
 import { isFree, isOpen, kitOf, MADE_UP, partsFor, trial, tuneIn } from './parts.js';
-import { V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
+import { suitsGround, V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { reads } from './units.js';
 import { clamp } from './util.js';
 
 /** Race types, plus the two kinds of loose ground: each has its own drive mode. */
 export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road park', dirt: 'Dirt tracks', ta: 'Time trial', race: 'Race', drag: 'Drag strip' };
-const NAMES = { drift: 'Drift', offroad: 'Off-road', dirt: 'Dirt', ta: 'Sport / Track', race: 'Sport / Track', drag: 'Drag' };
+const NAMES = { drift: 'Drift', offroad: 'Off-road', dirt: 'Dirt', ta: 'Grip', race: 'Grip', drag: 'Grip' };
 const MOST = 8, LONGEST = 24, DEFS = Object.fromEntries(PARAM_DEFS.map(d => [d.k, d]));
 const tidy = name => String(name || '').trim().slice(0, LONGEST), same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const differs = (a, b) => Math.abs(a - b) > Math.abs(b) * 1e-4 + 1e-9;
@@ -110,14 +110,14 @@ export function createTuning(sim) {
     },
     revertAll() { delete sim.save.edits?.[car().id]?.[tag()]; setTune(sim, car().id, { ...reference().preset?.t }); retuned(sim); },
 
-    /** Drive modes the car comes with, then the player's own: [{ key, name, about, own, on }] */
+    /** Drive modes the car comes with, those for the ground that is picked, then the player's own: [{ key, name, about, own, on }] */
     presets() {
       const now = tag();
-      return v38Presets(sim, car()).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tyres` : '') }));
+      return v38Presets(sim, car()).filter(([key]) => key === now || suitsGround(sim, key)).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tyres` : '') }));
     },
     /** The drive modes this car may use, for the next run: [{ key, name, about, own, on, isDefault }]. isDefault: the race type starts on it. */
     driveModes() {
-      const c = car(), now = v51Next(sim, c), first = v51Default(sim, c), all = this.presets().filter(p => p.key !== 's:Stock' || p.key === first || p.key === now);
+      const c = car(), now = v51Next(sim, c), first = v51Default(sim, c), all = this.presets().filter(p => suitsGround(sim, p.key));
       const mine = isFree(sim, c) || now === 'mine' || !!Object.keys(sim.save.myTune[c.id]?.t || {}).length;
       return [...all, mine && { key: 'mine', name: 'My sliders', about: 'The sliders under TUNING, as you last left them without a drive mode.', own: true }].filter(Boolean).map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
     },

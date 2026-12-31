@@ -1,10 +1,11 @@
 // Cars, their looks and tunes, and what a tune means in physics numbers: effParams().
 import { hasAids } from './aids.js';
-import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
+import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, soldOn, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { isEndless } from './endless-door.js';
-import { kitOf, tuneIn } from './parts.js';
+import { gripAsSold } from './grip.js';
+import { kitOf, modeUnder, tuneIn } from './parts.js';
 import { v48OffTrack } from './track.js';
 import { sizeOn } from './tyre-kinds.js';
 import { cleanFit, cleanOffsets } from './tyre-size.js';
@@ -22,7 +23,7 @@ export function sanitizeLook(o){
  if(Object.values(LIVERIES).some(l=>Object.hasOwn(l,o.livery)))r.livery=o.livery;
  return r;
 }
-export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),sanitizeLook((sim.save.lookBy||{})[car.id]));}
+export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),{tyre:soldOn(car)},sanitizeLook((sim.save.lookBy||{})[car.id]));}
 export function setLook(sim,car,patch){if(!sim.save.lookBy||typeof sim.save.lookBy!=='object')sim.save.lookBy={};sim.save.lookBy[car.id]=sanitizeLook(Object.assign({},(sim.save.lookBy[car.id]||{}),patch));}
 export const curCar=(sim)=>sim.CARS[sim.save.car]||sim.CARS.mustang;
 export function tuneOf(sim,id){if(id==='mustang')return sim.save.tune;return sim.save.tuneBy[id]||(sim.save.tuneBy[id]={});}
@@ -41,8 +42,8 @@ export function effParams(sim,car){
  b.power*=mR;b.brake*=Math.sqrt(mR);b.yawResp*=Math.pow(mR,0.35);b.grip*=Math.pow(mR,0.08);
  b.oversteer=clamp(b.oversteer*(1-0.35*fb),0,1);b.stability*=Math.max(0.2,1+0.25*fb);b.steerRate*=1-0.08*fb;
  b.rollK=clamp((+b.cgh||0.5)/0.5,0.4,3);
- const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport;b.tyre=ty;
- b.grip*=ty.g;b.hbGrip*=ty.hb;b.offroad=clamp(b.offroad+ty.off,0,1);b.oversteer=clamp(b.oversteer*ty.os,0,1);b.maxSpeed*=ty.vs||1;b.smoke=ty.smoke||1;
+ const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,under=modeUnder(sim,car);b.usual=gripAsSold(car,under.t.grip,TYRES[under.ty]||ty);
+ b.grip*=ty.g;b.shod=Math.sqrt(b.grip/b.usual);b.hbGrip*=ty.hb;b.offroad=clamp(b.offroad+ty.off,0,1);b.oversteer=clamp(b.oversteer*ty.os,0,1);b.maxSpeed*=ty===TYRES[soldOn(car)]?1:ty.vs||1;b.smoke=ty.smoke||1;
  b.dirtK=clamp(b.offroad+vk.off,0,1);
  if(onRoad(sim))b.grip*=kit.grip**2; // latLimit() in grip.js takes the root
  const hp=kit.hp?v4pInfo(sim,car):null,gain=hp?1+kit.hp/hp.sp.hp:1;b.power*=gain;if(!(hp&&hp.real&&hp.sp.lim))b.maxSpeed*=Math.cbrt(gain); // the air takes the third power of the speed. A limiter stays, but the one of a car without published data is only our guess of its top speed
@@ -85,7 +86,7 @@ export function v47Base(car){ // fills in the defaults a car leaves out
 }
 export const V48={offG:0.9,soft:{car:0.3,suv:0.55,truck:0.65,open:0.1}};
 function v48Kind(car){return (car&&car.kind)||'car';}
-/** Formula cars: tarmac only, and only the Sport / Track drive mode. */
+/** Formula cars: tarmac only, and only the Grip drive mode. */
 export function v48NoKit(car){return v48Kind(car)==='open'||/\b(F1|formula)\b/i.test((car&&car.name)||'');}
 export function v48HasOffMode(car){ // trucks and SUVs have the Off-road drive mode. The rating keeps out sports cars filed as one, such as the Cartoon Sports Car
  return !!car&&['truck','suv'].includes(v48Kind(car))&&(+Object.assign({},CAR.base,car.base).offroad||0)>=0.5;}

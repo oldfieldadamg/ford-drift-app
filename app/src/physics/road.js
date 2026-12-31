@@ -39,7 +39,7 @@ export const ROAD = {
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
   eases: [0.8, 2], // slip of the rear tyres, in shares of their best (7 degrees), from which the counter-steer help also takes back what the driver steers into the bend, and where nothing of it is left: a tyre in front that is turned further into a sliding car's bend only turns it round
   powered: 0.45,   // so much less of that while the gas spins the rear wheels (from one to two times their best slip on): such a slide is the driver's own doing, and the driver aids decide how deep it gets
-  over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
+  over: 1.1, soft: 2.1, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
   abs: { high: [1.3, 1.15], low: 0.9, catch: 12, drop: 7, rise: 3.5, creep: [0.6, 1], back: [0.9, 0.92], from: 2 }, // slip (1 = best) at which the pressure is let go and built up again; m/s2 with which a wheel has to come back before the valves stop letting go; locking pressures per second: out, in, and in slowly; share of the pressure that locked the wheel to go back to at once; m/s. In pairs: front, rear. Rear brakes lock at less pressure, so the same flow of fluid builds it up sooner there

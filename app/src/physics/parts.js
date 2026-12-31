@@ -1,5 +1,6 @@
 // Parts from the SHOP: what is fitted to a car, what that changes on it, and which settings it opens. The parts themselves, with prices and sources, are in catalog.js, which is loaded when it is needed.
 // A setting that no fitted part opens stays as the drive mode has it. The tune keeps what the player once set there, and it counts again as soon as the part is back.
+import { soldOn } from './car-data.js';
 import { SETUP_KEYS } from './chassis.js';
 import { curCar, tuneOf } from './cars.js';
 import { v4pInfo } from './drivetrain.js';
@@ -64,7 +65,7 @@ export const isOpen = (sim, car, k, kit = kitOf(sim, car)) => !MADE_UP.includes(
 /** The drive mode under the tune in use, or under an own tune: { t, ty }. */
 export function modeUnder(sim, car, key = sim.save.tuneTag?.[car.id] || 'mine') {
   const p = key === 'mine' ? null : v38Find(sim, car, key);
-  return p && key[0] === 'u' ? modeUnder(sim, car, p.from?.[0] === 's' ? p.from : 'mine') : p || { t: {}, ty: 'sport' };
+  return p && key[0] === 'u' ? modeUnder(sim, car, p.from?.[0] === 's' ? p.from : 'mine') : p || { t: {}, ty: soldOn(car) };
 }
 /** The tune as this car can wear it: what is not open comes from the drive mode. tune: another one than the car's. */
 export function tuneIn(sim, car, tune = tuneOf(sim, car.id) || {}, key) {

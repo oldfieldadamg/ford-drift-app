@@ -164,7 +164,7 @@ test('the test drive leaves the run and the tune alone, and gives sane figures f
     let out;
     for (let i = 0; !out; i++) { assert.ok(i < 10); out = run(); }
     assert.equal(all(), was, car);
-    assert.ok(out.side > 0.6 && out.side < 3.5 && (out.exit > 40 && out.exit < 90 || ['ford_gt40_1968', 'bmw_525i_e34_1990'].includes(car) && !out.exit) && /* no traction control: full gas out of a bend turns them round, held steering and all */ out.stop > 40 && out.stop < 160 && Math.abs(out.spare) < 40 && out.lift > -5 && out.lift < 80, `${car}: ${JSON.stringify(out)}`);
+    assert.ok(out.side > 0.6 && out.side < 3.5 && (out.exit > 40 && out.exit < 90 || ['ford_gt40_1968', 'bmw_525i_e34_1990'].includes(car) && !out.exit) && /* no traction control: full gas out of a bend turns them round, held steering and all */ out.stop > 40 && out.stop < 180 && Math.abs(out.spare) < 40 && out.lift > -5 && out.lift < 80, `${car}: ${JSON.stringify(out)}`);
   }
 });
 

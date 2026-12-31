@@ -1,6 +1,6 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
-import { CAR, TRACK_PACK, TYRES } from './car-data.js';
+import { CAR, soldOn, TRACK_PACK, TYRES } from './car-data.js';
 import { driftOn } from './drift-mode.js';
 import { V48, curCar, lookOf, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
@@ -143,12 +143,12 @@ function v4pLate(M){ // where power sets the pace, the quarter mile and 0-60 of 
  const goal=M.info.real&&M.sp.t60;return goal?clamp(v4pRun(M,25).t60/goal,1,1.1):1;}
 export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and tyres (the fit is for the car as tested)
  const raw=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),kit=kitOf(sim,car),st=Object.assign({},CAR.base,car.base||{});
- const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[(car.look&&car.look.tyre)||'sport']||TYRES.sport,drag=!!(c&&c.gm==='drag');
+ const ty=TYRES[lookOf(sim,car).tyre]||TYRES.sport,ty0=TYRES[soldOn(car)],drag=!!(c&&c.gm==='drag');
  const dt=v42DriftTyres(sim,car,c),tg=drag||ty===TYRES.drift?1:ty.g/ty0.g; // v4.2: drift tyres (Drift mode or the Drift compound) spin up and launch slower than the tested car
  const I=kit.hp?v4pInfo(sim,car):null,more=I?1+kit.hp/I.sp.hp:1; // power of the parts
  const size=sizeOn(sim,car),rolled=driven(size.tall,v27DriveOf(sim,car)); // a taller tyre goes further with each turn: every gear is longer and pushes less
  const e={p:clamp((+raw.power||1)/(+st.power||1),0.1,5)*more,m:clamp(((+raw.mass||1)+kit.kg+size.kg)/(+st.mass||1),0.3,3),spins:size.kg*TURNS,fd:kit.final,
-  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg,muCap:dt?V42_DCAP:0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
+  vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(ty===ty0?1:ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg,muCap:dt?V42_DCAP:0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
   air:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
  if(c&&!loose&&['ta','race','drag'].includes(c.gm)&&!driftOn(sim,c)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count

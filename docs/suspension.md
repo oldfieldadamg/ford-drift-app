@@ -50,7 +50,7 @@ Pressures: the cold ones on each car's door, see "Factory figures" below. **Esti
 
 **The strip under the sliders** (`physics/test-drive.js`, `ui/test-drive.js`): the same driving model does a silent test on flat, dry asphalt after each change, in four parts so that a phone's finger never waits. Corner: the pull in a steady bend at 60 mph. Balance: how much more grip the back has than the front. Exit: speed after two seconds of full gas out of a bend at 45 mph. Lift-off: how much quicker the car turns for a moment off the gas. Stop: from 60 mph. The arrows compare with the drive mode in use. It takes 25 to 170 ms in all on a cloud computer; not measured on a phone.
 
-What it says about the Mustang in Sport / Track: 1.32 g, nose 13%, 58.6 mph, +17%, 87 ft. A front bar from nothing to double moves that evenly: from 1.41 to 1.28 g, nose 8 to 16%, exit 47 to 61 mph, because the inner rear wheel stays on the ground when the front carries the lean. 45 psi all round: 1.24 g and 90 ft. An AE86 with a rear bar far too stiff spins.
+What it says about the Mustang as it comes: 1.02 g, nose 5%, 56.5 mph, +21%, 99 ft. A front bar from nothing to its stiffest moves that evenly: from 1.11 to 0.99 g, nose -3 to 8%, exit 38 to 62 mph, because the inner rear wheel stays on the ground when the front carries the lean. 45 psi all round: 0.97 g and 102 ft. An AE86 with a rear bar far too stiff spins.
 
 Our own choices here: how far the sliders go (pressure 6 to 60 psi since Dec 30, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
 
