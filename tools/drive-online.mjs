@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from '../app/test/online-server.js';
-import { SEASON } from '../app/src/core/version.js';
+import { SEASON, VERSION } from '../app/src/core/version.js';
 import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
-const WAIT = { timeout: 60000 }, SEEN = { seenVer: '7.2', home: 'motorland', opts: { a2hs: 1 } };
+const WAIT = { timeout: 60000 }, SEEN = { seenVer: VERSION, home: 'motorland', opts: { a2hs: 1 } };
 const { tracks } = JSON.parse(fs.readFileSync(new URL('../app/test/live/tracks.json', import.meta.url), 'utf8')), spec = id => tracks[id].spec;
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
 const EVIL = '<img src=x onerror=alert(1)>', CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -168,7 +168,7 @@ async function community(tools) {
   const shared = await note('shared it'), there = server.get('tracks/player1_c9');
   await page.click(press('b-share-c9'));
   const gone = await note('no longer shared') === true && !server.get('tracks/player1_c9') && !server.get('trackData/player1_c9');
-  check('saving a track shares it under the new driver name, and UNSHARE takes it out', shared === true && there?.name === 'My new ring' && there.author === 'Builder Bob' && there.ver === '7.1' && gone, `${there?.name} by ${there?.author}`);
+  check('saving a track shares it under the new driver name, and UNSHARE takes it out', shared === true && there?.name === 'My new ring' && there.author === 'Builder Bob' && there.ver === VERSION && gone, `${there?.name} by ${there?.author}`);
   await page.click(press('b-edit-cm_rival_c1'));
   await page.waitForFunction(() => /^Opened/.test(document.querySelector('#builder .hint').textContent));
   await page.click(press('b-save'));
