@@ -1,6 +1,6 @@
 # DDC: Ford's proving ground in Dearborn
 
-Track `ddc`, "DDC Handling Track". Until 7.1 it was the lap alone, on grass. Adam (Dec 31): "the elevation data seemed good, but there's many crossovers and shortcuts in the track due to it being modular so we should add those in, as well as the parking lot and building in the middle". So the whole Dearborn Development Center inside its wall is there now, 145 acres of asphalt, and all of it can be driven on. The lap, its heights and its start are as before.
+Track `ddc`, "DDC Handling Track". Until 7.1 it was the lap alone, on grass. Adam (Dec 31): "the elevation data seemed good, but there's many crossovers and shortcuts in the track due to it being modular so we should add those in, as well as the parking lot and building in the middle". So the whole Dearborn Development Center inside its wall is there now, 145 acres of asphalt, and all of it can be driven on. The lap, its heights and its start are as before. The Track Builder's START FROM THE DDC TRACK gives this lap too (`app/data/ddc-outline.json`, the points of `ctrl` in `survey-ddc.json`), at three quarters of its real length and 3 m wider, because the builder makes no longer or narrower ones. The old, loosely traced DDC is left only in v4.8.
 
 ## Where it comes from
 

@@ -51,6 +51,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 
 - **DDC.** The whole proving ground around the handling track: crossovers, parking lot, the building in the middle, control tower, bridge, skid pads and oval tracks, traced from the USGS laser scan of 2017 (`docs/ddc.md`). Heights and lap are the same as before.
 - **Shortcuts.** A lap there that leaves out part of the course does not count in Time trial and Race, and the minimap shows all the asphalt.
+- **Track Builder.** START FROM THE DDC TRACK gives the real lap instead of the old, loosely traced one.
 - Online boards stay those of 7.0.
 
 ### v7.0: Detroit

@@ -1,0 +1,14 @@
+import{$r as e,Fr as t,Gr as n,Mr as r,Sr as i,Xr as a,rr as o,xr as s}from"./index-BexcukOx.js";import{n as c}from"./cloth-slopes--8DjdgkY.js";var l=new URL(`cloth-XdQZ5iig.webp`,import.meta.url).href,u=512,d=Object.keys(e).length,f={leather:[1.5,.5,0,1],holes:[3.6,.55,0,1],seam:[7,.62,.1,1],rug:[4.5,.97,.5,1],suede:[1.5,.95,.75,1],mesh:[5,.42,0,1],carbon:[2.6,.24,0,1],belt:[3,.62,.12,1],tweed:[4,.92,.3,1]};async function p(){let e=await fetch(l);if(!e.ok)throw Error(`${e.status} loading the fine surfaces`);let a=await createImageBitmap(await e.blob()),p=document.createElement(`canvas`);Object.assign(p,{width:a.width,height:a.height});let m=p.getContext(`2d`,{willReadFrequently:!0});m.drawImage(a,0,0);let h=m.getImageData(0,0,a.width,a.height).data.filter((e,t)=>t%4==0);return Object.assign(new o(c(h,Object.values(f).map(e=>e[0]),u),u,u,d),{format:r,type:n,wrapS:t,wrapT:t,magFilter:s,minFilter:i,generateMipmaps:!0,anisotropy:8,needsUpdate:!0})}var m,h=`
+uniform sampler2DArray uCloth;uniform vec4 uFeel[${d}];varying vec2 vCloth;flat varying float vKind;vec4 feel;vec3 weave;float nap=0.0;`,g=`#include <color_fragment>
+{ int k=int(vKind+0.5) - 20;feel=uFeel[clamp(k,0,${d-1})];weave=texture(uCloth,vec3(vCloth,float(clamp(k,0,${d-1})))).rgb;diffuseColor.rgb *= weave.b*weave.b*1.25;}`,_=`
+{
+vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 st0=dFdx(vCloth),st1=dFdy(vCloth);
+vec3 q1p=cross(q1,normal),q0p=cross(normal,q0),t=q1p*st0.x+q0p*st1.x,b=q1p*st0.y+q0p*st1.y;
+float big=max(dot(t,t),dot(b,b)),k=big == 0.0?0.0:inversesqrt(big);
+vec2 lean=weave.rg*2.0 - 1.0;
+normal=normalize(normal*sqrt(max(0.05,1.0 - dot(lean,lean)))+(t*lean.x+b*lean.y)*k);
+nap=feel.z*pow(1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),2.5);
+}`;async function v(e){let t=await(m||=p().catch(e=>{throw m=void 0,e})),n=e.clone();return n.onBeforeCompile=(n,r)=>{e.onBeforeCompile(n,r),Object.assign(n.uniforms,{uCloth:{value:t},uFeel:{value:Object.values(f).map(e=>new a(...e))}}),n.vertexShader=n.vertexShader.replace(`#include <common>`,`#include <common>
+attribute float kind;varying vec2 vCloth;flat varying float vKind;`).replace(`#include <begin_vertex>`,`#include <begin_vertex>
+vCloth=uv * 128.0;vKind=kind;`),n.fragmentShader=n.fragmentShader.replace(`#include <common>`,`#include <common>${h}`).replace(`#include <color_fragment>`,g).replace(`#include <roughnessmap_fragment>`,`float roughnessFactor=min(1.0,feel.y+fract(vKind));`).replace(`#include <normal_fragment_maps>`,`#include <normal_fragment_maps>${_}`).replace(`#include <aomap_fragment>`,`#include <aomap_fragment>
+reflectedLight.indirectDiffuse *= 1.0+2.0*nap;reflectedLight.directDiffuse *= 1.0+nap;if (feel.z>0.2) { reflectedLight.indirectSpecular *= 0.15;reflectedLight.directSpecular *= 0.15;}`)},n.customProgramCacheKey=()=>`${e.customProgramCacheKey()},cloth`,Object.defineProperty(n,"envMap",{get:()=>e.envMap,set(){}}),n}export{v as clothMaterial};
