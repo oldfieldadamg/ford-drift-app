@@ -35,12 +35,11 @@ const MODELS = {
 export function toGeometry(a, picture) {
   const n = a.length / 12, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = picture ? new Float32Array(n * 2) : new Uint8Array(n * 4), phase = new (picture ? Float32Array : Uint8Array)(n);
   for (let i = 0; i < n; i++) {
-    const v = a.slice(i * 12, i * 12 + 12);
-    position.set(v.slice(0, 3), i * 3);
-    normal.set(v.slice(3, 6), i * 3);
-    phase[i] = v[11] >= 100 ? v[11] - 99 : v[11] >= 60 ? 1 : 0;
-    if (picture) rest.set(v.slice(9, 11), i * 2);
-    else rest.set([v[6] * 255, v[7] * 255, v[8] * 255, v[11]], i * 4);
+    const v = i * 12, kind = a[v + 11];
+    for (let k = 0; k < 3; k++) { position[i * 3 + k] = a[v + k]; normal[i * 3 + k] = a[v + 3 + k]; }
+    phase[i] = kind >= 100 ? kind - 99 : kind >= 60 ? 1 : 0;
+    if (picture) { rest[i * 2] = a[v + 9]; rest[i * 2 + 1] = a[v + 10]; }
+    else { for (let k = 0; k < 3; k++) rest[i * 4 + k] = a[v + 6 + k] * 255; rest[i * 4 + 3] = kind; }
   }
   return new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3))
     .setAttribute('phase', new BufferAttribute(phase, 1)).setAttribute(picture ? 'uv' : 'tint', new BufferAttribute(rest, picture ? 2 : 4));

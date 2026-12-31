@@ -45,12 +45,21 @@ export async function createDamage(id, car, get) {
     return { shell, lamps: shape(a.lamps), solid: shape(a.solid, ['position']), open: shape(a.open, ['position']), shield, attributes, part: a.part, rest: { pos: a.pos.slice(), nor: a.nor.slice() } };
   }
   function set(pos, nor) { const { position: p, normal: n } = made.attributes, old = { pos: p.array, nor: n.array }; p.array = pos; n.array = nor; p.needsUpdate = n.needsUpdate = true; return old; }
+  /** The roof as it is now and as it came, its height within wide of a place: the driver ducks under it (driver/figure.js). */
+  let tops;
+  function roof() {
+    const { rest, attributes: { position: { array } } } = made, y = i => rest.pos[i * 3 + 1] * sc + c[1];
+    if (!tops) { let high = 0; for (let i = 0; i < rest.pos.length / 3; i++) if (Math.abs(rest.pos[i * 3] * sc + c[0]) < 12) high = Math.max(high, y(i)); tops = Array.from({ length: rest.pos.length / 3 }, (_, i) => i).filter(i => Math.abs(rest.pos[i * 3] * sc + c[0]) < 12 && y(i) > high - 1.6); }
+    const over = points => { const all = tops.map(i => [0, 1, 2].map(k => points[i * 3 + k] * sc + c[k])); return (x, z, wide) => all.reduce((low, p) => (Math.hypot(p[0] - x, p[2] - z) < wide ? Math.min(low, p[1]) : low), Infinity); };
+    return { now: over(array), whole: over(rest.pos) };
+  }
   let bent;
   function wear({ pos, nor, wheels, news, extra }) {
     for (const q of news) if (q.kind === 'part') fly(q, get.sim.state); // as it looks in the last picture
     const old = set(pos, nor); worker.postMessage({ back: old }, [old.pos.buffer, old.nor.buffer]);
     if (!worn) { worn = true; if (shown) car.wear(made); }
     if (extra) { bent = [extra.pos, extra.nor]; if (shown) dressed(bent); }
+    if (shown) car.roof = roof();
     car.hurt(wheels.map(w => ({ ...w, x: w.z / from.unit, z: -w.x / from.unit })));
     for (const q of news) broken(q, pos);
   }
@@ -106,12 +115,12 @@ export async function createDamage(id, car, get) {
     update: move,
     get worn() { return worn; }, get busy() { return busy; }, made,
     /** In the garage the car is whole. */
-    show(on) { shown = on; car.wear(on && worn ? made : undefined); dressed(on && worn ? bent : bolted?.whole); if (crack) crack.visible = on && worn; group.visible = on; },
+    show(on) { shown = on; car.wear(on && worn ? made : undefined); car.roof = on && worn ? roof() : undefined; dressed(on && worn ? bent : bolted?.whole); if (crack) crack.visible = on && worn; group.visible = on; },
     repair() {
-      run++; busy = false; waits = undefined; worker.postMessage({ repair: true, run }); car.wear(); car.hurt(); worn = false; dressed(bolted?.whole); bent = undefined; set(made.rest.pos.slice(), made.rest.nor.slice());
+      run++; busy = false; waits = undefined; worker.postMessage({ repair: true, run }); car.wear(); car.hurt(); car.roof = undefined; worn = false; dressed(bolted?.whole); bent = undefined; set(made.rest.pos.slice(), made.rest.nor.slice());
       if (crack) { crack.removeFromParent(); crack.visible = false; } for (const { m } of flying.splice(0)) { m.removeFromParent(); m.geometry.dispose(); }
     },
-    dispose() { gone = true; worker.terminate(); car.wear(); car.hurt(); dressed(bolted?.whole); group.removeFromParent(); for (const g of [made.shell, made.lamps, made.solid, made.open, made.shield]) g.dispose(); crack?.removeFromParent(); crack?.material.dispose(); texture?.dispose(); for (const { m } of flying) m.geometry.dispose(); },
+    dispose() { gone = true; worker.terminate(); car.wear(); car.hurt(); car.roof = undefined; dressed(bolted?.whole); group.removeFromParent(); for (const g of [made.shell, made.lamps, made.solid, made.open, made.shield]) g.dispose(); crack?.removeFromParent(); crack?.material.dispose(); texture?.dispose(); for (const { m } of flying) m.geometry.dispose(); },
   };
   return self;
 }

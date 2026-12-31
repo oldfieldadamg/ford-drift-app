@@ -2,6 +2,7 @@
 // any other gets two round dials: a rev counter with the gear and a speedometer with the speed. Where they go is in gauge-places.js.
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, SRGBColorSpace } from 'three';
 import { clamp } from '../physics/util.js';
+import { finer, LIVELY, lively } from '../render/finer.js';
 import { HIGH, WIDE } from './gauge-places.js';
 
 const SIZE = 256, MID = SIZE / 2, FROM = -2.36, TO = 2.36, FASTEST = 220; // angles from straight up, clockwise, as on the plain cockpit's dials
@@ -99,27 +100,29 @@ const ROUND = {
   },
 };
 
-/** canvas: () => a new canvas element. One for the whole game: put mesh into the car and take it out again; geometry comes from discs() or screen(). */
-export function createGauges(canvas = () => document.createElement('canvas')) {
+/** canvas: () => a new canvas element. One for the whole game: put mesh into the car and take it out again; geometry comes from discs() or screen(). most: points across that a picture may have: it goes to the graphics card up to 30 times a second. */
+export function createGauges(canvas = () => document.createElement('canvas'), most = Infinity) {
   const picture = canvas(), still = canvas(), ctx = picture.getContext('2d'), under = still.getContext('2d');
-  const map = Object.assign(new CanvasTexture(picture), { colorSpace: SRGBColorSpace, anisotropy: 4 }), mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map, side: DoubleSide }));
+  const maps = [0, 1].map(() => Object.assign(new CanvasTexture(picture), { colorSpace: SRGBColorSpace, anisotropy: 4 })), changed = { value: 0 }, was = { value: maps[0] }; // the second one only for the gathered picture, which has to know what is new: finer.js
+  const mesh = new Mesh(new BufferGeometry(), lively(finer(new MeshBasicMaterial({ map: maps[0], side: DoubleSide })), changed, was));
   mesh.frustumCulled = false;
-  let look, drawn, shown, wait = 0;
-  const clean = (c, draw, now) => { c.save(); draw(c, now); c.restore(); };
+  let look, drawn, shown, wait = 0, fine = 1, sent = 0;
+  const clean = (c, draw, now) => { c.save(); if (fine !== 1) c.scale(fine, fine); draw(c, now); c.restore(); }, points = (w, h) => { fine = Math.min(1, most / w); return { width: Math.round(w * fine), height: Math.round(h * fine) }; };
   return {
     mesh,
     /** next: a face from gauge-faces.js, or nothing for the round dials. size: of its canvas. */
     face(next = ROUND) {
       if (look === next) return;
       look = next;
-      for (const c of [picture, still]) Object.assign(c, look === ROUND ? { width: SIZE * 2, height: SIZE } : { width: look.size?.[0] || WIDE, height: look.size?.[1] || HIGH });
-      map.dispose(); // the size of a picture on the graphics card cannot change
+      for (const c of [picture, still]) Object.assign(c, look === ROUND ? points(SIZE * 2, SIZE) : points(look.size?.[0] || WIDE, look.size?.[1] || HIGH));
+      for (const m of maps) m.dispose(); // the size of a picture on the graphics card cannot change
       drawn = shown = undefined;
     },
     /** now: from reading(). Draws only what changed, and not more often than can be seen. Returns whether it did. */
     show(now, dt) {
       if (!look) this.face();
       wait -= dt;
+      changed.value = 0;
       const key = `${now.rpm}|${now.mph}|${now.gear}|${now.late}|${now.red}`;
       if (key === shown || (wait > 0 && shown && dt > 0)) return false;
       wait = 1 / RATE;
@@ -127,9 +130,12 @@ export function createGauges(canvas = () => document.createElement('canvas')) {
       if (drawn !== now.red) { drawn = now.red; clean(under, look.back, now); }
       ctx.drawImage(still, 0, 0);
       clean(ctx, look.front, now);
-      map.needsUpdate = true;
+      const next = LIVELY.on ? maps[mesh.material.map === maps[0] ? 1 : 0] : mesh.material.map;
+      was.value = mesh.material.map; mesh.material.map = next; next.needsUpdate = true; sent += picture.width * picture.height * 4 / 1048576;
+      changed.value = LIVELY.on ? 1 : 0;
       return true;
     },
     get shown() { return shown; }, // for the checks
+    get sent() { return sent; }, // MB of pictures that went to the graphics card, for the note of report/black-box.js
   };
 }

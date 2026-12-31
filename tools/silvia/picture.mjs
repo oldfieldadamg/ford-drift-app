@@ -12,7 +12,7 @@ export const CONSOLE = {
   knobs: [[99.5, 90, 6.4, 4.4], [172, 95, 9.6, 5], [168.5, 135, 9.4, 13], [159, 158, 5.6, 7], [177, 158, 5.6, 7]],
 };
 const AT = {
-  console: [0, 0, 1164, 1044], badge: [1170, 0, 200, 214], name: [1170, 220, 360, 82], hazard: [1376, 0, 150, 150], defog: [1170, 308, 150, 150], fog: [1326, 308, 150, 150], light: [1170, 464, 300, 143], wipe: [1170, 613, 300, 143], mirrors: [1170, 762, 260, 180], windows: [1170, 948, 340, 92], pro: [0, 1050, 420, 96], buckle: [430, 1050, 120, 120], sill: [560, 1050, 300, 120],
+  console: [0, 0, 1164, 1044], badge: [1170, 0, 200, 200], hazard: [1376, 0, 150, 150], defog: [1170, 308, 150, 150], fog: [1326, 308, 150, 150], light: [1170, 464, 300, 143], wipe: [1170, 613, 300, 143], mirrors: [1170, 762, 260, 180], windows: [1170, 948, 340, 92], pro: [0, 1050, 420, 96], buckle: [430, 1050, 120, 120], sill: [560, 1050, 300, 120],
 };
 /** Where each print lies, as shares of the picture. */
 export const PLACES = Object.fromEntries(Object.entries(AT).map(([k, [x, y, w, h]]) => [k, [x / W, y / H, w / W, h / H]]));
@@ -58,8 +58,9 @@ async function draw({ W, H, AT, CONSOLE }) {
   });
 
   const plain = (name, wide, f, ink = '#121315') => within(name, wide, (w, h) => { x.fillStyle = ink; x.fillRect(0, 0, w, h); f(w, h); });
-  plain('badge', 40, (w, h) => { x.fillStyle = fade(0, 0, 0, h, [[0, '#24272a'], [1, '#0e0f11']]); x.fillRect(0, 0, w, h); });
-  plain('name', 88, (w, h) => { x.fillStyle = fade(0, 0, 0, h, [[0, '#8f9496'], [0.5, '#c9cdce'], [1, '#7d8284']]); x.fillRect(0, 0, w, h); box(3, 2.4, w - 6, h - 4.8, 1, '#17191b'); words('NISSAN', w / 2, h / 2 + 0.4, 14.6, { ink: '#eef0ef', weight: 700, squeeze: 1.18 }); });
+  // The wheel's badge: a ring and a bar with the name in pale gold on dark glass, as on the K's.
+  plain('badge', 32, () => { const gold = fade(4, 4, 28, 28, [[0, '#e9e4cf'], [0.5, '#bdb79c'], [1, '#d9d3ba']]), dark = '#14150f'; x.fillStyle = fade(0, 0, 0, 32, [[0, '#2a2b20'], [0.55, '#191a13'], [1, '#101109']]); x.fillRect(0, 0, 32, 32);
+    x.strokeStyle = gold; x.lineWidth = 1.9; x.beginPath(); x.arc(16, 16, 8.7, 0, 7); x.stroke(); box(2.9, 12.1, 26.2, 7.8, 0.5, dark); box(3.7, 12.9, 24.6, 6.2, 0.4, gold); words('NISSAN', 16, 16.05, 5.7, { ink: dark, weight: 700, squeeze: 1.02 }); });
   plain('hazard', 40, () => { x.fillStyle = fade(0, 0, 0, 40, [[0, '#e4391c'], [1, '#b81f0e']]); x.fillRect(0, 0, 40, 40); path([[20, 10], [30.5, 28], [9.5, 28]], 2, '#f6e9e4', true); path([[20, 16.4], [25, 25], [15, 25]], 1.4, '#f6e9e4', true); });
   const disc = () => { x.fillStyle = '#26292c'; x.beginPath(); x.arc(20, 20, 19, 0, 7); x.fill(); };
   plain('defog', 40, () => { disc(); path([[9, 13], [31, 13], [29, 26], [11, 26]], 1.5, INK, true); for (let i = 0; i < 3; i++) path([[15 + i * 5, 30], [16.4 + i * 5, 25], [14.6 + i * 5, 21], [16 + i * 5, 16]], 1.3); });

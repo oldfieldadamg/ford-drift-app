@@ -75,6 +75,7 @@
   "tsg": "https://rennlist.com/forums/992/1372682-anybody-have-the-factory-alignment-specifications-for-a-gts.html (a 992 GTS as it left the factory)",
   "aes": "https://www.aeu86.org/forum/Thread-All-I-should-know-about-suspension-before-any-modification (springs, bars)",
   "aea": "https://www.aeu86.org/forum/, thread \"Wheel geometry and tyre pressure on near stock AE86\" (Toyota's alignment, tire pressures from the glovebox)",
+  "s1s": "https://witenvy.com/dasilvia/biscuits/align.htm (Nissan's service manual: front wheels 39 to 43° inside and 33° outside; Europe with the wheel on the left 36 to 40 and 32)",
   "s1a": "https://workshop-manuals.com/nissan/240sx_coupe/l4-2.4l_(ka24de)/maintenance/alignment/system_information/specifications/camber/ (Nissan's manual for the 240SX, the same suspension: camber; caster and toe on the pages beside it)",
   "s1p": "https://tirepressure.com/1992-nissan-240sx-tire-pressure (205/60R15)",
   "b5a": "https://workshop-manuals.com/bmw/5_series_e34/ (520i with the M50 engine, standard suspension: alignment)",
@@ -95,6 +96,7 @@
     "trackFront": "the 3D model is like that; only the picture"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "psiFront": "that of the Dark Horse on the same width of tire",
     "psiBack": "that of the Dark Horse on the same width of tire",
     "rateFront": "estimate: a little stiffer than the Shelby GT500, its closest relative",
@@ -112,6 +114,7 @@
    "real": { "length": 4818, "height": 1402, "wheelbase": 2718, "trackFront": 1580, "trackBack": 1623, "mass": 1800, "power": 500, "powerAt": 7250, "torque": 418, "torqueAt": 4900, "redline": 7500, "gears": [3.25, 2.23, 1.61, 1.24, 1, 0.63], "final": 3.73, "drive": "rwd", "tireFront": "305/30R19", "tireBack": "315/30R19", "rimFront": "19x10.5", "rimBack": "19x11", "offsetFront": 24, "offsetBack": 48, "lugs": 5, "boltCircle": 114.3, "discFront": "390x36", "discBack": "355x28", "steering": 15.5, "springFront": 37, "springBack": 130, "leverFront": 0.96, "leverBack": 0.49, "camberFront": -1.21, "camberBack": -1.14, "psiFront": 33, "psiBack": 33 },
    "known": { "height": "the 3D model is like that; only the picture" },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "springFront": "with the Handling Package; 34 without",
     "springBack": "with the Handling Package; 115 without",
     "leverFront": "that of the S550, whose axles it has",
@@ -127,6 +130,7 @@
    "from": ["mach", "machc", "steeda", "machb", "machw", "sm1", "s650", "mr", "tpm"],
    "real": { "length": 4783, "width": 1915, "height": 1382, "wheelbase": 2720, "trackFront": 1582, "trackBack": 1648, "mass": 1754, "power": 480, "powerAt": 7000, "torque": 420, "torqueAt": 4600, "gears": [3.25, 2.23, 1.61, 1.24, 1, 0.63], "final": 3.73, "drive": "rwd", "tireFront": "255/40R19", "tireBack": "275/40R19", "rimFront": "19x9.5", "rimBack": "19x10", "offsetFront": 40, "offsetBack": 52.5, "lugs": 5, "boltCircle": 114.3, "discFront": "381", "springFront": 34, "springBack": 115, "leverFront": 0.96, "leverBack": 0.49, "barFront": "33.3, hollow", "barBack": "24", "camberFront": -1.03, "camberBack": -1.5, "caster": 6.91, "toeFront": 0, "toeBack": 0.24, "psiFront": 32, "psiBack": 32 },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "caster": "Ford's figure for the S550 with Performance Package"
    }
   },
@@ -139,6 +143,7 @@
     "lugs": "the real car has one centre nut; bought wheels get the 5 x 130 of other 911s"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "psiFront": "for one or two people; 30 for comfort",
     "psiBack": "for one or two people; 35 for comfort",
     "rateFront": "estimate",
@@ -152,7 +157,8 @@
    "name": "Ford Mustang Shelby GT500 (2020, Carbon Fiber Track Pack)",
    "engine": "Supercharged 5.2 L V8",
    "from": ["g5", "g5c", "g5e", "g5w", "g5s", "g5o", "g5a", "s650", "mr", "tpg"],
-   "real": { "length": 4831, "width": 1946, "height": 1379, "wheelbase": 2720, "trackFront": 1618, "trackBack": 1633, "mass": 1892, "front": 56, "redline": 7500, "power": 760, "powerAt": 7300, "torque": 625, "torqueAt": 5000, "gears": [3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56], "final": 3.73, "drive": "rwd", "tireFront": "305/30R20", "tireBack": "315/30R20", "rimFront": "20x11", "rimBack": "20x11.5", "lugs": 5, "boltCircle": 114.3, "discFront": "420", "discBack": "370", "springFront": 44, "springBack": 160, "leverFront": 0.96, "leverBack": 0.49, "barFront": "36", "barBack": "24", "camberFront": -1.06, "camberBack": -1.7, "caster": 8.08, "toeFront": -0.1, "toeBack": 0.3, "psiFront": 32, "psiBack": 32 }
+   "real": { "length": 4831, "width": 1946, "height": 1379, "wheelbase": 2720, "trackFront": 1618, "trackBack": 1633, "mass": 1892, "front": 56, "redline": 7500, "power": 760, "powerAt": 7300, "torque": 625, "torqueAt": 5000, "gears": [3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56], "final": 3.73, "drive": "rwd", "tireFront": "305/30R20", "tireBack": "315/30R20", "rimFront": "20x11", "rimBack": "20x11.5", "lugs": 5, "boltCircle": 114.3, "discFront": "420", "discBack": "370", "springFront": 44, "springBack": 160, "leverFront": 0.96, "leverBack": 0.49, "barFront": "36", "barBack": "24", "camberFront": -1.06, "camberBack": -1.7, "caster": 8.08, "toeFront": -0.1, "toeBack": 0.3, "psiFront": 32, "psiBack": 32 },
+   "notes": { "ackermann": "estimate: road cars have 20 to 80% of true Ackermann" }
   },
   "ford_mustang_gtd_2025": {
    "name": "Ford Mustang GTD (2025)",
@@ -160,6 +166,7 @@
    "from": ["gtdf", "gtd", "tpd"],
    "real": { "length": 4917, "width": 2075, "height": 1410, "wheelbase": 2720, "trackFront": 1725, "trackBack": 1735, "mass": 1969, "power": 815, "powerAt": 7400, "torque": 664, "torqueAt": 4800, "gearCount": 8, "drive": "rwd", "tireFront": "325/30R20", "tireBack": "345/30R20", "psiFront": 32, "psiBack": 32 },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "rateFront": "estimate",
     "rateBack": "estimate",
     "camberFront": "estimate",
@@ -176,6 +183,7 @@
     "height": "the 3D model is like that; only the picture"
    },
    "notes": {
+    "ackermann": "estimate: the Ferrari F40 is said to have 40% of true Ackermann",
     "rateFront": "estimate",
     "rateBack": "estimate",
     "camberFront": "estimate",
@@ -193,6 +201,7 @@
     "lugs": "the real car has one center nut with three ears, as its own wheels here; bought wheels need a pattern, so they get Ford's 5 x 114.3"
    },
    "notes": {
+    "ackermann": "estimate: the Ferrari F40 is said to have 40% of true Ackermann",
     "rateFront": "estimate",
     "rateBack": "estimate",
     "psiFront": "an owner's list, not the team's",
@@ -210,6 +219,7 @@
     "trackBack": "the 3D model is like that; only the picture"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "mass": "3,649 lb, Chevrolet's curb weight, quoted by Car and Driver",
     "springFront": "an owner's figure",
     "springBack": "an owner's figure",
@@ -229,6 +239,7 @@
     "lugs": "the real car has one centre nut; bought wheels get the 5 x 130 of other 911s"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "springFront": "140 to 160 as it is pressed",
     "springBack": "182 to 215 as it is pressed",
     "rateFront": "estimate: those springs, moving about 0.75 mm for each mm of the wheel",
@@ -243,6 +254,7 @@
    "note": "A car that was rebuilt, so there is no maker's sheet: body and wheels are those of Adam's model, engine and gears the Altezza RS200's, the 4.3 final drive is the AE86's (Adam). Weight and times are estimates.",
    "real": { "length": 4217, "width": 1644, "height": 1338, "wheelbase": 2400, "trackFront": 1415, "trackBack": 1406, "mass": 985, "front": 54, "redline": 7700, "power": 207, "powerAt": 7600, "torque": 159, "torqueAt": 6400, "gears": [3.874, 2.175, 1.484, 1.223, 1, 0.869], "final": 4.3, "drive": "rwd", "tireFront": "195/60R14", "tireBack": "195/60R14", "rimFront": "14x8", "rimBack": "14x8", "offsetFront": -3, "offsetBack": -3, "lugs": 4, "boltCircle": 114.3, "discFront": "234x18", "discBack": "231x9", "springFront": 18.6, "springBack": 21.6, "leverFront": 0.95, "leverBack": 1, "barFront": "22", "barBack": "16", "camberFront": 0.25, "camberBack": 0, "caster": 2.75, "toeFront": 0.1, "psiFront": 27.5, "psiBack": 27.5 },
    "notes": {
+    "ackermann": "estimate: Nissan's small cars with rear-wheel drive have 62 and 72% of true Ackermann",
     "leverFront": "estimate, as in other cars with struts",
     "leverBack": "the springs stand on the axle",
     "caster": "3.67 with power steering"
@@ -251,9 +263,10 @@
   "nissan_silvia_s13_1992": {
    "name": "Nissan Silvia S13 K's (1991 to 1993)",
    "engine": "2.0 L four, turbo (SR20DET)",
-   "from": ["s13", "s13p", "s13g", "s13b", "s13w", "s13t", "s1a", "s1p"],
-   "real": { "length": 4470, "width": 1690, "height": 1290, "wheelbase": 2475, "trackFront": 1465, "trackBack": 1460, "mass": 1170, "redline": 7500, "power": 202, "powerAt": 6000, "torque": 203, "gears": [3.321, 1.902, 1.308, 1, 0.759], "final": 4.083, "drive": "rwd", "tireFront": "205/60R15", "tireBack": "205/60R15", "rimFront": "15x6", "rimBack": "15x6", "offsetFront": 45, "offsetBack": 45, "lugs": 4, "boltCircle": 114.3, "discFront": "257x22", "discBack": "258x9", "camberFront": -0.75, "camberBack": -1.17, "caster": 6.75, "toeFront": 0.12, "psiFront": 29, "psiBack": 29 },
+   "from": ["s13", "s13p", "s13g", "s13b", "s13w", "s13t", "s1a", "s1s", "s1p"],
+   "real": { "length": 4470, "width": 1690, "height": 1290, "wheelbase": 2475, "trackFront": 1465, "trackBack": 1460, "mass": 1170, "redline": 7500, "power": 202, "powerAt": 6000, "torque": 203, "gears": [3.321, 1.902, 1.308, 1, 0.759], "final": 4.083, "drive": "rwd", "tireFront": "205/60R15", "tireBack": "205/60R15", "rimFront": "15x6", "rimBack": "15x6", "offsetFront": 45, "offsetBack": 45, "lugs": 4, "boltCircle": 114.3, "discFront": "257x22", "discBack": "258x9", "camberFront": -0.75, "camberBack": -1.17, "caster": 6.75, "wheelIn": 41, "wheelOut": 33, "ackermann": 15.5, "toeFront": 0.12, "psiFront": 29, "psiBack": 29 },
    "notes": {
+    "ackermann": "72% of true Ackermann, worked out from the two angles, the wheelbase and the track",
     "rateFront": "estimate",
     "rateBack": "estimate"
    }
@@ -264,6 +277,7 @@
    "from": ["b5", "b5z", "b5u", "b5g", "b5w", "b5a", "b5p"],
    "real": { "length": 4720, "width": 1751, "height": 1412, "wheelbase": 2761, "trackFront": 1470, "trackBack": 1495, "mass": 1480, "redline": 6500, "power": 189, "powerAt": 5900, "torque": 181, "gears": [4.2, 2.49, 1.66, 1.24, 1], "final": 3.23, "drive": "rwd", "tireFront": "205/65R15", "tireBack": "205/65R15", "rimFront": "15x7", "rimBack": "15x7", "offsetFront": 20, "offsetBack": 20, "lugs": 5, "boltCircle": 120, "discFront": "302x22", "discBack": "300x10", "camberFront": -0.22, "camberBack": -2.33, "caster": 7.88, "toeFront": 0.3, "toeBack": 0.42, "psiFront": 32, "psiBack": 30 },
    "notes": {
+    "ackermann": "estimate from BMW's figures for the 840i (42.5° and 32.2°) and the 7 Series of 1994 (43° and 33°)",
     "rateFront": "estimate",
     "rateBack": "estimate"
    }
@@ -279,6 +293,7 @@
     "trackBack": "the 3D model has wide wheels and its place for them; the driving uses the real 1,345 mm"
    },
    "notes": {
+    "ackermann": "estimate: Nissan's small cars with rear-wheel drive have 62 and 72% of true Ackermann",
     "leverFront": "estimate, as in other cars with struts",
     "leverBack": "the springs stand on the axle",
     "caster": "3.67 with power steering"
@@ -298,6 +313,7 @@
     "trackBack": "drawn 7% too large"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "mass": "as Car and Driver weighed the 2023 truck",
     "camberFront": "the Raptor before this one",
     "caster": "the Raptor before this one",
@@ -318,6 +334,7 @@
     "mass": "the truck that Car and Driver weighed, with the Sasquatch parts"
    },
    "notes": {
+    "ackermann": "estimate: road cars have 20 to 80% of true Ackermann",
     "camberFront": "the Badlands",
     "caster": "the Badlands",
     "rateFront": "estimate",
@@ -330,6 +347,7 @@
    "from": ["f1"],
    "real": { "width": 1900, "wheelbase": 3400, "mass": 768, "power": 1006, "drive": "rwd", "camberFront": -2.7, "camberBack": -1.5, "psiFront": 28, "psiBack": 26 },
    "notes": {
+    "ackermann": "estimate: Formula 1 cars turn the outer wheel further",
     "camberFront": "Pirelli's limit for Silverstone 2026",
     "camberBack": "Pirelli's limit for Silverstone 2026",
     "psiFront": "Pirelli's limit for Silverstone 2026",

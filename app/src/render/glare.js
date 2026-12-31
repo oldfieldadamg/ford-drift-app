@@ -3,8 +3,8 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, ShaderMaterial
 
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
 
-/** objects: from buildWorld, those with `glare`: [[x, height, z] from the object's place, ...]. height(x, y): of the ground. Returns { mesh, set(night 0 to 1), update(state), dispose() }, or null where nothing glares. */
-export function createGlare(objects, height) {
+/** objects: from buildWorld, those with `glare`: [[x, height, z] from the object's place, ...]. height(x, y): of the ground. wide: how large, 1 for a street lamp. Returns { mesh, set(night 0 to 1), update(state), dispose() }, or null where nothing glares. */
+export function createGlare(objects, height, wide = 1) {
   const lamps = [], place = [], at = [];
   objects.forEach((o, i) => {
     if (!o.glare) return;
@@ -18,7 +18,7 @@ export function createGlare(objects, height) {
     // as wide as the lantern's light close by, never smaller than a few points far away, and a little nearer than the lantern
     vertexShader: `attribute vec3 at; varying vec2 spot; varying float bright;
 void main() {
-  spot = at.xy; vec4 eye = viewMatrix * vec4(position, 1.0); float far = max(-eye.z, 1.0), size = at.z * (13.0 + 0.024 * far);
+  spot = at.xy; vec4 eye = viewMatrix * vec4(position, 1.0); float far = max(-eye.z, 1.0), size = at.z * ${(13 * wide).toFixed(1)} + at.z * ${(0.024 * wide).toFixed(4)} * far;
   eye.xyz *= 1.0 - min(5.0 / far, 0.5); eye.xy += at.xy * size;
   bright = at.z * smoothstep(12.0, 90.0, far) / (1.0 + far * 0.00022); gl_Position = projectionMatrix * eye;
 }`,

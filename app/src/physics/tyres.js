@@ -2,8 +2,11 @@
 import { curCar, v40W } from './cars.js';
 import { hasEngine, revFree } from './clutch.js';
 import { V42_DCAP } from './drivetrain.js';
+import { angleOn, driftOn } from './drift-mode.js';
 import { toast } from './events.js';
 import { readInput } from './step.js';
+import { tightest } from './turning.js';
+import { v46Geo } from './tyres-sim.js';
 import { clamp } from './util.js';
 
 export function v27DriveGrip(sim,P,inp,sf,vf){ // rear grip under throttle
@@ -30,11 +33,11 @@ export function v27Stab(sim,P,inp){
 }
 function v37Weak(sim){return clamp(1.75-(sim.P.power||500)/550,0.8,1.9);}
 const DEG=Math.PI/180,LOCK={drift:65,other:35,old:45}; // degrees at the front wheels. old: what v4.8 has outside Drift, and what steerRate is tuned for
-/** Is the car on the big steering lock? The Drift drive mode has it; the player's own tunes have it in the Drift race type. */
-function v51Big(sim){
- const c=sim.G;if(sim.mode==='menu'||!c)return false;if(sim.as48)return c.gm==='drift';
- const tag=(sim.save.tuneTag||{})[(c.car||curCar(sim)).id]||'mine';return tag==='s:Drift'||(tag[0]!=='s'&&c.gm==='drift');}
-export function v45Lock(sim){return (v51Big(sim)?LOCK.drift:sim.as48?LOCK.old:LOCK.other)*DEG;}
+/** Is the car on the big steering lock? With the drift angle kit, wherever it drives as in Drift. */
+function v51Big(sim){const c=sim.G;return sim.mode!=='menu'&&!!c&&driftOn(sim,c)&&angleOn(sim,c);}
+/** The lock the car left the factory with, from its turning circle. */
+function factoryLock(sim,c){const car=c.car||curCar(sim),g=v46Geo(sim,c);return Math.atan(g.L*tightest(car,{steerRate:+car.base?.steerRate||1},g));}
+export function v45Lock(sim){return v51Big(sim)?LOCK.drift*DEG:sim.as48?LOCK.old*DEG:sim.mode!=='menu'&&sim.G&&driftOn(sim,sim.G)?factoryLock(sim,sim.G):LOCK.other*DEG;}
 const V40={
  Vs:190,     // static grip capacity: grip x Vs = sideways acceleration the rear holds before letting go
  mu:0.8,     // sliding grip / static grip (v4.3: was 0.72, softer breakaway)
@@ -49,7 +52,7 @@ const V40={
  align:0,    // pull the nose towards the slide when it grips up (0: the car keeps its line and scrubs speed)
  fs:1.4      // extra steering authority once the rear is loose
 };
-export function v40On(sim,c,vf){return c.gm==='drift'&&sim.save.opts.tyreModel!=='classic'&&!c.bot;}
+export function v40On(sim,c,vf){return driftOn(sim,c)&&sim.save.opts.tyreModel!=='classic'&&!c.bot;}
 function v40Drive(sim,inp,vf){
  if(sim.P.drive==='fwd')return 0;
  let d=(sim.P.power||500)*inp.throttle*(vf>0?1:0)*clamp(1-vf/Math.max(sim.P.maxSpeed,100),0,1)*clamp(sim.P.oversteer,0,1)*V40.KD;
@@ -130,7 +133,7 @@ export function v40Yaw(sim,c,inp,vf,vl,beta,sp2,sfac,dir,on,dt){
 }
 const V42_SS={v0:20,v1:150,min:10/45};
 export function v42SteerK(sim,c){ // share of the steering used outside Drift: the smaller lock, and less of it at speed
- if(!c||c.gm==='drift'||!c.gm)return 1;
+ if(!c||!c.gm||driftOn(sim,c))return 1;
  const all=sim.as48||v51Big(sim)?1:LOCK.other/LOCK.old;
  if(c.v48off||sim.save.opts.sss===false)return all;
  const mph=Math.hypot(c.vx||0,c.vy||0)*0.22;
@@ -155,17 +158,17 @@ export function v37Clutch(sim,c,dt){ // clutch kick: hold the clutch on the gas 
  const inp=readInput(sim); // the engine's own swing: clutch.js
  if(inp.clutch&&hasEngine(sim,c))revFree(c,sim.V37.thr,dt);
  else if(c.eng!=null&&!(c.s46&&sim.V37.thr>0.1&&!c.air))c.eng=null; // without gas a driver lets the clutch in gently
- if(inp.clutch){sim.V37.held=true;
+ if(inp.clutch){sim.V37.held=true;sim.V37.byHand=inp.hand&&!sim.as48;
   if(sim.V37.thr>0.1)sim.V37.charge=Math.min(1,sim.V37.charge+dt*1.8*sim.V37.thr); // revs build while you hold the gas
   else sim.V37.charge=Math.max(0,sim.V37.charge-dt*2.5);}
  else if(sim.V37.held){sim.V37.held=false;
   if(sim.V37.charge>0.2&&sim.V37.thr>0.5&&!c.air){
    sim.V37.kickS=sim.V37.charge;sim.V37.kick=0.55;
    const sp=Math.hypot(c.vx,c.vy);
-   if(sim.P.drive!=='fwd'&&sp>40){ // help, not physics: the rear steps out the way you are turning (or already sliding)
+   if(sim.P.drive!=='fwd'&&sp>40&&!sim.V37.byHand){ // help, not physics: the rear steps out the way you are turning (or already sliding). Only for the clutch pedal: the handbrake has turned the car by itself, and letting go of it on the gas added up to 50 degrees a second at once, which spun cars at 50 mph
     const ca=Math.cos(c.a),sa=Math.sin(c.a),vl=-c.vx*sa+c.vy*ca,dir=Math.sign(c.steer)||Math.sign(c.av)||Math.sign(vl)||1;
     c.av+=dir*(sim.P.drive==='awd'?0.5:0.9)*sim.V37.kickS*clamp(sp/250,0.4,1)*v37Weak(sim);}
-   if(c.gm==='drift')toast(sim,'CLUTCH KICK','#6fe0f5');}
+   if(driftOn(sim,c)&&!c.plain)toast(sim,'CLUTCH KICK','#6fe0f5');}
   sim.V37.charge=0;}
  if(sim.V37.kick>0)sim.V37.kick=Math.max(0,sim.V37.kick-dt);
  const p0=sim.P.power,f=sim.V37.kick>0?sim.V37.kick/0.55:0;

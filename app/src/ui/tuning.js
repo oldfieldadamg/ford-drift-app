@@ -1,5 +1,6 @@
 // The SETUP page, also beside the road during a run (T): five simple settings, or every slider that the parts on the car open. The rules are in physics/tuning.js and simple.js. It is loaded when it is opened (tuning-door.js).
 // On a phone it is a strip along the bottom edge in the menu (.strip in shop.css), and what the test drive says stands beside the car (.told in menu.js).
+import { AT } from '../physics/ackermann.js';
 import { TYRES } from '../physics/car-data.js';
 import { SETUP_KEYS } from '../physics/chassis.js';
 import { find } from '../physics/catalog.js';
@@ -11,7 +12,7 @@ import { aidText } from '../physics/aids.js';
 import { button, check, choice, el, onTap, parts, slider } from './dom.js';
 import { SETUP_HELP } from './setup-help.js';
 import { readout } from './test-drive.js';
-import { groupOf, groupsOf, IN } from './tuning-door.js';
+import { groupOf, GROUPS, groupsOf, IN } from './tuning-door.js';
 import './garage.css';
 import './shop.css';
 
@@ -62,6 +63,7 @@ function tuningPart(game, redraw, group, menu) {
   /** What the car has no part for. */
   const locked = (name, part) => el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, part.have ? `Needs ${part.n}, which you have taken off.` : `Needs ${part.n}.`), menu && button('SHOP', { key: `shop-${part.id}`, 'aria-label': `${part.n} in the shop`, onclick: () => game.shop(part.id) }));
 
+  const stock = () => `${tuning.ackermann.toFixed(1)}\u00b0`; // its Ackermann, counted like the angle kit's
   const all = [];
   const refresh = () => all.forEach(f => f());
   const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
@@ -69,7 +71,7 @@ function tuningPart(game, redraw, group, menu) {
     const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA');
     all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
     const line = stepped({
-      label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k], key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
+      label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k] + (def.k === 'ack' ? ` This car left the factory with ${stock()}.` : ''), key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (SEEN.includes(def.k)) game.dressed(); refresh(); }, onchange: () => redraw(),
     });
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
@@ -83,7 +85,7 @@ function tuningPart(game, redraw, group, menu) {
       const undo = el('button.icon', { key: `aid-back-${k}`, title: `Back to ${aidText(k, usual)}`, 'aria-label': `${label}: back to ${aidText(k, usual)}`, hidden: !changed, onclick: () => set(usual) }, '\u21BA');
       return onTap(slider({ label, help, key: `aid-${k}`, min: 0, max: 10, step: 1, value, extra: undo, show: v => aidText(k, v), oninput: v => { tuning.setAid(k, v); undo.hidden = !tuning.aids().find(a => a.k === k).changed; }, onchange: () => redraw() }), label);
     });
-    return [el('div.lane', {}, el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work outside Drift, on asphalt. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here))];
+    return [el('div.lane', {}, el('p.note', {}, idle ? [el('b.warn', {}, 'ABS, traction and stability control work on asphalt, not in Drift or with the angle kit. '), 'Each car keeps its own.'] : 'Each car keeps its own, in every drive mode.'), el('div.rows', {}, idle ? [...here, ...rows] : here))];
   }
 
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
@@ -109,8 +111,11 @@ function tuningPart(game, redraw, group, menu) {
     });
     if (group === 'power' && kinds) boxes.unshift(kinds);
     const shut = tuning.shut().filter(p => p.opens.some(k => groupOf(k) === group)).map(p => locked([...new Set(p.opens.filter(k => groupOf(k) === group).map(k => PAIRS[k.slice(0, -1)] || OTHERS[k]))].join(', '), p));
+    const kit = group === 'grip' && tuning.angle();
+    if (kit && kit.counts && !kit.on) boxes.push(el('p.note', {}, `Ackermann: ${stock()} at ${AT}\u00b0 of steering, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
     return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group, game.sim.save.opts)].filter(Boolean);
   }
+  const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle and adjustable Ackermann (Tyres). Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle and adjustable Ackermann, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
   const free = garage.free, drives = garage.drives, mine = tuning.mine || tuning.driveModes().some(m => m.key === 'mine');
   return [
     menu && el('p.note', {}, `Everything here is about the ${garage.car.name}. Changes are kept by themselves, for each drive mode.`),
@@ -121,7 +126,8 @@ function tuningPart(game, redraw, group, menu) {
       el('div.chips', {}, mine && el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
       el('h2', {}, 'Set-up'),
       el('div.rows', {},
-        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed) && !kit.changed, onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+        check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: on => { tuning.setAngle(on); again(); } }),
         choice({ label: 'Units', key: 'units', options: { metric: 'Metric: N/mm, Nm, kg', us: 'US: lb/in, lb-ft, lb' }, value: game.sim.save.opts.units === 'us' ? 'us' : 'metric', help: 'Tire pressure stays in psi. SETTINGS, Game has it in bar too.', onchange: v => { game.set('units', v); redraw(); } }),
         check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, grip, any tyres and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),
         free && choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),

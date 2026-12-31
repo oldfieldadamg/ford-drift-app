@@ -56,11 +56,11 @@ float window(vec3 toEye, vec3 n, float rough) { // the cabin as a box: where the
   return textureLod(uOpen, vec2(atan(q.z, q.x) / 6.2831853 + 0.5, acos(clamp(q.y, -1.0, 1.0)) / 3.1415927), 0.5 + 4.0 * rough).r;
 }`;
 const HEAD = `
-uniform sampler2DArray uCloth; uniform vec4 uLook[${COUNT}], uOver[${COUNT}], uWear[${COUNT}]; varying vec2 vCloth; flat varying float vKind; vec4 look, over, wear, weave, large; float nap = 0.0;${OPEN}`;
+uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uLook[${COUNT}], uOver[${COUNT}], uWear[${COUNT}]; varying vec2 vCloth; flat varying float vKind; vec4 look, over, wear, weave, large; float nap = 0.0;${OPEN}`;
 const LOOK_UP = `#include <color_fragment>
 {
   int k = clamp(int(vKind + 0.5) - ${RACE_FROM}, 0, ${COUNT - 1}); look = uLook[k]; over = uOver[k]; wear = uWear[k];
-  weave = texture(uCloth, vec3(vCloth, float(k))); large = texture(uCloth, vec3(vCloth * over.y, over.x));
+  weave = texture(uCloth, vec3(vCloth, float(k)), uFiner); large = texture(uCloth, vec3(vCloth * over.y, over.x), uFiner);
   float light = weave.b / look.x, dust = max(0.0, large.b - 0.62) * step(over.x, ${SMUDGE}.5) + 0.25 * max(0.0, large.a - 0.5);
   diffuseColor.rgb *= light * light * (0.86 + 0.2 * large.b);
   diffuseColor.rgb += vec3(0.5, 0.49, 0.47) * (max(0.0, weave.b - wear.x) * wear.y + dust * wear.z * 0.16);

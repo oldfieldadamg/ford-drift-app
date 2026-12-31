@@ -53,6 +53,6 @@ export function conesStep(sim,c,dt){
   if(vn>0){k.vx=pvx*1.15+nx*(20+vn*0.35)+(sim.env.random()-.5)*30;k.vy=pvy*1.15+ny*(20+vn*0.35)+(sim.env.random()-.5)*30;
    if(vn>25){k.tv=Math.max(k.tv,2+vn*0.02);k.dir=Math.atan2(k.vy,k.vx);}
    c.vx*=0.992;c.vy*=0.992;
-   if(!k.hit){k.hit=true;c.conesHit=(c.conesHit||0)+1;if(c.pad)toast(sim,'CONE! ('+c.conesHit+')','#ff8a3d');}}
+   if(!k.hit){k.hit=true;c.conesHit=(c.conesHit||0)+1;if(c.pad&&!c.plain)toast(sim,'CONE! ('+c.conesHit+')','#ff8a3d');}}
  }
 }

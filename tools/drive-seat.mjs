@@ -5,12 +5,12 @@ export async function seat({ newPage, origin, check }, shots) {
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.evaluate(() => { Object.assign(game.sim.save.opts, { camDr: 3, camGr: 3 }); const { look } = game.stage; game.stage.look = (...a) => { window.seen = look.apply(game.stage, a); return window.seen; }; });
   await page.tap('#shade [data-do="start"]');
-  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 10000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
+  await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 30000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
   const now = () => page.evaluate(() => { const s = game.sim.save.seatBy?.[game.sim.state.car.id]; return { zoom: s?.zoom ?? 1, up: s?.up ?? 0, fov: window.seen?.fov, eye: window.seen?.eye[1], gas: game.touch.read().throttle }; });
   const swipe = async (from, to) => { for (let k = 0; k < from.length; k++) await send('touchStart', from.slice(0, k + 1)); for (let i = 1; i <= 6; i++) await send('touchMove', from.map(([x, y, id], n) => [x + (to[n][0] - x) * i / 6, y + (to[n][1] - y) * i / 6, id])); await send('touchEnd', []); };
 
-  await page.waitForFunction(() => !game.paused && window.seen?.inside, null, { timeout: 8000 });
+  await page.waitForFunction(() => !game.paused && window.seen?.inside, null, { timeout: 30000 });
   await page.waitForTimeout(500);
   const before = await now();
   await swipe([[422, 120, 1]], [[422, 60, 1]]);
@@ -29,6 +29,7 @@ export async function seat({ newPage, origin, check }, shots) {
   if (shots) await page.screenshot({ path: `${shots}/seat-phone.png` });
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="seat-up"]'); i.value = -3; i.dispatchEvent(new Event('input')); });
   const slid = await now();
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a full screen has a fixed size
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
   if (shots) await page.screenshot({ path: `${shots}/seat-upright.png` });

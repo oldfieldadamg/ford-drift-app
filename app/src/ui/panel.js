@@ -3,7 +3,7 @@ import { padHints } from './pad-hints.js';
 
 const BUTTONS = {
   start: 'START', resume: 'RESUME', retry: 'RETRY', next: 'NEXT TRACK', restart: 'RESTART', reset: 'RECOVER CAR', elsewhere: 'START ELSEWHERE', camp: 'MAKE CAMP', camera: 'CAMERA', radio: 'RADIO', centre: 'RECENTRE TILT', tune: 'LIVE TUNING', seat: 'ADJUST COCKPIT VIEW', settings: 'SETTINGS',
-  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', replay: 'DRONE REPLAY', builder: 'BACK TO THE BUILDER', report: 'REPORT A BUG',
+  finish: 'FINISH & BANK', garage: 'CHANGE CAR', menu: 'MENU', boards: 'ONLINE BOARD', replay: 'DRONE REPLAY', builder: 'BACK TO THE BUILDER', reload: 'RELOAD', report: 'REPORT A BUG',
 };
 
 /** root: #shade in index.html. onPress(name) gets the name of a button above. */
