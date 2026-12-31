@@ -18,7 +18,7 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 
 ## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
 
-On trial at `/test-drag/`, not judged by Adam. The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it.
+On trial at `/test-drag/`, not judged by Adam (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker: fresh boards with the release. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it.
 
 ## Now: 7.1, on trial
 
