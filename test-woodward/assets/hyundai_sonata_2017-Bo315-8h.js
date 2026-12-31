@@ -1,1 +1,0 @@
-var e=new URL(`hyundai_sonata_2017-BLIeMp31.bin`,import.meta.url).href;export{e as default};

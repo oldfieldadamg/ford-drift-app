@@ -1,1 +1,0 @@
-var e=new URL(`f05-BmY_VADR.webp`,import.meta.url).href;export{e as default};

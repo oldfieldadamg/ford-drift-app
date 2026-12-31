@@ -1,1 +1,0 @@
-var e=new URL(`props-DIH6q_5J.webp`,import.meta.url).href;export{e as default};

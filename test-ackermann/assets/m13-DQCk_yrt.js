@@ -1,1 +1,0 @@
-var e=new URL(`m13-DG2RoMIS.bin`,import.meta.url).href;export{e as default};

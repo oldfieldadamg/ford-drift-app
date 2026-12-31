@@ -1,1 +1,0 @@
-var e=new URL(`m05-Bfz2FO4G.bin`,import.meta.url).href;export{e as default};

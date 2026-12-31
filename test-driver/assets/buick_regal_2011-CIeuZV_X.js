@@ -1,1 +1,0 @@
-var e=new URL(`buick_regal_2011-BjhoRqG5.webp`,import.meta.url).href;export{e as default};

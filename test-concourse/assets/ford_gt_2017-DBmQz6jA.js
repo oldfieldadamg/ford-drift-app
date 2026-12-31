@@ -1,1 +1,0 @@
-var e=new URL(`ford_gt_2017-Dd1VsTUt.bin`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`chips-ChhiKKlf.webp`,import.meta.url).href;export{e as default};

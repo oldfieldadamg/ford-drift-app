@@ -1,1 +1,0 @@
-var e=new URL(`smooth-DRZIpgkP.webp`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`jp-BGl2_eb9.bin`,import.meta.url).href;export{e as default};

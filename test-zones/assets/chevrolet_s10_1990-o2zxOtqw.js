@@ -1,1 +1,0 @@
-var e=new URL(`chevrolet_s10_1990-B7e5YJ-A.bin`,import.meta.url).href;export{e as default};

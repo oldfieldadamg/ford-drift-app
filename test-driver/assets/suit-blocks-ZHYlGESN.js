@@ -1,1 +1,0 @@
-var e=new URL(`suit-blocks-fz45CkWF.webp`,import.meta.url).href;export{e as default};

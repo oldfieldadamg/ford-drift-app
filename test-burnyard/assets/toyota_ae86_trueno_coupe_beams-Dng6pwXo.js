@@ -1,1 +1,0 @@
-var e=new URL(`toyota_ae86_trueno_coupe_beams-Cf8dcRuO.bin`,import.meta.url).href;export{e as default};

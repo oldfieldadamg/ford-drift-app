@@ -1,1 +1,0 @@
-var e=new URL(`m04-Cn5-Gqhm.bin`,import.meta.url).href;export{e as default};

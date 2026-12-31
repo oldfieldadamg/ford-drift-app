@@ -1,1 +1,0 @@
-var e=new URL(`plaid-Wb3vE_iZ.bin`,import.meta.url).href;export{e as default};

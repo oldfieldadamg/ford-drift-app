@@ -1,1 +1,0 @@
-var e={region:`us`,sets:[`us`],country:`dearborn`,names:[`us/flags`],things:[[0,8910.8,3480.5,-.293,1,16.6]],b:[[8910.84,3480.48,49.83,1.02,-.29]],c:[],loose:[[`post`,8910.84,3480.48,-.29,49.83,1.02,82.38,[0],[],0]]};export{e as default};

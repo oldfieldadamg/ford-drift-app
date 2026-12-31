@@ -1,1 +1,0 @@
-var e=new URL(`m08-CpZY1fid.bin`,import.meta.url).href;export{e as default};

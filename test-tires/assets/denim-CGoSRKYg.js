@@ -1,1 +1,0 @@
-var e=new URL(`denim-9mwqOe8x.bin`,import.meta.url).href;export{e as default};
