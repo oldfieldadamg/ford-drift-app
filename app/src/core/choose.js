@@ -77,7 +77,7 @@ export function modesFor(track, own = {}) {
   if (ONLY_LOW.includes(track) || track in CRUISES) return ['ta'];
   if (track === 'offroad') return ['ta', 'drift', 'race'];
   if (RACED.includes(track)) return ['ta', 'race', 'drift'];
-  return ['drift', 'ta', ...(['skid', 'usairpad', 'usairpadrev'].includes(track) || NO_RACE.includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
+  return ['drift', 'ta', ...(['skid', 'usairpad', 'usairpadrev', 'grangepad', 'grangepadrev'].includes(track) || NO_RACE.includes(track) ? [] : ['race']), ...(v39Ok(track) ? ['tandem'] : [])];
 }
 
 const LIT = ['mctoday', 'irwindale']; // tracks whose lights are what one comes for

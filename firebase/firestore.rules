@@ -81,6 +81,7 @@ service cloud.firestore {
         'suzuka': 52, 'spa': 59, 'nurb': 50, 'brands': 36, 'zandvoort': 43, 'rbring': 40, 'tsukuba': 24, 'laguna': 36, 'roadatlanta': 35, 'lydden': 17,
         'ebisukita': 15, 'ebisunishi': 25, 'ebisuminami': 18, 'mcentral': 12, 'mctoday': 15, 'm1concourse': 31, 'burnyard': 3, 'irwindale': 14, 'motorland': 24,
         'usair': 20, 'usairrev': 20, 'usairmid': 17, 'usairmidrev': 17, 'usairfull': 44, 'usairfullrev': 44, 'usairoval': 8, 'usairovalrev': 8, 'usairpits': 9, 'usairpitsrev': 9,
+        'grange': 29, 'grangerev': 29, 'grangeeast': 14, 'grangeeastrev': 14, 'grangewest': 16, 'grangewestrev': 16,
         'haruna': 67, 'irohadown': 80, 'irohaup': 71
       }.get(track, 5);
     }

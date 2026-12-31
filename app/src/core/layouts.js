@@ -4,6 +4,7 @@
 /** { [place]: { name, of: { [track id]: name of the layout }, back: { [track id]: what the reversed one is called, where it has a name } } } */
 export const RACEWAYS = {
   usair: { name: 'USAIR Raceway', of: { usair: 'Advanced', usairmid: 'Intermediate', usairfull: 'Full Course', usairoval: 'Oval', usairpits: 'Pit Side', usairpad: 'Skid Pad' }, back: { usair: 'Super D' } },
+  grange: { name: 'Grange', of: { grange: 'Main Track', grangeeast: 'East Loop', grangewest: 'West Loop', grangepad: 'Skid Pad' }, back: {} },
 };
 const REV = 'rev', PLACE = Object.fromEntries(Object.entries(RACEWAYS).flatMap(([place, { of }]) => Object.keys(of).flatMap(id => [[id, place], [id + REV, place]])));
 /** Whose files a track uses: the place of a layout, else its own. */

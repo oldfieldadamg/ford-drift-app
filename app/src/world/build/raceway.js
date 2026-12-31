@@ -5,27 +5,30 @@ import { elevAt } from '../../physics/terrain.js';
 import { roadQuery } from '../../physics/track.js';
 import { clamp, mulberry } from '../../physics/util.js';
 import { looseWall } from './capture.js';
-import { SMALL } from './chunks.js';
+import { LOW, SMALL } from './chunks.js';
 import { fine, pale, strip } from './dearborn.js';
 import { M } from './garages.js';
 import { MeshB } from './mesh.js';
 import { heap, run, sides } from './motorland-kit.js';
 import { growUsair, layUsair, raiseUsair } from './usair.js';
+import { groundGrange, growGrange, layGrange, raiseGrange } from './grange.js';
 import { hash, patches } from './woods.js';
 
-const ASPHALT = 12, PAINT = 8, CONCRETE = 7, PLAIN = 0, PLACES = { usair: [layUsair, raiseUsair, growUsair] };
+const ASPHALT = 12, PAINT = 8, CONCRETE = 7, PLAIN = 0, PLACES = { usair: [layUsair, raiseUsair, growUsair], grange: [layGrange, raiseGrange, growGrange] };
 /** The colors of the tarps that the bales of tires are wrapped in. The last is the mix of white and orange from the photos. */
 const TARPS = [[[0.05, 0.2, 0.68], [0.08, 0.25, 0.75], [0.04, 0.16, 0.56]], [[0.84, 0.85, 0.85], [0.8, 0.81, 0.82]], [[0.86, 0.62, 0.06], [0.82, 0.57, 0.05]], null, [[0.84, 0.85, 0.85], [0.84, 0.22, 0.05], [0.82, 0.83, 0.84], [0.8, 0.19, 0.05]]];
 const BALE = { long: 1.6, high: 0.62, deep: 0.85 }; // meters, from the cars beside them in the photos
 
 export function openRaceway(X) {
   const { T } = X, { site } = T.circuit, [ox, oz] = site.o; X.site = { ...site, L: (x, z) => [ox + x * M, oz + z * M] }; X.boards = []; X.near = new MeshB(); X.parked = [];
+  if (site.skyline) X.art = { skyline: site.skyline }; // real mountains instead of the usual ones
   // old asphalt, pale from the stones in it; darker where the cars drift
   const S = 60, cells = new Map(); for (const l of site.worn) pairs(l).forEach(p => { const k = Math.floor(p[0] / S) * 8192 + Math.floor(p[1] / S); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); });
   const worn = (x, z) => { let d = 1e9; const i = Math.floor(x / S), j = Math.floor(z / S); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of cells.get((i + a) * 8192 + j + b) || []) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.exp(-d / 1800); };
   X.pave = (x, z) => { const g = (0.51 + clamp(pale(T, x, z), 0, 35) * 0.0016) * (0.98 + 0.04 * patches(x / 170, z / 170, 31)) * (1 - 0.13 * worn(x, z)); return [g * 1.04, g * 0.985, g * 0.91]; };
   const fields = (site.fields || []).map(([c, flat]) => { const p = pairs(flat), xs = p.map(q => q[0]), zs = p.map(q => q[1]); return [c, p, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
   X.field = (x, z) => fields.find(f => x > f[2] && x < f[3] && z > f[4] && z < f[5] && inPolygon(f[1], x, z))?.[0]; // what grows around it
+  if (site.dusty) groundGrange(X);
 }
 
 /** Pieces of a line that keep off the lap that is driven now, no longer than `most` units. */
@@ -54,6 +57,19 @@ function bales(X, colours, rows, layers, line) {
   }
 }
 const row = (X, [color, rows, layers, flat]) => { const line = pairs(flat); if (TARPS[color]) bales(X, TARPS[color], rows, layers, line); else for (const piece of offRoad(X, line, 80, rows * 3.2 + 5)) heap(X, piece, rows, layers); };
+
+/** Long walls of old tires in the desert: single tires near the car, and a dark, dusty bank inside them, which is all one sees from afar. */
+const DUST = [0.52, 0.41, 0.28];
+function dustyRows(X) {
+  const { main, T, site } = X, banks = [];
+  for (const [, rows, layers, flat] of site.rows) for (const piece of offRoad(X, pairs(flat), 80, rows * 3.2 + 5)) { heap(X, piece, rows, layers, true); banks.push([piece, rows, layers]); }
+  for (let i = 0; i < main.a.length; i += 12) { const k = 0.1 + 0.3 * hash(Math.round(main.a[i] / 6), Math.round(main.a[i + 2] / 6), 12) + (main.a[i + 4] > 0.6 ? 0.16 : 0); for (let c = 0; c < 3; c++) main.a[i + 6 + c] = main.a[i + 6 + c] * (1 - k) + DUST[c] * k; }
+  X.chunks.add(main.a, T, (kind, x, z) => `${LOW}${Math.floor(x / 350)},${Math.floor(z / 350)} `); main.a.length = 0; // in small blocks: only the walls close to the car are drawn tire by tire
+  for (const [[a, b], rows, layers] of banks) {
+    const [turn, l] = run(a, b), n = Math.max(1, Math.round(l / 22)), c = Math.cos(turn), s = Math.sin(turn), at = (k, v, h) => [a[0] + c * l * k / n + s * v, h, a[1] - s * l * k / n + c * v], W = rows * 3.2 * 0.8, H = k => layers * 2.1 * (0.72 + 0.3 * hash(a[0] + k * 9, b[1], 3));
+    for (let k = 0; k < n; k++) { const g = 0.1 + 0.05 * hash(a[0] + k, a[1], 4), col = [g * 1.12, g * 1.02, g * 0.88], up = [g * 1.9, g * 1.62, g * 1.28], h0 = k ? H(k) : H(0), h1 = H(k + 1 === n ? 0 : k + 1); main.quad(at(k, -W * 0.7, h0), at(k + 1, -W * 0.7, h1), at(k + 1, W * 0.7, h1), at(k, W * 0.7, h0), up, PLAIN, [0, 1, 0]); for (const q of [-1, 1]) main.quad(at(k, q * W, -1), at(k + 1, q * W, -1), at(k + 1, q * W * 0.7, h1), at(k, q * W * 0.7, h0), col, PLAIN, [s * q * 0.95, 0.3, c * q * 0.95]); }
+  }
+}
 
 /** Low curbs of concrete along the inside of bends, white with blue pieces. */
 function curb(X, line) {
@@ -91,7 +107,7 @@ function rubber(X) {
 /** Flat things, for flush() to lift onto the ground. */
 export function layRaceway(X) {
   const { main, T, site } = X, [lay] = PLACES[site.place];
-  for (const r of site.rows) row(X, r);
+  if (site.dusty) dustyRows(X); else for (const r of site.rows) row(X, r);
   for (const flat of T.circuit.shut || []) row(X, [4, 1, 2, flat]);
   for (const b of site.blocks) blocks(X, pairs(b));
   for (const c of site.curbs) curb(X, pairs(c));

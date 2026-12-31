@@ -150,7 +150,7 @@ export async function loadTrack(track, own, roam) {
     colliderFiles[`../../data/colliders/${courseOf(track)}.json`](),
     need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${placeOf(track)}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
-    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc|usair.*)$/.test(track) && meetCars(),
+    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc|usair.*|grange.*)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
     !/^(skid|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);

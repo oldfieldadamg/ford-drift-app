@@ -14,9 +14,9 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 - v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
 - River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
 
-## On trial by itself: USAIR
+## On trial by itself: USAIR and Grange
 
-- USAIR Motorsports Raceway with six layouts, each both ways (`claude/project-thread-trbno4`, source only; `docs/usair.md`), on `/test-usair/`. It contains the simpler game with the real grip and the DDC branch. Not judged by Adam, not measured on a phone. `firestore.rules` has its shortest laps, to publish by hand with a release. Grange (Apple Valley Speedway) follows the same way.
+- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`, source only; `docs/usair.md`, `docs/grange.md`), on `/test-usair/`. It contains the simpler game with the real grip and the DDC branch. Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
 
 ## On trial by itself: DDC
 

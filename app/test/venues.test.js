@@ -27,7 +27,7 @@ test('every model can be read, and its simple shape is simpler', () => {
 });
 
 test('each track has the pieces, flags and signs of its region', () => {
-  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami', 'motorland'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'depot', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard', 'irwindale', 'usair'], desert: ['park'] };
+  const region = { jp: ['suzuka', 'tsukuba', 'ebisukita', 'ebisunishi', 'ebisuminami', 'motorland'], gb: ['brands', 'lydden'], eu: ['spa', 'zandvoort', 'nurb', 'rbring'], us: ['laguna', 'roadatlanta', 'depot', 'ddc', 'woodward', 'mcentral', 'mctoday', 'm1concourse', 'burnyard', 'irwindale', 'usair', 'grange'], desert: ['park'] };
   assert.deepEqual(Object.keys(venues).sort(), Object.values(region).flat().sort());
   for (const [r, tracks] of Object.entries(region)) for (const t of tracks) {
     const v = venues[t], used = new Set(v.things.map(q => v.names[q[0]]));

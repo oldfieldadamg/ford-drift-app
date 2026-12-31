@@ -39,13 +39,13 @@ function lantern(X, x, z) {
 }
 const CLOTH = [[0.75, 0.09, 0.1], [0.08, 0.22, 0.6], [0.85, 0.85, 0.85]];
 /** A flag like a feather on a bent pole. */
-function feather(X, x, z, turn, c) {
+export function feather(X, x, z, turn, c) {
   const s = capBeg(X), { main } = X, from = main.a.length; main.lathe([[0.35, 0], [0.22, 38], [0, 38]], 5, ALU, METAL, x, 0, z); const mid = main.a.length;
   const W = h => 6.4 * Math.sin(Math.min(1, (39 - h) / 9) * 1.57), P = (h, k) => [x + 0.3 + W(h) * k, h, z + 0.35 * Math.sin(h * 0.3 + k * 2)]; for (let i = 0; i < 9; i++) { const h0 = 8 + i * 3.4, h1 = h0 + 3.4; for (const f of [1, -1]) { const q = [P(h0, 0), P(h0, 1), P(h1, 1), P(h1, 0)]; main.quad(...(f > 0 ? q : q.reverse()), i === 4 ? WHITE : CLOTH[c], PLAIN, [0, 0, f]); } }
   animTag(main, mid, 3, hash(x, z, 1)); void from; capEnd(X, s, x, z, 'flag', turn);
 }
 /** A roof of cloth on four legs, 3 m square. */
-function canopy(X, x, z, turn, c) {
+export function canopy(X, x, z, turn, c) {
   const s = capBeg(X), F = thing(X.main, x, z, 0, 0), col = [[0.07, 0.22, 0.62], [0.07, 0.07, 0.08], [0.84, 0.84, 0.84], [0.8, 0.55, 0.05]][c], a = 1.5;
   for (const u of [-1, 1]) for (const v of [-1, 1]) F.block(u * a - 0.03, u * a + 0.03, v * a - 0.03, v * a + 0.03, 0, 2.2, ALU, METAL);
   for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -56,7 +56,7 @@ function canopy(X, x, z, turn, c) {
 }
 
 /** A house with a gable roof. o: { wall, wm, roof, door, windows, eaves, ridge }: meters above its highest corner. */
-function house(X, corners, look, { wall = WHITE, wm = RIBBED, roof = GRAY, eaves, ridge, over = 0.4, doors = [], glass = [], band }) {
+export function house(X, corners, look, { wall = WHITE, wm = RIBBED, roof = GRAY, eaves, ridge, over = 0.4, doors = [], glass = [], band }) {
   const { L } = X.site, F = frame(X, corners.map(p => L(...p)), look), low = -F.floor - 0.4, a = F.L, b = F.W;
   F.block(-a, a, -b, b, low, eaves, wall, wm); for (const s of [-1, 1]) { F.face([[s * a, -b, eaves], [s * a, b, eaves], [s * a, 0, ridge]], wall, wm, [s, 0, 0]); F.face([[-a - over, s * (b + over), eaves - over * (ridge - eaves) / b], [a + over, s * (b + over), eaves - over * (ridge - eaves) / b], [a + over, 0, ridge + 0.05], [-a - over, 0, ridge + 0.05]], roof, RIBBED, [0, b, s * (ridge - eaves)].map((v, _, l) => v / Math.hypot(...l))); F.wall([-a - over, s * (b + over)], [a + over, s * (b + over)], eaves - over * (ridge - eaves) / b - 0.18, eaves - over * (ridge - eaves) / b, WHITE, PLAIN, [0, s]); }
   if (band) for (const s of [-1, 1]) F.wall([-a, s * b], [a, s * b], 0, band[0], band[1], band[2], [0, s], 0.03);
@@ -97,7 +97,7 @@ function registration(X) {
   F.wall([-1.2, F.W], [1.2, F.W], 0, 2.3, PANE, GLASS, [0, 1], 0.06); sign(X, F, [2.4, F.W + 0.12], [-2.4, F.W + 0.12], [0, 1], 2.5, 3.15, ['REGISTRATION', 'blue']);
 }
 /** Aluminum benches, five rows. a, b: along the front; `away` from the track is to the right of that way when s is 1. */
-function benches(X, a, b, s, rows, full) {
+export function benches(X, a, b, s, rows, full) {
   const { L } = X.site, turn = -Math.atan2(b[1] - a[1], b[0] - a[0]), l = Math.hypot(...deg(a, b)), [x, z] = L((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), y = Math.max(...[0, 0.5, 1].map(k => elevAt(X.T, ...L(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)))), F = thing(X.main, x, z, y, turn), S = thing(X.near, x, z, y, turn), look = Math.atan2(s * Math.cos(turn), -s * Math.sin(turn)) , w = l / 2;
   const box = (S0, u0, u1, v0, v1, h0, h1, c) => S0.block(u0, u1, Math.min(s * v0, s * v1), Math.max(s * v0, s * v1), h0, h1, c, METAL);
   for (let r = 0; r < rows; r++) { const v = r * 0.62, h = 0.42 + r * 0.24; box(F, -w, w, v + 0.24, v + 0.5, h, h + 0.05, ALU); if (r) box(F, -w, w, v - 0.12, v + 0.14, h - 0.38, h - 0.34, ALU.map(c => c * 0.8)); for (let u = -w + 0.5 + hash(r, x, 1) * 0.4; u < w - 0.3; u += 0.62) if (hash(u, r, z) < full) { const p = F.P(u, s * (v + 0.36), h); X.person(p[0], p[2], p[1] + 0.05 * M - elevAt(X.T, p[0], p[2]), look + (hash(u, r, 4) - 0.5) * 0.4, true); } }
@@ -105,7 +105,7 @@ function benches(X, a, b, s, rows, full) {
   const p = F.P(0, s * rows * 0.31, 0); X.rec.b.push([p[0], p[2], w * M, rows * 0.31 * M, turn]);
 }
 /** A closed white trailer on two axles. l: its length. */
-function trailer(X, x, z, a, l, c = WHITE) {
+export function trailer(X, x, z, a, l, c = WHITE) {
   const [px, pz] = X.site.L(x, z), y = elevAt(X.T, px, pz);
   loose(X, 'camper', a, () => {
     const F = thing(X.main, px, pz, y, a), S = thing(X.near, px, pz, y, a), h = l / 2, w = 1.22; F.block(-h, h, -w, w, 0.55, 2.75, c, PLAIN); F.face([[h, -w, 0.55], [h + 0.7, 0, 0.55], [h + 0.7, 0, 2.6], [h, -w, 2.75]], c, PLAIN, [0.87, -0.5, 0]); F.face([[h, w, 0.55], [h + 0.7, 0, 0.55], [h + 0.7, 0, 2.6], [h, w, 2.75]], c, PLAIN, [0.87, 0.5, 0]); F.face([[h, -w, 2.75], [h + 0.7, 0, 2.6], [h, w, 2.75]].concat([[h, w, 2.75]]), c, PLAIN, [0.1, 0, 1]);
@@ -119,7 +119,7 @@ function railing(X, line) {
     for (let k = 0; k < n; k++) { const [x, z] = L(a[0] + (b[0] - a[0]) * (k + 0.5) / n, a[1] + (b[1] - a[1]) * (k + 0.5) / n), y = elevAt(X.T, x, z), w = l / n / 2; loose(X, 'railfence', turn, () => { const F = thing(X.main, x, z, y, turn), S = thing(X.near, x, z, y, turn); F.block(-w - 0.05, -w + 0.05, -0.05, 0.05, -0.2, 1.55, IRON, METAL); for (const h of [0.2, 1.2]) F.block(-w, w, -0.02, 0.02, h, h + 0.05, IRON, METAL); for (let u = -w + 0.2; u < w; u += 0.2) S.block(u - 0.012, u + 0.012, -0.012, 0.012, 0.2, 1.38, IRON, METAL); X.rec.b.push([x, z, w * M, 1.6, turn]); }, { box: [x, z, w * M, 1.6, 15] }); } }
 }
 
-const CARS = [['nissan_silvia_s13_1992', [0.75, 0.07, 0.08]], ['mustang', [0.86, 0.86, 0.85]], ['nissan_silvia_s13_1992', [0.88, 0.7, 0.05]], ['bmw_525i_e34_1990', [0.08, 0.2, 0.5]], ['toyota_ae86_trueno', [0.86, 0.86, 0.84]], ['nissan_silvia_s13_1992', [0.3, 0.55, 0.75]], ['toyota_ae86_trueno_coupe_beams', [0.86, 0.86, 0.85]], ['ford_mustang_mach1_2021', [0.9, 0.32, 0.04]], ['nissan_silvia_s13_1992', [0.86, 0.86, 0.85]], ['mustang', [0.06, 0.06, 0.07]]], TOWING = [['f150_raptor_r', [0.1, 0.1, 0.11]], ['ford_bronco_4dr_2022', [0.55, 0.57, 0.58]], ['f150_raptor_r', [0.84, 0.84, 0.83]]];
+export const CARS = [['nissan_silvia_s13_1992', [0.75, 0.07, 0.08]], ['mustang', [0.86, 0.86, 0.85]], ['nissan_silvia_s13_1992', [0.88, 0.7, 0.05]], ['bmw_525i_e34_1990', [0.08, 0.2, 0.5]], ['toyota_ae86_trueno', [0.86, 0.86, 0.84]], ['nissan_silvia_s13_1992', [0.3, 0.55, 0.75]], ['toyota_ae86_trueno_coupe_beams', [0.86, 0.86, 0.85]], ['ford_mustang_mach1_2021', [0.9, 0.32, 0.04]], ['nissan_silvia_s13_1992', [0.86, 0.86, 0.85]], ['mustang', [0.06, 0.06, 0.07]]], TOWING = [['f150_raptor_r', [0.1, 0.1, 0.11]], ['ford_bronco_4dr_2022', [0.55, 0.57, 0.58]], ['f150_raptor_r', [0.84, 0.84, 0.83]]];
 /** Drift cars in the pits, each with room to work, trucks and trailers behind them; visitors in the front lot. */
 function pits(X) {
   const { T, site: { L } } = X, rnd = mulberry(715); let k = 0;

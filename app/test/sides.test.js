@@ -104,7 +104,7 @@ test('River Crossing and Sandstone Trail are places of the off-road park now', (
 
 test('two courses at one place share a card', () => {
   assert.deepEqual([cardFor('mctoday'), cardFor('irohaup'), cardFor('spa')], ['mcentral', 'irohadown', 'spa']);
-  for (const [id, { of }] of Object.entries(PAIRS)) for (const t of Object.keys(of)) if (!t.startsWith('usairpad')) for (const type of Object.keys(TYPES.on)) assert.equal(listedFor(t, type, 'on'), listedFor(id, type, 'on'), `${t} ${type}: the switch must not change the game type`); // the skid pad has no races, and is not on the switch then
+  for (const [id, { of }] of Object.entries(PAIRS)) for (const t of Object.keys(of)) if (!/^(usair|grange)pad/.test(t)) for (const type of Object.keys(TYPES.on)) assert.equal(listedFor(t, type, 'on'), listedFor(id, type, 'on'), `${t} ${type}: the switch must not change the game type`); // the skid pad has no races, and is not on the switch then
   const seen = new Set();
   for (let t = 'depot', i = 0; i < 40; i++) { t = trackAfter({ track: t, mode: 'drift' }); assert.equal(cardFor(t), t); seen.add(t); }
   assert.equal(trackAfter({ track: 'mctoday', mode: 'drift' }), trackAfter({ track: 'mcentral', mode: 'drift' }));

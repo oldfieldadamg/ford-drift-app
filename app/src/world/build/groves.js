@@ -94,6 +94,7 @@ export function plantGroves(X, gaps) {
 export function meadow(T, pad, free, ground, sort) {
   const mown = !!T.circuit?.grounds, lawn = mown || T.circuit?.core?.speedway, sim = { SKID: pad }, hw = T.width / 2, { straw } = sortOf(T.theme, sort), STRAW = [0.86, 0.74, 0.47];
   const green = ground.map(v => v * 1.45), dry = ground.map((v, i) => (straw === 1 ? v * 0.7 + STRAW[i] * 0.42 : v * 1.3 + STRAW[i] * 0.12));
+  if (T.circuit?.site?.dusty) return () => undefined; // desert
   return (x, z, chance) => {
     const q = trackQuery(sim, T, x, z, hw + 330), off = q.d - hw, patch = patches(x / 70, z / 70, 41), tall = patches(x / 230, z / 230, 42);
     if (off < 99 || off < 194 && Math.abs(T.kap?.[q.mi] || 0) > 1 / 650 || !free(x, z)) return undefined; // run-off and gravel traps

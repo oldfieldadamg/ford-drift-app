@@ -58,7 +58,7 @@ function buildLand(X, land, lane, woods) {
     if (!more && s > (rough ? ROUGH_CELLS : LEAST)) {
       const most = d < 60 ? 2 : d < 300 ? 4 : d < 1000 ? 8 : d < 4000 ? 16 : 64;
       more = s > most;
-      if (!more) more = bent(i, j, s, d < 200 || own ? 0.4 : map ? Math.min(2.5, 0.8 + (d - 200) * 0.0035) : 0.8 + (d - 200) * 0.0035);
+      if (!more) more = bent(i, j, s, d < 200 || own ? 0.4 : map && d < 4000 ? Math.min(2.5, 0.8 + (d - 200) * 0.0035) : 0.8 + (d - 200) * 0.0035);
       if (!more && map) more = map(X_(i), Z_(j), s);
       if (!more && d < 3000) more = s >= 16 ? land.busy(X_(i), Z_(j), s / 16) : s > (d < 100 ? 1 : d < 500 ? 2 : 4) && land.near(x, z) < reach;
       if (!more && d < 1500 && s > (d < 500 ? 2 : 4)) more = lane(x, z, 300) < reach;
@@ -69,7 +69,7 @@ function buildLand(X, land, lane, woods) {
   };
   visit(0, 0, 2 ** TOP);
 
-  const rock = [0.42, 0.39, 0.34], floor = mix(E.ground, [0.12, 0.17, 0.08], 0.62), COLOURS = [null, [0.74, 0.66, 0.49], [0.47, 0.4, 0.3], E.trap, E.asphalt.map(v => v * 1.12)];
+  const rock = X.rock || [0.42, 0.39, 0.34], floor = mix(E.ground, [0.12, 0.17, 0.08], 0.62), COLOURS = [null, [0.74, 0.66, 0.49], X.trail || [0.47, 0.4, 0.3], E.trap, E.asphalt.map(v => v * 1.12)];
   const looks = createKept(), look = (x, z, kind) => { const i = (x - fromX) / U, j = (z - fromZ) / U; return Number.isInteger(i) && Number.isInteger(j) ? looks.of(i, j, kind, () => lookAt(x, z, kind)) : lookAt(x, z, kind); };
   const lookAt = (x, z, kind) => {
     const far = away(x, z, 7000), w = clamp(far / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
