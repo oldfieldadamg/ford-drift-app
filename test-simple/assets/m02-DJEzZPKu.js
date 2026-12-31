@@ -1,1 +1,0 @@
-var e=new URL(`m02-COSYJabv.webp`,import.meta.url).href;export{e as default};

@@ -1,1 +1,0 @@
-var e=new URL(`plaid-DSjn81xj.webp`,import.meta.url).href;export{e as default};

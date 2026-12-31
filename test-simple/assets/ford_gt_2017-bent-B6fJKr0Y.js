@@ -1,1 +1,0 @@
-var e=new URL(`ford_gt_2017-bent-3iOLYEgg.bin`,import.meta.url).href;export{e as default};

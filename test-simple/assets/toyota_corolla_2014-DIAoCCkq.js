@@ -1,1 +1,0 @@
-var e=new URL(`toyota_corolla_2014-Dzez-_BZ.webp`,import.meta.url).href;export{e as default};
