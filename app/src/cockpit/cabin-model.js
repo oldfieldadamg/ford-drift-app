@@ -1,6 +1,6 @@
 // The cabins that come as models of their own, at full detail and with fine materials (core/cabin-files.js): from their file to meshes for cockpit.js.
 // Parts: cabin (what stands still), steer (turns, around meta.wheel), gauges (gets the picture of the working ones), mirror_rear, mirror_l and mirror_r (get those of the mirrors). A race car's (meta.race, render/race-cloth.js) also lens (glass over the dials), shade and shade_steer (coarse copies that throw its shadows).
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import { closeParts, partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { CLOTH_FROM } from '../core/cloth-kinds.js';
@@ -30,11 +30,11 @@ function caster(cabin, part) {
 
 /** kinds: the cockpit's materials. files: core/cabin-files.js; without it no car has one (tests). */
 export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) {
-  const files = new Map(); // id: the loaded file, or undefined while it is on its way
+  const files = new Map(), built = new Map(); // id: the loaded file, or undefined while it is on its way. cabin: { made: from build(), done }
   let cloth, race, screen;
   const fine = ({ meta }) => (meta.race ? race ? undefined : import('../render/race-cloth.js').then(m => m.raceMaterials(kinds[PLAIN])).then(m => { race = m; }) : cloth ? undefined : soft());
   const soft = () => import('../render/cloth.js').then(m => m.clothMaterial(kinds[PLAIN])).then(m => { cloth = m; });
-  return {
+  const cabins = {
     /** The material of leather and suede, for the interiors drawn by hand; nothing without a connection. */
     cloth: () => (cloth ? Promise.resolve() : Promise.resolve().then(soft).catch(e => console.info(e))).then(() => cloth),
     has: hasCabin,
@@ -46,8 +46,22 @@ export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) 
       }
       return files.get(id);
     },
+    /** Is everything there to show it? If not it is built, and prepare(group) makes its shaders one after the other, while the general cockpit stands in for it. */
+    ready(cabin, windows, prepare) {
+      if (!prepare) return true;
+      let b = built.get(cabin);
+      if (!b) {
+        built.set(cabin, b = { made: cabins.build(cabin, windows) });
+        const { still, wheel, glass, lens } = b.made, group = new Group().add(...[still, wheel, glass, lens].filter(Boolean));
+        cabins.coming = prepare(group).catch(e => console.info(e)).then(() => { b.done = true; cabins.coming = undefined; });
+      }
+      return !!b.done;
+    },
+    coming: undefined, // resolves when the one that is being made ready is
     /** { still, wheel, glass, gauges, mirrors: { list, geometry }, dispose() }, for a race car also lens, casters: [what stands, what turns] and into(matrix): where the cabin is, before each picture. windows: the material of the glass. */
     build(cabin, windows) {
+      const b = built.get(cabin);
+      if (b?.made) { const { made } = b; b.made = undefined; return made; } // from ready()
       const { meta, buffer } = cabin, of = name => meta.parts.find(p => p.name === name), pictures = materialsFor(cabin, kinds);
       if (cabin.picture && !meta.race) screen ||= finer(new MeshBasicMaterial({ color: 0xd8d8d8 }));
       const own = k => (k === CLOTH_FROM ? (meta.race ? race?.fine : cloth) || kinds[PLAIN] : k === GLASS ? windows : k === PICTURE && cabin.picture && !meta.race ? Object.assign(screen, { map: pictures.of(PICTURE).map }) : pictures.of(k));
@@ -79,4 +93,5 @@ export function createCabins(kinds, { hasCabin = () => false, loadCabin } = {}) 
       return { still, wheel, glass, ...more, gauges: loose(cabin, of('gauges')), mirrors: list.length ? { list, geometry } : undefined, dispose: () => pictures.dispose() };
     },
   };
+  return cabins;
 }

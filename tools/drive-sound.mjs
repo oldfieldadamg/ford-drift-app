@@ -115,7 +115,7 @@ async function engines({ newPage, origin, check }) {
   }
   check('every car has its simulated engine', !found.length, found.join(' | ') || `${cars.length} cars`);
   const seat = [];
-  for (let i = 0; i < 8 && seat.length < 1; i++) { await page.keyboard.press('KeyC'); await page.waitForTimeout(150); if ((await state()).seat) seat.push(await loudest(page, 0.4)); }
+  for (let i = 0; i < 8 && seat.length < 1; i++) { await page.keyboard.press('KeyC'); await page.waitForTimeout(150); if (/COCKPIT/.test(await page.locator('[data-hud="toast"]').textContent())) await until(page, () => game.sounds.sound.state.seat); if ((await state()).seat) seat.push(await loudest(page, 0.4)); }
   await page.evaluate(() => { game.sounds.set('eng', 0); Object.assign(game.sim.state, { vx: Math.cos(game.sim.state.a) * 400, vy: Math.sin(game.sim.state.a) * 400 }); }); // 88 mph, without the engine
   const noisy = await until(page, () => game.sounds.sound.state.around?.wind > 0.05), wind = await loudest(page, 0.4);
   await page.keyboard.press('KeyC');

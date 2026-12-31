@@ -1,12 +1,12 @@
 // The view from the driver's seat: the car's own interior if its 3D model has one, with working dials added, or a general cockpit with dials and mirrors.
 // It is drawn over the finished picture, with its own depth, so that it never sticks into walls.
-import { Box3, BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3, WebGLRenderTarget } from 'three';
+import { Box3, BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
 import { GLASS, LINEAR, PAINT, PLAIN, carMaterials } from '../render/materials.js';
-import { finer, lively } from '../render/finer.js';
+import { finer, likeCanvas, lively, SHOWS_CANVAS } from '../render/finer.js';
 import { readPose } from '../render/pose.js';
 import { bringDriver, driveOf } from '../driver/door.js';
 import { gearOf } from '../ui/readouts.js';
@@ -51,8 +51,8 @@ export function driverView(cam, pose, eye, cabin, dt) {
   return { eye: out(eye), target: out([eye[0] + 100 * Math.cos(head), eye[1] - 6, eye[2] + 100 * Math.sin(head)]), up: [e[4], e[5], e[6]] };
 }
 
-/** scene: the renderer's cabin scene, which has light of its own. canvas: () => a canvas to draw dials on, if not the page's. files: see createCabins(). */
-export function createCockpit(scene, canvas, files) {
+/** scene: the renderer's cabin scene, which has light of its own. canvas: () => a canvas to draw dials on, if not the page's. files: see createCabins(). most: points across the dials, for a small screen. prepare(group): makes the shaders of a part of the cabin without holding up the pictures. */
+export function createCockpit(scene, canvas, files, { most, prepare } = {}) {
   const surfaces = createSurfaces({ cabin: true }), kinds = carMaterials(null), cabins = createCabins(kinds, files), dice = createDice(), digits = createDigits(), pose = {}, stepAt = new Matrix4();
   Object.assign(kinds.trim, { clearcoat: 0.25, envMapIntensity: 0.3 }); // the bonnet of the plain cockpit is one flat piece: a full reflection would hide its colour
   const windows = new MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }), twice = Object.assign(windows.clone(), { opacity: 0.05 }); // twice: for models that have every window twice
@@ -76,7 +76,7 @@ export function createCockpit(scene, canvas, files) {
     frame.add(...now.dice, now.string);
   }
   function hangGauges(face, geometry) {
-    now.gauges = gauges ||= createGauges(canvas);
+    now.gauges = gauges ||= createGauges(canvas, most);
     now.top = face?.top;
     gauges.face(face);
     gauges.mesh.geometry = geometry;
@@ -122,9 +122,9 @@ export function createCockpit(scene, canvas, files) {
   function hangMirrors(list, glass) { // glass: a geometry or a shape for each
     now.mirrors = list;
     for (const m of list) {
-      targets[m.id] ||= new WebGLRenderTarget(4, 4, { colorSpace: SRGBColorSpace });
+      targets[m.id] ||= likeCanvas(4, 4);
       targets[m.id].setSize(...m.res);
-      m.glass = new Mesh(glass[m.id].isBufferGeometry ? glass[m.id] : toGeometry(glass[m.id], true), lively(finer(new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 })), { value: 0.5 }));
+      m.glass = new Mesh(glass[m.id].isBufferGeometry ? glass[m.id] : toGeometry(glass[m.id], true), lively(finer(Object.assign(new MeshBasicMaterial({ map: targets[m.id].texture, side: DoubleSide, color: 0xe8e8e8 }), SHOWS_CANVAS)), { value: 0.5 }));
       m.glass.frustumCulled = m.glass.visible = false;
       frame.add(m.glass);
     }
@@ -250,7 +250,7 @@ export function createCockpit(scene, canvas, files) {
   return {
     /** The seat of this car. car: sim.state.car, model: what is on the screen. general: never the car's own interior. Built when it is first needed. */
     use(car, model, onlyGeneral) {
-      const large = !onlyGeneral && model.id && cabins.has(model.id), cabin = large && cabins.get(model.id); // until its cabin has come, a car that has one shows the general cockpit
+      const large = !onlyGeneral && model.id && cabins.has(model.id), file = large && cabins.get(model.id), cabin = file && cabins.ready(file, twice, prepare) && file; // until its cabin has come, a car that has one shows the general cockpit
       const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car), !!onlyGeneral].join('|');
       if (now?.model === model && key === next) return now;
       clear();
@@ -265,6 +265,8 @@ export function createCockpit(scene, canvas, files) {
       if (looks) kinds.dress({ ...looks, body: model.meta.parts.find(p => p.name === 'body'), size: model.meta.dims, lined: model.meta.lined });
       return now;
     },
+    /** Resolves when the cabin that is being made ready is. */
+    get coming() { return cabins.coming; },
     /** Fetches the cabin of this car, if it has one of its own, before it is needed. */
     prepare(id) { if (cabins.has(id)) cabins.get(id); },
     /** Paint and stripes: { paint, finish, look }. */

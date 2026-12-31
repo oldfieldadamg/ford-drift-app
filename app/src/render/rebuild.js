@@ -1,7 +1,8 @@
 // A sharp picture from fewer pixels, the idea behind DLSS without its trained network: the scene is drawn small, each time moved by a part of a pixel, and one full-size picture gathers what the last ones have shown.
 // Two things keep old pictures from leaving trails: every pixel is first looked up where its place in the world, or on its car, was before; and what does not fit the colours around it now is pulled back to them.
 // Loaded when the setting is turned on. How it works, sources and costs: docs/rebuilt-picture.md.
-import { BufferAttribute, BufferGeometry, DepthTexture, HalfFloatType, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget } from 'three';
+import { BufferAttribute, BufferGeometry, DepthTexture, HalfFloatType, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget } from 'three';
+import { likeCanvas } from './finer.js';
 
 export const SHARE = 0.6, LEAST = 0.4; // of the points across: 0.6 is 36% of the pixels. LEAST: when the phone is slow all the same
 export const MOVERS = 6; // cars whose own movement is followed, nearest first
@@ -93,12 +94,7 @@ export function createRebuild(gl, hidden) {
   const cabin = new Matrix4(), cabinBefore = new Matrix4(), wheel = new Matrix4(), wheelBefore = new Matrix4(); // from the cabin's and the steering wheel's own places to the screen, now and in the picture before
   let small, full = [], turn = 0, move, sat = false; // sat: the picture before had a cabin too
 
-  /** For colours that are ready for the screen, as the canvas gets them. Three.js only does that for the pictures of a headset, so this one says it is one. */
-  function smallOne(w, h) {
-    const t = new WebGLRenderTarget(w, h, { minFilter: NearestFilter, magFilter: NearestFilter, internalFormat: 'RGBA8', colorSpace: SRGBColorSpace, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
-    t.isXRRenderTarget = true;
-    return t;
-  }
+  const smallOne = (w, h) => likeCanvas(w, h, { minFilter: NearestFilter, magFilter: NearestFilter, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
   function run(material, into) {
     quad.material = material;
     gl.setRenderTarget(into);

@@ -1,6 +1,6 @@
 // Pictures on the driver's cabin as sharp as with every pixel, though it is drawn with fewer (rebuild.js): the graphics card picks a smaller copy of a picture for a smaller surface, and would take one that has already lost
 // what the gathered picture could still show. FINER asks for a larger copy by as much as fewer points are drawn, and by half a step more: gathering many pictures smooths what shimmers.
-import { ShaderChunk } from 'three';
+import { ShaderChunk, SRGBColorSpace, WebGLRenderTarget } from 'three';
 
 export const FINER = { value: 0 }; // steps to larger copies, 0 or less: set by renderer.js for the cabin
 ShaderChunk.map_pars_fragment = ShaderChunk.map_pars_fragment.replace('uniform sampler2D map;', 'uniform sampler2D map; uniform float uFiner;'); // stays 0 in materials that do not hand it over
@@ -28,3 +28,11 @@ export function lively(material, changed, was) {
   material.customProgramCacheKey = function () { return `${key.call(this)}, lively ${!!was}`; };
   return material;
 }
+
+/**
+ * A picture that every material can be drawn into with the shader it has for the canvas: it gets the colours as the canvas does. Three.js only does that for the pictures of a headset, so this one says it is one.
+ * Into an ordinary one each material needs a second shader, made when it is first drawn there. The mirrors of a car did that when the first of them came into view, on an upright phone in the first slide: 20 shaders at once, seconds without a picture.
+ */
+export const likeCanvas = (w, h, options) => Object.assign(new WebGLRenderTarget(w, h, { internalFormat: 'RGBA8', colorSpace: SRGBColorSpace, ...options }), { isXRRenderTarget: true });
+/** For a material whose map is such a picture: the graphics card does not know that its colours are ready for the screen, so the shader works them back, with what three.js has for films. */
+export const SHOWS_CANVAS = { toneMapped: false, defines: { DECODE_VIDEO_TEXTURE: '' } };

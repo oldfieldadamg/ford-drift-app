@@ -21,11 +21,12 @@ import { createSim } from './physics/sim.js';
 import { pace } from './core/pieces.js';
 import { grain } from './world/grain.js';
 import { newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
-import { cameraKey, nextCamera, savedCamera } from './render/camera.js';
+import { CAMERAS, cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createReplay } from './replaying.js';
+import { createLostPicture } from './lost-picture.js';
 import { createReporting } from './reporting.js';
 import { createRivals } from './rivals.js';
 import { createBuilding } from './building.js';
@@ -99,7 +100,7 @@ async function start() {
   for (const kind of ['mark', 'rut', 'clod']) events[kind] = d => { ground[kind](d); replay.mark(kind, d); };
   const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
   const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, stage, touch, hud }, () => !paused);
-  const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { while (!camera.cockpit) press.camera(); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
+  const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { take(CAMERAS.find(c => c.cockpit)); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
   const denting = createDenting({ get sim() { return sim; }, stage, clock: () => clockOf(sim.state) });
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
@@ -129,6 +130,7 @@ async function start() {
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, data.world));
     await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
+    if (savedCamera(save.opts, sim.state.gm, sim.track.rocks).cockpit) await stage.sit(sim);
     warmed = true;
     begin();
     if (!want.draft && !free) bookends.before();
@@ -354,6 +356,15 @@ async function start() {
   }
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
+  let sitting; // the driver's seat is being made ready
+  function take(next) {
+    camera = next;
+    const { rocks } = sim.track;
+    if (rocks || !camera.around) sim.save.opts[cameraKey(sim.state.gm, rocks)] = camera.id;
+    unsaved = true;
+    if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else { hud.toast({ text: `CAMERA: ${camera.name}` }); crawling.explain(); seating.explain(); }
+  }
+
   press = {
     ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
@@ -368,13 +379,13 @@ async function start() {
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
     camera() {
-      camera = nextCamera(camera, sim.hasLow);
-      const { rocks } = sim.track;
-      if (rocks || !camera.around) sim.save.opts[cameraKey(sim.state.gm, rocks)] = camera.id;
-      unsaved = true;
-      if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else { hud.toast({ text: `CAMERA: ${camera.name}` }); crawling.explain(); seating.explain(); }
+      const next = nextCamera(camera, sim.hasLow), from = run;
+      if (sitting) return;
+      if (!next.cockpit) { take(next); return; }
+      if (!paused) hud.toast({ text: `CAMERA: ${next.name}` });
+      sitting = stage.sit(sim).catch(e => console.info(e)).then(() => { sitting = undefined; if (from === run && sim.mode === 'play' && !menu.open) take(next); }); // the seat is made ready while the pictures go on
     },
-    seat: () => press.tune('view'),
+    seat: () => press.tune('view'), reload() { location.reload(); },
     tune(group) { // nobody can drive and move sliders at once, so the run waits
       if (sim.mode !== 'play') return;
       if (!live.open) { if (paused) pause(false); touch.release(); paused = true; }
@@ -460,6 +471,7 @@ async function start() {
     requestAnimationFrame(frame); // first, so one bad frame never stops the game
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
+    reporting.frame(seconds);
     if (coming) return; // nobody sees it, and a picture would make all its shaders at once
     rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
@@ -492,7 +504,9 @@ async function start() {
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });
   }
+  const picture = createLostPicture(screen, { stage, panel, menu, replay, pause, light, get sim() { return sim; }, get coming() { return coming; }, get driving() { return !!run && !menu.open && !replay.open && !bookends.now && !coming && sim.mode === 'play'; }, redraw() { draw(1, 0, performance.now() / 1000); } });
   reporting.ready({
+    stage, picture, get where() { return coming ? 'loading' : menu.open ? 'menu' : replay.open ? 'replay' : building.builder.open ? 'builder' : paused ? 'paused' : 'driving'; },
     get sim() { return sim; }, get run() { return run; }, get camera() { return camera; }, get sharp() { return sharp; }, canvas: screen,
     redraw() { if (menu.open) drawMenu(0); else draw(1, 0, performance.now() / 1000); },
   });

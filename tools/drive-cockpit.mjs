@@ -124,7 +124,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
     let words = '';
     for (let i = 0; i < 6 && !/COCKPIT/.test(words); i++) { await page.keyboard.press('KeyC'); words = await page.locator('[data-hud="toast"]').textContent(); }
-    await page.waitForFunction(() => game.stage.cockpit, null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => game.stage.cockpit && game.sim.save.opts.camDr === 3, null, { timeout: 20000 }).catch(() => {}); // the seat is made ready first
     const saved = await page.evaluate(() => [game.sim.save.opts.camDr, !!game.stage.cockpit]);
     check('C reaches the cockpit and it is kept', /COCKPIT/.test(words) && saved[0] === 3 && saved[1] && !problems.length, problems[0] || words);
     await page.close();
@@ -160,8 +160,36 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
     await page.close();
   }
 
+  /** A mirror that comes into view in a slide must not make shaders: each stops the page of an iPhone. And the graphics card that the browser takes away and gives back. */
+  async function mirrors() {
+    const { page, problems } = await open('?track=motorland&mode=drift&car=nissan_silvia_s13_1992', 480, 270), { gone, back, ...s } = await page.evaluate(async () => {
+      const gl = document.querySelector('canvas').getContext('webgl2'), shaders = () => game.renderer.gl.info.programs.length, wait = ms => new Promise(done => setTimeout(done, ms));
+      const some = async n => { for (let i = 0; i < n; i++) { game.drawOnce(0.05); await wait(20); } }, words = () => document.querySelector('#shade').innerText.replace(/\s+/g, ' ');
+      const shot = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); game.drawOnce(0); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+      Object.assign(game.sim.save.opts, { mirrors: false });
+      game.look(0.1);
+      await some(30); await game.stage.cockpit.soon; await wait(1500); await some(10);
+      const without = shaders();
+      Object.assign(game.sim.save.opts, { mirrors: true });
+      await some(3);
+      const seen = game.stage.cockpit.mirrors.filter(m => m.glass.visible).length, more = shaders() - without, before = shot(), card = gl.getExtension('WEBGL_lose_context');
+      game.pause(false); await wait(200);
+      card.loseContext(); await wait(500);
+      const gone = words();
+      card.restoreContext();
+      for (let i = 0; i < 600 && !/Paused/.test(words()); i++) await wait(100);
+      const back = words();
+      game.look(0.1); await some(10);
+      const after = shot(); let sum = 0; for (let i = 0; i < after.length; i++) sum += Math.abs(after[i] - before[i]);
+      return { seen, more, gone, back, differs: Math.round(sum / after.length * 10) / 10 };
+    }), bad = problems.filter(t => !/context/i.test(t));
+    check('mirrors come into view without new shaders', !bad.length && s.seen > 0 && s.more <= 2, bad[0] || `${s.seen} mirrors, ${s.more} new shaders`);
+    check('the picture comes back after the browser has taken it away', /One moment/.test(gone) && /Paused RESUME/.test(back) && s.differs < 5, `${gone} Then: ${back.slice(0, 20)}, the picture differs by ${s.differs} of 255`);
+    await page.close();
+  }
+
   const BUDGETS = [['haruna', 'ta'], ['irohadown', 'race'], ['suzuka', 'race'], ['haruna', 'race', 'toyota_ae86_trueno'], ['haruna', 'race', 'f150_raptor_r'], ...DETAILED.map(car => ['haruna', 'race', car]), ['irohaup', 'ta', 'porsche_911_gt3rs_992_2023']];
-  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive]; // --only=budget: draws and triangles only, 1 min; --only=dials: only that they move, 20 s; --car=id: only this car's, for a slow computer, where four races at once run out of time
-  const jobs = process.argv.includes('--only=dials') ? [gauges] : [...parts, ...(!one || BUDGETS.some(b => b[2] === one) ? BUDGETS.filter(b => !one || b[2] === one) : [['haruna', 'race', one]]).map(b => () => budget(...b))];
+  const one = process.argv.find(a => a.startsWith('--car='))?.slice(6), parts = one || process.argv.includes('--only=budget') ? [] : [everyCar, driving, gauges, choosing, alive, mirrors]; // --only=budget: draws and triangles only, 1 min; --only=dials: only that they move, 20 s; --only=mirrors: also a lost picture, 20 s; --car=id: only this car's, for a slow computer, where four races at once run out of time
+  const jobs = process.argv.includes('--only=dials') ? [gauges] : process.argv.includes('--only=mirrors') ? [mirrors] : process.argv.includes('--only=choosing') ? [choosing] : [...parts, ...(!one || BUDGETS.some(b => b[2] === one) ? BUDGETS.filter(b => !one || b[2] === one) : [['haruna', 'race', one]]).map(b => () => budget(...b))];
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) { const job = jobs.shift(); await job().catch(e => check('cockpit', false, e.message)); } }));
 }

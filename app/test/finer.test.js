@@ -6,7 +6,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, ShaderChunk } from 'three'
 import { boxOf } from '../src/cockpit/cockpit.js';
 import { createDigits } from '../src/cockpit/digits.js';
 import { createGauges, reading } from '../src/cockpit/gauges.js';
-import { FINER, finer, LIVELY, lively } from '../src/render/finer.js';
+import { FINER, finer, likeCanvas, LIVELY, lively, SHOWS_CANVAS } from '../src/render/finer.js';
 import config from '../vite.config.js';
 
 const compiled = material => { const shader = { uniforms: {}, fragmentShader: 'void main() {\n#include <dithering_fragment>\n}' }; material.onBeforeCompile(shader); return shader; };
@@ -36,6 +36,13 @@ test('what changes marks the alpha, with the texture before where there is one',
   assert.match(some.fragmentShader, /uWas, vMapUv/);
   assert.notEqual(lively(new MeshBasicMaterial(), changed).customProgramCacheKey(), lively(new MeshBasicMaterial(), changed, was).customProgramCacheKey()); // else three.js gives both the same shader
   assert.equal(LIVELY.value, 0); // the canvas keeps its alpha
+});
+
+test('pictures of mirrors take the shaders of the canvas', () => { // see likeCanvas(): otherwise a mirror that comes into view makes 20 shaders at once
+  const p = likeCanvas(4, 4), three = fs.readFileSync(new URL('../../node_modules/three/build/three.module.js', import.meta.url), 'utf8');
+  assert.deepEqual([p.isXRRenderTarget, p.texture.colorSpace, p.texture.internalFormat], [true, 'srgb', 'RGBA8']);
+  for (const rule of ['outputColorSpace: ( currentRenderTarget === null ) ? renderer.outputColorSpace : ( currentRenderTarget.isXRRenderTarget === true ? currentRenderTarget.texture.colorSpace', 'if ( currentRenderTarget === null || currentRenderTarget.isXRRenderTarget === true ) {', 'DECODE_VIDEO_TEXTURE']) assert.ok(three.includes(rule), `another three.js: ${rule}`);
+  assert.equal(SHOWS_CANVAS.toneMapped, false);
 });
 
 test('dials: the picture before stays beside the new one, and only the first picture with it counts as new', () => {

@@ -79,7 +79,7 @@ export function createWornRoad(gl) {
   }
   return {
     /** sky: from skyFor(). */
-    light(sky) { WORN.uLowSun.value.set(...sky.sun).normalize(); WORN.uHorizon.value.setRGB(...sky.fog.map(v => v ** 2.2)); WORN.uSunLight.value.setRGB(...sky.sunCol); },
+    light(sky) { WORN.uLowSun.value.set(...sky.sun).normalize(); WORN.uHorizon.value.setRGB(...sky.fog.map(v => v ** 2.2)); WORN.uSunLight.value.setRGB(...sky.sunCol); place = undefined; },
     /** Before each picture. T: sim.track. on: the setting. pose: { x, y } of the car. */
     update(T, on, pose) {
       WORN.uWorn.value = on ? 1 : 0;

@@ -372,6 +372,8 @@ export function createRenderer(canvas) {
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
     warm: told => make(scene, null, told),
+    /** The same for the driver's cabin, or for a part that is not in it yet. */
+    seat: (group = cabin, told) => make(group, null, told, cabin),
     /** The same for something that will be seen soon, while the pictures go on. In the shop also for the picture that its floor mirrors. */
     async prepare(group) { await make(group); if (room) await make(group, between); },
     /** Before enter(): what a room and the car in it need, on the screen and in the picture that its floor mirrors. */
