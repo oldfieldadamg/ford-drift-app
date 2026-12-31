@@ -1,0 +1,1 @@
+var e=new URL(`guard-B3-UKagF.bin`,import.meta.url).href;export{e as default};
