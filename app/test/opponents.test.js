@@ -75,12 +75,12 @@ function lead(track, seconds) { // the player follows 15 m behind, out of reach
 }
 
 test('the lead car in tandem turns without jerks', () => {
-  const { rates } = lead('tsukuba', 40), jumps = rates.slice(360).map((r, i, all) => Math.abs(r - (all[i - 1] ?? r))).sort((a, b) => a - b), p99 = jumps[Math.floor(jumps.length * 0.99)];
+  const { rates } = lead('ebisukita', 40), jumps = rates.slice(360).map((r, i, all) => Math.abs(r - (all[i - 1] ?? r))).sort((a, b) => a - b), p99 = jumps[Math.floor(jumps.length * 0.99)];
   assert.ok(p99 < 25, `${p99.toFixed(0)} degrees per second from one step to the next`); // 224 in 5.2
 });
 
 test('touching the lead car side by side is a touch, not a crash', () => {
-  for (const track of ['depot', 'fair']) for (const closing of [0, 20]) {
+  for (const track of ['depot', 'ddc']) for (const closing of [0, 20]) {
     const { sim, c, b, hits } = lead(track, 2), h = Math.atan2(b.vy, b.vx), nx = -Math.sin(h), ny = Math.cos(h), far = c.car.wid + 0.5;
     Object.assign(c, { x: b.x + nx * far, y: b.y + ny * far, a: h, vx: b.vx - nx * closing, vy: b.vy - ny * closing, av: 0 });
     hits.length = 0;
