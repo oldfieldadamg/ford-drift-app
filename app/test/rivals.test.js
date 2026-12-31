@@ -13,6 +13,7 @@ import { rivalPose } from '../src/render/pose.js';
 import { incline, readouts } from '../src/ui/readouts.js';
 import { framing } from '../src/ui/minimap.js';
 import { data, seeded } from './load.js';
+import { toTheLine } from './strip-driver.js';
 
 const folder = new URL('../data/models-small/', import.meta.url), ids = Object.keys(data.models);
 const start = (track, mode, save, car = 'mustang') => { const sim = createSim({ ...data, save, random: seeded(1), onEvent: (t, d) => { if (t === 'error') throw d.error; } }); sim.start({ car, track, mode }); return sim; };
@@ -103,7 +104,7 @@ test('start lights: staged, ambers, green, and red for leaving early', () => {
     }
     return seen;
   };
-  const waits = run(sim => ({ throttle: 1, brake: sim.state.dg.clk < sim.state.dg.green ? 1 : 0 })), early = run(() => ({ throttle: 1 }));
+  const waits = run(sim => toTheLine(sim.state) || { throttle: 1, brake: sim.state.dg.clk < sim.state.dg.green ? 1 : 0 }), early = run(() => ({ throttle: 1 }));
   assert.equal(waits.at(-1), 'green');
   assert.ok(waits.includes('pre') && waits.includes('staged') && !waits.includes('red'), waits.join());
   assert.ok(early.includes('red') && !early.includes('green'), early.join());

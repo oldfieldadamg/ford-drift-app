@@ -73,7 +73,7 @@ export function puff(random, at, tread, go, thick, ground, wide = 0.275, along =
     wx: some() * METRE * 0.7, wy: some() * METRE * 0.7, l: 0, m: (SMOKE.life[0] + SMOKE.life[1] * Math.min(thick, 1.1)) * (0.75 + 0.45 * random()), r: (1.5 + 1.1 * thick) * big * (0.75 + 0.5 * random()) * METRE, c: WHITE, a: (0.15 + 0.85 * thick) * (0.35 + 1.1 * random()), // it comes in gusts
   };
 }
-const WHITE = [0.93, 0.93, 0.94];
+const WHITE = [0.93, 0.93, 0.94], BREEZE = -3.2; // m/s across the Drag Strip, away from the other lane: a burnout stands still in its own smoke, and on a windless day nobody would see the car
 
 /**
  * The smoke of one car in this step. parts: where it goes. own: what is kept between steps, an empty object at first.
@@ -94,6 +94,7 @@ export function smokeOf(sim, parts, own, car, slides, dt) {
       if (parts.length >= SMOKE.most) continue;
       const back = random() * dt, x = car.x + ca * f - sa * r, y = car.y + sa * f + ca * r, go = [car.vx - car.av * (sa * f + ca * r), car.vy + car.av * (ca * f - sa * r)];
       parts.push(puff(random, [x - go[0] * back, y - go[1] * back], [ca * s[0] - sa * s[1], sa * s[0] + ca * s[1]], go, thick, { h: (car.gh || 0) + Math.tan(gp) * f + Math.tan(gr) * r, sx: Math.tan(gp) * ca - Math.tan(gr) * sa, sy: Math.tan(gp) * sa + Math.tan(gr) * ca }, w.tyre.wide, [-sa, ca]));
+      if (own.breeze) parts.at(-1).wy += own.breeze * METRE;
     }
   }
 }
@@ -123,6 +124,7 @@ export function powered(own, slides, { m, v, h = 0, engine, gas }, dt) {
 export function slidesOf(sim, c, vf, vl, inp, dt) {
   const S = c.w46, road = c.feel, own = c.smoke, car = own.car = c.car || curCar(sim), av = c.av || 0;
   if (!S?.load) return [];
+  own.breeze = c.dg ? BREEZE : 0;
   if (own.for !== c.chassis || !own.rubber) { own.for = c.chassis; own.rubber = rubberOf(sim, car, c.chassis?.air, c.v4pE?.p); } // the chassis is made again when anything is tuned
   const turned = c.d46 || 0, cd = Math.cos(turned), sd = Math.sin(turned);
   return powered(own, [0, 1, 2, 3].map(i => {

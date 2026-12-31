@@ -111,9 +111,12 @@ function wild(sim, dice) {
 }
 
 function dragging(sim, dice) { // stages, leaves at some moment, keeps the lane roughly
-  const c = sim.state, late = 0.05 + dice() * 0.5, red = dice() < 0.15;
+  const c = sim.state, late = 0.05 + dice() * 0.5, red = dice() < 0.15, hot = dice() < 0.3 ? 0 : dice() * 12; let burnt = 0; // s of burnout, far too long at times
   return () => {
-    const d = c.dg, go = red ? d.clk > d.stageT + 0.3 : d.green != null && d.clk > d.green + late;
+    const d = c.dg;
+    if (d.phase === 'box') { burnt += 1 / 120; return { steer: 0, throttle: burnt < hot || !hot ? 1 : 0, brake: burnt < hot ? 1 : 0 }; }
+    if (d.phase === 'roll') return { steer: 0, throttle: 0, brake: 0 };
+    const go = red ? d.clk > d.stageT + 0.3 : d.green != null && d.clk > d.green + late;
     if (sim.manual && d.left != null && c.v4pS.x > 0.93) sim.shift(1);
     return { steer: clamp((d.y0 - c.y) * 0.01 - c.a * 3, -1, 1), throttle: 1, brake: go ? 0 : 1, boost: go && dice() < 0.5 };
   };
