@@ -1,0 +1,1 @@
+var e=new URL(`honda_accord_2007-C9LySgQl.bin`,import.meta.url).href;export{e as default};
