@@ -61,12 +61,12 @@ export function dress(geometry, part, { dims, wheels }, layer) {
 /** Into the shader of others.js: made (what the point is made of), soft (its roughness) and the colour. */
 export function skinInto(shader, texture) {
   shader.uniforms.skins = { value: texture };
-  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; attribute float skin; varying vec3 vSpot, vFacing; flat varying int vSkin; flat varying vec4 vOwn;')
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = spot * ${WIDE.toFixed(3)}; vFacing = normal; vSkin = int(skin + 0.5); vOwn = own; if (vSkin < 255) vColor = vec4(color, 1.0);`);
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 spot; attribute float skin; varying vec3 vSpot, vFacing; varying float vLayer; varying vec4 vOwn; int vSkin;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = spot * ${WIDE.toFixed(3)}; vFacing = normal; vSkin = int(skin + 0.5); vLayer = skin; vOwn = own; if (vSkin < 255) vColor = vec4(color, 1.0);`);
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray skins; varying vec3 vSpot, vFacing; flat varying int vSkin; flat varying vec4 vOwn;`)
+precision highp sampler2DArray; uniform sampler2DArray skins; varying vec3 vSpot, vFacing; varying float vLayer; varying vec4 vOwn;`)
     .replace('#include <color_fragment>', `
-float glows = 0.0;
+float glows = 0.0; int vSkin = int(vLayer + 0.5);
 if (vSkin == 255) { diffuseColor.rgb *= vColor.rgb; }
 else {
   vec3 n = normalize(vFacing) * (dot(vNormal, vViewPosition) < 0.0 ? -1.0 : 1.0), dx = dFdx(vSpot), dy = dFdy(vSpot); vec4 at = vec4(0.0), tile = vec4(0.0); // at: from the left, from the top; tile: which view
