@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
+import { toTheLine } from './strip-driver.js';
 import { v4pBrakeU } from '../src/physics/brakes.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
@@ -51,6 +52,8 @@ test('what was bought or tuned in the menu counts when the run goes on', () => {
     sim.choose({ car: 'mustang' });
     if (change) for (const id of ['pulley', 'gears', 'a055']) assert.ok(sim.garage.fit(id));
     sim.back();
+    for (let i = 0; i < 20 / DT && sim.state.dg.phase !== 'stage'; i++) sim.step(DT, toTheLine(sim.state));
+    drive(sim, 3.1, NOTHING); // the lights
     const from = sim.state.sp;
     drive(sim, 5, GAS);
     return sim.state.sp - from;
