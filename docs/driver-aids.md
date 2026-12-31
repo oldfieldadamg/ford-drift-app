@@ -29,7 +29,7 @@ Also new: a limited-slip differential (since corrected, see `suspension.md`), a 
 |---|---|---|
 | Launch grip | worked back from the published 0-60 and quarter mile times (`drivetrain.js`) | 0 to 6% quicker than them, see below |
 | Braking grip | published stops from 60 or 70 mph (`brakes.js`) | with ABS the Mustang needs 85 ft on its Sport tyres, before 82; without ABS about 100 |
-| Cornering grip | published skid pad figures x 1.25, Adam's choice (`grip.js`) | held on a circle within 6% |
+| Cornering grip | published skid pad figures (`grip.js`), without the 25% that the game gave on top from 5.3 to 7.1 | held on a circle within 6% |
 | ABS rhythm on a stop from 80 mph | 2 to 4 times a second in front, 4 to 6 behind ([Day and Roberts, SAE 2002-01-0559](https://www.edccorp.com/library/TechRefPdfs/EDC-0033.pdf), asphalt) | 3.6 to 4.3 in front, 3.8 to 6.5 behind |
 | ABS pressure | let go about 70 MPa/s, built up at 35 and then 3.5 MPa/s (same source; its figure for letting go is printed in two units that disagree, this is the larger) | 7, 3.5 and 0.6 (behind 1) locking pressures a second, with about 10 MPa for one. The slow part is quicker than the source, or the front would pulse less than twice a second |
 | ABS off | - | stops 12 to 18% longer |

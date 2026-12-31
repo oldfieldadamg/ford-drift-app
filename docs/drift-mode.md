@@ -46,7 +46,7 @@ The angle alone does not make a car drift there. A handbrake turn, then full gas
 | and 65 degrees | 2 (27) | 0 (22) | 1 (20) |
 | and welded differential | 0 (29) | 0 (22) | 0 (22) |
 
-What differs is in the tires and the steering: `road.js` gives every tire 1.25 times its published grip (Drift: exactly that) and the rear ones 1.2 times the front ones' sideways, and once the tail slides its help takes the wheel, where in Drift the hand changes the slide. So a car with the angle kit corners slower in a time trial: the Mustang holds 0.79 g at 60 mph instead of 0.96.
+What differs is in the tires and the steering: both give every tire its published grip (up to 7.1 `road.js` gave 1.25 times that), but `road.js` gives the rear ones 1.2 times the front ones' sideways, and once the tail slides its help takes the wheel, where in Drift the hand changes the slide. So a car with the angle kit corners slower in a time trial.
 
 ## Tried and dropped: more steering of one's own at low help
 

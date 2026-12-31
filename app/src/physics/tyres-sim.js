@@ -1,7 +1,7 @@
 // The Simulation tyre model (default in Drift): four tyres, slip ratio and slip angle.
 import { each as eachFront, meanLock } from './ackermann.js';
 import { v4pBrakeU } from './brakes.js';
-import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor, trailOf } from './chassis.js';
+import { camberFor, chassisOf, DRIFT_LEANS, follows, gripFor, leanStep, pressFor, trailOf } from './chassis.js';
 import { CAR, WR } from './car-data.js';
 import { sizeOf } from './car-size.js';
 import { bite, hasEngine, holdGear, wheelSpeed } from './clutch.js';
@@ -189,7 +189,7 @@ export function v46Step(sim,c,inp,vf,vl,gS,dt,X){
   const angles=eachFront(dl,share,ratio),cds=[Math.cos(angles[0]),Math.cos(angles[1])],sds=[Math.sin(angles[0]),Math.sin(angles[1])]; // dl: the mean of both front wheels. Ackermann turns the one further and the other less, and each slips as its own angle says
   // loads
   const dNx=m*(sits?squatPress(c,ch.squat):now?squatLoad(c):ax)*g.h/g.L,Nf=Math.max(0.1*m*G0,m*G0*g.b/g.L-dNx),Nr=Math.max(0.1*m*G0,m*G0*g.a/g.L+dNx);
-  const dNy=m*ay*g.h/g.tw,over=sits?leanStep(ch,S,S.pull,h):null;
+  const dNy=m*ay*g.h/g.tw,over=sits?leanStep(ch,S,S.pull*DRIFT_LEANS,h):null;
   const N=loads?loads.map((x,i)=>x*m*G0*(i<2?g.b:g.a)/g.L/2):(over?[Nf/2-over[0],Nf/2+over[0],Nr/2-over[1],Nr/2+over[1]].map((x,i)=>clamp(x,0,i<2?Nf:Nr)):[Nf/2-dNy*0.52/2,Nf/2+dNy*0.52/2,Nr/2-dNy*0.48/2,Nr/2+dNy*0.48/2].map(x=>Math.max(0,x))).map((x,i)=>x*(press?press[i]:1)); // on dirt the suspension says how hard each wheel is pressed down
   side=0;let Fx=0,Fy=0,Mz=0;const Fw=[0,0],Kw=[0,0],vxA=[0,0],apartF=[0,0];let sAx=[0,0];
   for(let i=0;i<4;i++){

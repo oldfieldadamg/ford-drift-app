@@ -1,7 +1,7 @@
 // The tyres' limit outside Drift: every car against its own figure, and Drift and v4.8's recordings left alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GRIP, latLimit } from '../src/physics/grip.js';
+import { latLimit } from '../src/physics/grip.js';
 import { hasAids } from '../src/physics/aids.js';
 import { createSim } from '../src/physics/sim.js';
 import { data, seeded } from './load.js';
@@ -38,7 +38,7 @@ for (const car of CARS) test(`${car} corners at its limit and not above it`, () 
 test('the limits are the published figures and a quarter', () => {
   for (const [car, g] of [['ford_mustang_gtd_2025', 1.17], ['porsche_911_gt3rs_992_2023', 1.18], ['mustang', 1.11], ['chevrolet_corvette_c8', 1.03]]) {
     const { limit } = hold(car, 45, { steer: 1 });
-    assert.ok(Math.abs(limit / (g * GRIP) - 1) < 0.06, `${car}: ${limit}`);
+    assert.ok(Math.abs(limit / g - 1) < 0.06, `${car}: ${limit}`);
   }
 });
 

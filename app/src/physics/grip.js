@@ -1,11 +1,8 @@
-// How hard the tyres can hold a car in a corner outside Drift: published skidpad figures, plus downforce.
+// How hard the tyres can hold a car in a corner outside Drift: published skidpad figures, plus downforce. From 5.3 to 7.1 the game gave 25% on top; Adam ticked them off (Dec 31).
 import { TYRES } from './car-data.js';
 import { v4pAutoCls, V4P_G, V4P_RHO } from './drivetrain.js';
 import { DIRT } from './friction.js';
 import { clamp } from './util.js';
-
-/** Share of the real grip that the game gives (Adam's choice for 5.3). 1 = as published. */
-export const GRIP = 1.25;
 
 // g: skidpad figure. cla: downforce area in m2, so that downforce = cla x air pressure. "Estimate": no published test found.
 export const TESTED = {
@@ -33,7 +30,7 @@ const CLASS = { economy: { g: 0.85, cla: 0 }, sports: { g: 0.98, cla: 0 }, super
 export const downforceArea = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).cla;
 
 /** The most a car corners as tested, times the game's share, in g, without downforce. */
-export const skidpad = car => GRIP * (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
+export const skidpad = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
 
 /** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
 const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
@@ -47,17 +44,17 @@ export const dirtGrip = (sim, car, P, gS) => DIRT * (P.kit?.loose || 1) * clamp(
  * The most sideways acceleration, in m/s2, at v m/s. Braking shares it: (sideways / limit)2 + (braking / limit)2 is at most 1.
  * P: from effParams. gS: P.grip times what the surface and the weather leave of it.
  */
-export function latLimit(car, P, gS, v, k = GRIP) {
+export function latLimit(car, P, gS, v) {
   const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)];
   const tune = Math.sqrt(clamp(P.grip / testedGrip(car), 0.35, 2)), surface = Math.max(gS / P.grip, 0.05) ** 0.75;
-  return k * g * tune * surface * (V4P_G + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
+  return g * tune * surface * (V4P_G + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
 }
 
 /** What a car as it comes held on the skidpad, g. */
 export const heldInTest = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
 
 const usualGrip = car => 1.4 * TYRES.drift.g * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08; // the grip number of a car in its Drift mode
-/** Grip of the tyres in Drift on asphalt, g: the published figure, without the 25% on top that the other modes have. Engines, gears and brakes are the real ones there, and whether a car slides is decided between them and the tyres. gS: as above. */
+/** Grip of the tyres in Drift on asphalt, g: the published figure. Engines, gears and brakes are the real ones there, and whether a car slides is decided between them and the tyres. gS: as above. */
 export function driftGrip(car, P, gS, v) {
   const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)], usual = P.tyre === TYRES.drift ? usualGrip(car) : testedGrip(car);
   return g * Math.sqrt(clamp(P.grip / usual, 0.35, 2)) * (P.kit?.grip || 1) * Math.max(gS / P.grip, 0.05) ** 0.75 * (1 + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500) / V4P_G);

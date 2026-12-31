@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AIR, balance, CAMBER, CHASSIS, chassisOf, DIFFS, gripFor, leaning, pressFor } from '../src/physics/chassis.js';
 import { V4PU } from '../src/physics/drivetrain.js';
-import { GRIP, skidpad } from '../src/physics/grip.js';
+import { skidpad } from '../src/physics/grip.js';
 import { ROAD } from '../src/physics/road.js';
 import { createSim } from '../src/physics/sim.js';
 import { v46Geo } from '../src/physics/tyres-sim.js';
@@ -49,9 +49,9 @@ test('every car as it comes corners as published, whatever its springs, and the 
 test('cars lean as far as they are meant to at the pull of their test, and the loads add up', () => {
   for (const [car, roll] of [['mustang', 1.8], ['ford_mustang_gtd_2025', 1.2], ['toyota_ae86_trueno', 3.3], ['f150_raptor_r', 5]]) {
     const b = bend(car, { mph: 45, steer: 0.4 });
-    assert.ok(Math.abs(b.lean / b.g * GRIP / roll - 1) < 0.12, `${car}: ${b.lean / b.g * GRIP} degrees for each g`);
+    assert.ok(Math.abs(b.lean / b.g / roll - 1) < 0.12, `${car}: ${b.lean / b.g} degrees for each g`);
     const outer = Math.max(b.load[0] + b.load[2], b.load[1] + b.load[3]), all = b.load.reduce((x, y) => x + y), { m, h, g } = b.c.chassis;
-    assert.ok(Math.abs((outer * 2 - all) / 2 * g.tw / (m * b.g / GRIP * 9.81 * h) - 1) < 0.15, `${car}: ${outer} of ${all} N outside`);
+    assert.ok(Math.abs((outer * 2 - all) / 2 * g.tw / (m * b.g * 9.81 * h) - 1) < 0.15, `${car}: ${outer} of ${all} N outside`);
   }
 });
 

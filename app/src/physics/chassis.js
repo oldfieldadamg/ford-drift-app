@@ -6,7 +6,7 @@ import { CAR, WR } from './car-data.js';
 import { V4PU, V4P_G as G, v4pAutoCls, v4pModelOf, v4pWd } from './drivetrain.js';
 import { v27DriveOf, v48Soft } from './cars.js';
 import { angleOn, driftOn } from './drift-mode.js';
-import { GRIP, skidpad } from './grip.js';
+import { skidpad } from './grip.js';
 import { isFree, kitOf, NONE, tuneIn, within } from './parts.js';
 import { SQUAT } from './squat.js';
 import { AS_SOLD } from './tyre-kinds.js';
@@ -14,9 +14,8 @@ import { SENSE, sizesOf } from './tyre-size.js';
 import { v46Geo } from './tyres-sim.js';
 import { clamp } from './util.js';
 
-// The game gives every car 25% more grip in bends than its test (GRIP). A Mustang would then corner with its inner front wheel in the air, and nothing on that axle would matter any more.
-// So a car leans as at the pull of its test: at its limit it stands on its wheels as the real one does at the real limit, and springs, bars and weight do what they do there.
-const asTested = a => a / GRIP;
+/** In Drift a car leans as if a bend pulled 20% less. That is left from 5.3 to 7.1, when bends outside Drift had 25% more grip than the cars' tests and all leaning was made smaller by it. Real would be 1; it stays because Adam likes how Drift drives (Dec 31). */
+export const DRIFT_LEANS = 0.8;
 export const CHASSIS = {
   sense: SENSE,             // grip per newton falls with the load to this power: 13% less at twice the load
   arms: 0.2,              // share of the lean that goes through the suspension arms at once, without moving the body
@@ -220,7 +219,7 @@ export const follows = ({ turns }, help) => { const by = trail(turns.caster) / t
 
 /** A steady bend of a g. move: from the inner to the outer wheel of each axle, N. tilt: of the body, rad. */
 function leanOn({ spring, bar, m, g, front }, a) {
-  const k = [spring[0] + bar[0], spring[1] + bar[1]], whole = m * G * asTested(a) * g.h, body = whole * (1 - CHASSIS.arms), tilt = body / Math.max(k[0] + k[1] - m * G * g.h * (1 - CHASSIS.arms), 1);
+  const k = [spring[0] + bar[0], spring[1] + bar[1]], whole = m * G * a * g.h, body = whole * (1 - CHASSIS.arms), tilt = body / Math.max(k[0] + k[1] - m * G * g.h * (1 - CHASSIS.arms), 1);
   return { tilt, move: [0, 1].map(i => (k[i] * tilt + whole * CHASSIS.arms * (i ? 1 - front : front)) / g.tw) };
 }
 /** Newtons that count for grip on an axle that carries all, with move of it going from one wheel to the other and the body leaning by tilt. */
@@ -254,7 +253,7 @@ export function chassisOf(sim, c, car, g) {
   const times = k => ['F', 'R'].map(e => t[k + e] / usual[k + e]), bars = ['F', 'R'].map(e => [t, usual].map(x => x[`arb${e}`] * LBFT * DEG / (usual[`spr${e}`] * LBIN * s.tw ** 2 / 2)));
   made.over = { spring: times('spr'), shock: times('dmp'), bar: bars.map(([now, was]) => (was > 0.05 ? now / was : 1)), more: bars.map(([now, was]) => (was > 0.05 ? 0 : now - was)) };
   let cost, asked;
-  made.costAt = a => { if (asked !== a) { asked = a; cost = s.lean(a); } return cost; }; // of the car as it comes, for the Drift tyres, which hold more or less than those of the test
+  made.costAt = a => { if (asked !== a) { asked = a; cost = s.lean(a * DRIFT_LEANS); } return cost; }; // of the car as it comes, for the Drift tyres, which hold more or less than those of the test
   made.fit = steady(made, skidpad(car));
   return (c.chassis = made);
 }
@@ -272,7 +271,7 @@ const steady = (ch, top) => Math.min(...balance(ch, top));
 
 /** Leans the body on for h seconds in a bend of ay m/s2. Returns what moves from the inner to the outer wheel in front and behind, N. */
 export function leanStep(ch, S, ay, h) {
-  const r = S.lean ||= { p: 0, v: 0 }, { m, g, front } = ch, whole = m * asTested(ay) * g.h, kF = ch.spring[0] + ch.bar[0], kR = ch.spring[1] + ch.bar[1];
+  const r = S.lean ||= { p: 0, v: 0 }, { m, g, front } = ch, whole = m * ay * g.h, kF = ch.spring[0] + ch.bar[0], kR = ch.spring[1] + ch.bar[1];
   r.v += (whole * (1 - CHASSIS.arms) + m * G * g.h * (1 - CHASSIS.arms) * r.p - (kF + kR) * r.p - (ch.damp[0] + ch.damp[1]) * r.v) / ch.inert * h;
   r.p += r.v * h;
   return [(kF * r.p + ch.damp[0] * r.v + whole * CHASSIS.arms * front) / g.tw, (kR * r.p + ch.damp[1] * r.v + whole * CHASSIS.arms * (1 - front)) / g.tw];
