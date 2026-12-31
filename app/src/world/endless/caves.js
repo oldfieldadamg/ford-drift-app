@@ -137,7 +137,7 @@ function* shape(cave, land) {
 /** land: T.endless. materials: from trackMaterials(). mouths: { uMouthAt, uMouthIn } of surface.js. */
 export function createCaves(land, materials) {
   const { cave: material, mouths: holes, deep } = materials.caves, made = new Map(), jobs = [], light = new MeshBasicMaterial({ color: new Color(1, 1, 1), side: FrontSide, transparent: true, opacity: 0, fog: false, depthWrite: true });
-  const first = new Mesh(new BufferGeometry(), material); first.visible = false;
+  const first = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(9), 3)), material); first.visible = false; // never seen: with it the shader is made behind the loading screen. Without normals three.js would make another one, which does not compile
   let group, dark = 0; const tint = [0, 0, 0];
   function finish(cave, { position, normal, tint, phase, den, index, glow, near }) {
     const g = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setAttribute('phase', new BufferAttribute(phase, 1, true)).setAttribute('den', new BufferAttribute(den, 4, true)).setIndex(new BufferAttribute(index, 1)); g.computeBoundingSphere();

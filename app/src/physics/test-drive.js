@@ -5,7 +5,7 @@ import { V4PU, v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { looseGround } from './dirt.js';
 import { skidpad } from './grip.js';
 import { jumpStep } from './jumps.js';
-import { ROAD, roadStep } from './road.js';
+import { rearOf, roadStep } from './road.js';
 import { v46Geo, v46Step } from './tyres-sim.js';
 import { clamp, lerp } from './util.js';
 
@@ -43,8 +43,8 @@ const PARTS = [
     const c = go(newCar(sim, fast), 4, (t, s) => ({ steer: Math.min(full, t * 2), throttle: hold(s, fast) }), (t, s) => { if (t >= 2.5) { n++; g += Math.abs(s.w46.ay) / 9.81; } return !(spun = slide(s) > SPUN[on]); });
     out.side = spun ? 0 : g / n;
     if (on === 'dirt') return; // which end goes first depends on the gas there, not on a limit
-    const [front, rear] = balance(chassisOf(sim, c, c.car, v46Geo(sim, c)), skidpad(c.car));
-    out.spare = (rear * (ROAD.rear - ROAD.loose * clamp(sim.P.oversteer, 0, 1)) / front - 1) * 100;
+    const ch = chassisOf(sim, c, c.car, v46Geo(sim, c)), [front, rear] = balance(ch, skidpad(c.car));
+    out.spare = (rear * rearOf(ch, sim.P) / front - 1) * 100;
   },
   (sim, out, on) => { // out of a bend with full gas
     const around = AROUND[on];

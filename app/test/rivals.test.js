@@ -113,6 +113,8 @@ test('tandem and slope readouts, and which minimap a track gets', () => {
   const lead = start('depot', 'drift', { opts: { v39Tandem: true }, gm: { tandem: 1 } });
   Object.assign(lead.state, { v39: { on: true, tan: 12, gap: 180, b: { state: 'go' } } });
   assert.match(readouts(lead.state, lead.track).tandem.detail, /18 m behind · 12\.0 s/);
+  Object.assign(lead.state.v39, { gap: -30, air: 9, on: false, b: { state: 'go', chases: true } });
+  assert.deepEqual(readouts(lead.state, lead.track).tandem, { on: false, title: 'YOU LEAD', detail: 'Door to door · 12.0 s' });
   const dirt = start('offroad', 'ta', undefined, 'f150_raptor_r');
   assert.match(incline(dirt.state, dirt.track).detail, /^ROLL \d+°/);
   assert.equal(incline(start('fair', 'ta').state, start('fair', 'ta').track), null);

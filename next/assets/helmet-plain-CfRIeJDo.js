@@ -1,0 +1,1 @@
+var e=`data:image/webp;base64,UklGRk4AAABXRUJQVlA4TEEAAAAv/8P/AAcQEf0PCASS/c0nKKL/Gf/5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Of/BgA=`;export{e as default};

@@ -61,10 +61,10 @@ test('a pick counts for this car, track and race type only', () => {
   assert.deepEqual([now(sim), first(sim)], ['Dirt', 'Dirt']);
 });
 
-test('only Drift has the big steering lock', () => {
+test('only Drift has the big steering lock, there with every drive mode', () => {
   const lock = (mode, key) => { const sim = make({}); sim.choose({ car: 'mustang', track: 'fair', mode }); if (key) sim.tuning.pickMode(key); sim.start({ car: 'mustang', track: 'fair', mode }); return degrees(sim); };
   assert.deepEqual([lock('drift'), lock('ta'), lock('race')], [65, 35, 35]);
-  assert.deepEqual([lock('drift', 's:Sport / Track'), lock('ta', 's:Drift'), lock('drift', 'mine'), lock('ta', 'mine')], [35, 65, 65, 35]);
+  assert.deepEqual([lock('drift', 's:Sport / Track'), lock('ta', 's:Drift'), lock('drift', 'mine'), lock('ta', 'mine')], [65, 65, 65, 35]);
 });
 
 /** Seconds until the steering is at this share of full, after the stick goes over at this speed. */

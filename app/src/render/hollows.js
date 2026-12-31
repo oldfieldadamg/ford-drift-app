@@ -109,6 +109,8 @@ void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n
     mesh,
     /** The scenery changed. next: from createLand(). */
     ground(next) { land = next; corner = null; },
+    /** The graphics card lost its pictures: everything is dug again with the next one. */
+    again() { last = undefined; corner = null; },
     /** Once per picture. map: of soil.js, or nothing. pose: where the car is. height(x, y): of the untouched ground. */
     follow(map, pose, height) {
       const now = map && able !== false && land?.soft ? map : undefined;

@@ -29,4 +29,4 @@ export const CAP_KIND={ // mass (kg-ish), restitution, friction, can tip over, t
  light:{m:320,e:0.2,fr:6,tip:1,tipV:55,t0:1},hoard:{m:140,e:0.3,fr:5,tip:1,tipV:45,t0:1.5},board:{m:25,e:0.3,fr:4,tip:1,tipV:20,t0:2.2},
  glh:{m:300,e:0.2,fr:6,tip:1,tipV:55,t0:1},zflag:{m:18,e:0.3,fr:4,tip:1,tipV:15,t0:2.5},flood:{m:260,e:0.2,fr:6,tip:1,tipV:50,t0:1}};
 export const V4P_LANE=24,V4P_DIST={eighth:{n:'1/8 mile',ft:660},quarter:{n:'1/4 mile',ft:1320}};
-export const V43_BY={fair:'drift',depot:'drift',ridge:'drift',skid:'drift',motorlandsp:'drift',ebisukita:'drift',ddc:'race drift',ebisunishi:'race drift',lydden:'race drift',mcentral:'drift',mctoday:'drift',burnyard:'drift',m1concourse:'race drift',offroad:'off',drag:'drag'};
+export const V43_BY={fair:'drift',depot:'drift',ridge:'drift',skid:'drift',motorlandsp:'drift',motorland:'drift',ebisukita:'drift',ddc:'race drift',ebisunishi:'race drift',lydden:'race drift',mcentral:'drift',mctoday:'drift',burnyard:'drift',irwindale:'drift',m1concourse:'race drift',offroad:'off',drag:'drag'};

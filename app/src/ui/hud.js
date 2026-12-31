@@ -17,6 +17,13 @@ export function createHud(root) {
   el.dial = root.querySelector('#hDial');
   const hud = root.querySelector('#hud'), gap = createGap(), draw = (name, { box, svg }) => { el[name].setAttribute('viewBox', box.join(' ')); el[name].innerHTML = svg; return el[name].querySelector('[data-live]'); };
   const fill = (path, share) => { path.style.strokeDasharray = `${Math.max(0, Math.min(1, share)).toFixed(3)} 2`; };
+  let zoneMarks = '';
+  /** One mark for each zone of a judged run: a bar, a short bar for a box to touch, a point for an inner clip. It fills as the car fills the zone. */
+  function zones(list) {
+    const kinds = list.map(z => z.kind).join('');
+    if (kinds !== zoneMarks) { zoneMarks = kinds; el.zone.replaceChildren(...list.map(z => Object.assign(document.createElement('i'), { className: z.kind }))); el.zone.setAttribute('aria-label', 'Zones of this judged run'); }
+    list.forEach((z, k) => { const mark = el.zone.children[k], got = String(z.got); if (mark.dataset.got !== got) { mark.dataset.got = got; mark.style.setProperty('--got', got); } });
+  }
   const text = (name, value) => { if (el[name].textContent !== value) el[name].textContent = value; };
   const width = (name, share) => { el[name].style.width = `${(share * 100).toFixed(1)}%`; };
   const lights = Object.fromEntries([...el.tree.querySelectorAll('[data-light]')].map(e => [e.dataset.light, [...e.children]])), lamps = [...el.aids.children], meters = createTyreMeters(el.meters), map = createMinimap(el.map);
@@ -76,7 +83,6 @@ export function createHud(root) {
       looks = 0; // the chain makes room for it at once
     },
     note({ text: words, color, secs }) {
-      if (/^DRIFT ZONE/.test(words)) return; // it stands there anyway while the car is in it
       el.note.textContent = words;
       el.note.style.color = color || '#fff';
       el.note.classList.add('show');
@@ -100,7 +106,8 @@ export function createHud(root) {
     /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. */
     update(state, { track, save, maxSpeed, others, view, engine, dials, aids, shot }, dt) {
       root.classList.toggle('dials', !!dials);
-      const r = readouts(state, track, aids), top = r.mode || { label: 'DRIFT SCORE', big: r.score.total }, plain = t => (KNOWN.includes(t) ? '' : t);
+      const r = readouts(state, track, aids), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
+      el.top.hidden = !r.mode && !r.score;
       text('label', plain(top.label));
       text('big', top.big);
       text('small', r.mode?.small || '');
@@ -149,7 +156,7 @@ export function createHud(root) {
       el.meters.toggleAttribute('hidden', !tyres); // a drawing has no property for it
       if (tyres) meters(tyres, dt);
       el.zone.hidden = !r.zone;
-      text('zone', r.zone);
+      if (r.zone) zones(r.zone);
       el.tyres.hidden = !r.tyres;
       if (r.tyres) { text('tyres', r.tyres.text); el.tyres.style.color = HEAT[r.tyres.heat]; }
       el.boostrow.hidden = !hasBoost(state, shot);

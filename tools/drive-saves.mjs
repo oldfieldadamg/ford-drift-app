@@ -3,7 +3,7 @@ import { createServer } from '../app/test/online-server.js';
 import { NUMBER, VERSION } from '../app/src/core/version.js';
 import { driving, inMenu, press } from './drive-menu.mjs';
 
-const KEY = 'ford_racing_drift_next', WAIT = { timeout: 60000 }, START = { seenVer: VERSION, from48: 1, grip53: 1, credits: 1000, track: 'fair', opts: { a2hs: 1, time: 90 } };
+const KEY = 'ford_racing_drift_next', WAIT = { timeout: 60000 }, START = { seenVer: VERSION, from48: 1, grip53: 1, credits: 1000, track: 'fair', home: 'motorland', opts: { a2hs: 1, time: 90 } };
 const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 /** Values that once stopped the game or a page, all in one save. */
 const DAMAGED = { ...START, color: null, v40d: 5, tune: { grip: 'x', stability: {} }, up: { engine: {}, tires: 2 }, best: { 'mustang|fair': 'x' }, bestT: { 'mustang|haruna': 'x' }, laps: { 'mustang|fair': { t: 'x' } }, presets: { mustang: [null, {}, { n: 5 }] }, gm: { mode: 'race', diff: 'x', taLaps: -1, bots: 'x' }, lb: { 'race|fair|3': [null, { t: 'x' }] }, custom: { c1: null, c2: 'x' }, recentT: 'x', wx: 5, opts: { ...START.opts, time: {}, zoom: 1e300, res: 'x', vol: null, camGr: 'x', tsize: {} } };

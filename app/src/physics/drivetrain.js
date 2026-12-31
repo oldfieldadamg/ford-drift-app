@@ -1,6 +1,7 @@
 // Engine, gears and launch fitted to published acceleration figures.
 import { v4pBrakeData, v4pBrakeFit } from './brakes.js';
 import { CAR, TRACK_PACK, TYRES } from './car-data.js';
+import { driftOn } from './drift-mode.js';
 import { V48, curCar, lookOf, upLevel, v27DriveOf, v27DriveOfDefault, v48Road } from './cars.js';
 import { vtcManual } from './gearbox.js';
 import { kitOf, tuneIn } from './parts.js';
@@ -79,7 +80,7 @@ export function v4pTick(M,S,thr,dt,e){
  const R=(0.5*V4P_RHO*M.cda*(e.air||1)*v*v+V4P_CRR*m*V4P_G*(v>0.05?1:0))*(e.rk==null?1:e.rk);
  return (F-R)/(m*V4P_INERT+(e.spins||0));
 }
-export function v4pRun(M,tmax,e){
+export function v4pRun(M,tmax,e,until){ // until: { has(o): all that is asked for is there, by: seconds after which it would be too late anyway }
  const S=v4pState(),dt=1/120,o={t60:null,t100:null,q:null,trap:null,e8:null,t60ft:null,vmax:0,at:{}};let t=0,t0=null;
  tmax=tmax||40;
  while(t<tmax){const a=v4pTick(M,S,1,dt,e);S.v=Math.max(0,S.v+a*dt);S.s+=S.v*dt;t+=dt;
@@ -89,22 +90,27 @@ export function v4pRun(M,tmax,e){
   if(o.t60ft==null&&S.s>=60*V4P_FT)o.t60ft=tt;if(o.e8==null&&S.s>=660*V4P_FT)o.e8=tt;
   if(o.q==null&&S.s>=1320*V4P_FT){o.q=tt;o.trap=mph;if(!e||!e.full)break;}
   o.vmax=Math.max(o.vmax,mph);
-  if(e&&e.full&&t>tmax-0.01)break;}
+  if(e&&e.full&&t>tmax-0.01)break;
+  if(until&&(until.has(o)||tt>until.by))break;}
  return o;
 }
+const v4pFits=new Map(); // [kp, mu, cda] of each set of figures: every run asks again, and working them out took a tenth of a second
 function v4pFit(sp){
  if(sp.tested)return Object.assign(v4pFit({...sp,hp:sp.tested,tested:0}),{sp,hp:sp.hp});
+ const same=JSON.stringify({...sp,src:0}),known=v4pFits.get(same);if(known){const M=v4pBuild(sp,...known);M._pts=sp.pts;return M;}
  const mph=sp.vmax*V4P_MPH,cda0=sp.cda||({truck:1.3}[sp.cls]||0.75);let kp=0.85,mu=1.1,cda=cda0;
  const tgtB=sp.q?['q',sp.q]:(sp.t100?['t100',sp.t100]:(sp.pts&&sp.pts.length?['at',sp.pts[sp.pts.length-1]]:null));
  const val=(o,k)=>k[0]==='at'?o.at[k[1][0]]:o[k[0]],tv=k=>k[0]==='at'?k[1][1]:k[1];
  const bis=(lo,hi,f,tgt)=>{for(let i=0;i<22;i++){const mid=(lo+hi)/2,r=f(mid);if(r==null||r>tgt)lo=mid;else hi=mid;}return (lo+hi)/2;}; // bigger value = quicker
- const run=(k,m,c)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return v4pRun(M,40);};
- for(let it=0;it<10;it++){
+ const run=(k,m,c,want,by)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return want(v4pRun(M,40,undefined,{has:o=>want(o)!=null,by}));};
+ for(let it=0;it<10;it++){const was=[kp,mu,cda];
   if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=0,P=kp*sp.hp*745.7*Math.max(...M.vr.map(vr=>mph/vr<=1.0?v4pShape(mph/vr,sp.turbo):0)),Fr=V4P_CRR*sp.kg*V4P_G;
    cda=clamp((P/mph-Fr-(sp.df?0:0))/(0.5*V4P_RHO*mph*mph),0.25,3);}
-  if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda).t60,sp.t60);
-  if(tgtB)kp=bis(0.3,1.0,k=>val(run(k,mu,cda),tgtB),tv(tgtB));
+  if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda,o=>o.t60,sp.t60),sp.t60);
+  if(tgtB)kp=bis(0.3,1.0,k=>run(k,mu,cda,o=>val(o,tgtB),tv(tgtB)),tv(tgtB));
+  if(kp===was[0]&&mu===was[1]&&cda===was[2])break; // it will not change any more
  }
+ v4pFits.set(same,[kp,mu,cda]);
  const M=v4pBuild(sp,kp,mu,cda);M._pts=sp.pts;return M;
 }
 function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='object'||!(+p.hp>0)||!(+p.kg>0))return null;
@@ -127,7 +133,7 @@ export function v4pModelOf(sim,car){
  if(I.real)M=v4pFit(sp);else{const tk='tpl|'+I.cls,T=sim.V4P.cache[tk]||(sim.V4P.cache[tk]=v4pFit(I.tpl));M=v4pBuild(sp,T.kp,T.mu,T.cda);M.df=T.df;}
  M.info=I;M.bd=v4pBrakeData(car,I,sim.as48);M.mub=v4pBrakeFit(M,M.bd);return sim.V4P.cache[key]=M;}
 export const V42_DCAP=1.2;
-function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&c.gm==='drift'&&(sim.save.opts.acc||'auto')!=='all');}
+function v42DriftTyres(sim,car,c){const t=lookOf(sim,car).tyre;return t==='drift'||(!!c&&driftOn(sim,c)&&(sim.save.opts.acc||'auto')!=='all');}
 export const QUICK=1.02; // Adam, Dec 25: like the tested times, but "a squeak faster perhaps". With 2% more push and grip most cars are about 0.1 s quicker to 60 mph than their test
 const HOOKS={toyota_ae86_trueno:1.75,ford_gt40_1968:1.16,bmw_525i_e34_1990:1.42,nissan_silvia_s13_1992:1.5,toyota_ae86_trueno_coupe_beams:1.5},PUSH={toyota_ae86_trueno:0.72,ford_gt40_1968:0.9,bmw_525i_e34_1990:0.78,nissan_silvia_s13_1992:0.8,toyota_ae86_trueno_coupe_beams:0.84}; // launch grip and push of cars without traction control: the AE86's, the GT40's and the BMW's
  // The AE86 has no traction control, so its grip has to be real: that of its stops. The fit had blamed the tyres for its slow launch and let all 118 hp reach the road; now 73% do, which also stands for the driver's weight, and the times are the same
@@ -145,7 +151,7 @@ export function v4pEnv(sim,car,c){ // live scales from your tuning, upgrades and
   vk:clamp((+raw.maxSpeed||1)/(+st.maxSpeed||1),0.3,3)*(1+0.04*L('engine'))*(ty.vs||1)*(I&&!I.real?Math.cbrt(more):1)/kit.final*rolled,wide:driven(size.wide,v27DriveOf(sim,car))**SENSE,mu:tg*(1+0.06*L('tires')),muCap:dt?V42_DCAP*(1+0.06*L('tires')):0,drive:v27DriveOf(sim,car),bk:clamp((+raw.brake||1)/(+st.brake||1),0.3,1.1),
   air:sim.as48?1:clamp((+raw.drag||0.18)/(+st.drag||0.18),0.1,5)*(kit.wind?1+kit.wind/v4pModelOf(sim,car).cda:1)}; // 5.3: the drag slider is the car's drag area, as a share of the tested car's
  const loose=v48OffTrack(sim,c&&c.track?c.track:sim.save.track);
- if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
+ if(c&&!sim.as48&&!loose&&['ta','race','drag'].includes(c.gm)&&!driftOn(sim,c)){ // on asphalt a launch is the tested one, a touch quicker, whatever tires the drive mode brings: the drag strip always did it so. Upgrades and the car's own tune still count
   const M=v4pModelOf(sim,car);e.go=QUICK*(HOOKS[car.id]||1)/Math.max(1,tg);e.p*=QUICK*(PUSH[car.id]||1)*(M.late??=v4pLate(M));e.mu*=kit.grip;}
  if(loose){e.mu*=V48.offG;if(v48Road(car)){e.mu*=0.8;e.p*=0.8;e.vk*=0.9;}}
  return e;}

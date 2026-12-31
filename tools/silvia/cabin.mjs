@@ -1,5 +1,5 @@
 // The inside of the Nissan Silvia S13, which its model does not have: built by us after photos of an untouched right-hand-drive car of 1992 (docs/silvia-s13.md).
-// Here: dash, gauges' hood, centre stack, console, steering wheel, controls. tools/silvia/trim.mjs has seats, doors, floor, lining and belts.
+// Here: dash, gauges' hood, centre stack, console, controls. tools/silvia/trim.mjs has seats, doors, floor, lining and belts, wheel.mjs the steering wheel.
 // In the file's metres, which are the real car's: x to the left, y up, z forward. The driver sits on the right, so x is below 0 there.
 import { cut, joined, mirrored, pipe, plate, ring, round, sheet, stand } from '../gt40/kit.mjs';
 import { CLOTH, METAL, PICTURE, PLAIN } from '../detailed-car.mjs';
@@ -7,6 +7,7 @@ import { surface } from '../bmw/surface.mjs';
 import { CONSOLE } from './picture.mjs';
 import { MM, apply, block, clamp, curve, ease, facing, loft, mix, move, outline, oval, pillow, printed, soft, table, vent } from './shapes.mjs';
 import { trim } from './trim.mjs';
+import { wheel } from './wheel.mjs';
 
 const g = (r, h = r, b = r) => [r, h, b], mm = (...l) => l.map(v => v * MM);
 /** Every look of the inside. The dash is one soft grained skin of dark charcoal; what is worked by hand is smoother and blacker. */
@@ -14,7 +15,7 @@ export const LOOK = {
   GRAIN: [CLOTH.leather, g(0.125, 0.127, 0.133)], TRIM: [CLOTH.leather, g(0.1, 0.101, 0.105)], HIDE: [CLOTH.leather, g(0.06)], TWEED: [CLOTH.tweed, g(0.5, 0.5, 0.505)], WEAVE: [CLOTH.tweed, g(0.37, 0.37, 0.374)], RUG: [CLOTH.rug, g(0.25, 0.247, 0.243)], ROOF: [CLOTH.suede, g(0.6, 0.6, 0.59)], WEB: [CLOTH.belt, g(0.12, 0.13, 0.13)],
   SATIN: [PLAIN, g(0.115, 0.116, 0.12)], DULL: [CLOTH.leather, g(0.07)], BLACK: [PLAIN, g(0.06)], DARK: [PLAIN, g(0.022)], GLOSS: [METAL, g(0.035)], STEEL: [METAL, g(0.62)], CHROME: [METAL, g(0.82)], SHAFT: [METAL, g(0.1)], WHITE: [PLAIN, g(0.82)], SEAM: [PLAIN, g(0.05)],
 };
-const { GRAIN, TRIM, HIDE, TWEED, SATIN, DULL, BLACK, DARK, GLOSS, STEEL, CHROME, SHAFT, SEAM } = LOOK, print = name => [PICTURE, g(0.08), name], VENT = { FRAME: SATIN, SLAT: BLACK, HOLE: DARK };
+const { GRAIN, TRIM, HIDE, TWEED, SATIN, DULL, BLACK, DARK, GLOSS, STEEL, SHAFT, SEAM } = LOOK, print = name => [PICTURE, g(0.08), name], VENT = { FRAME: SATIN, SLAT: BLACK, HOLE: DARK };
 
 /** Where the driver sits, how the wheel stands, and the panel of the gauges: its middle, width and height, and how it leans. */
 export const DRIVER = -0.355, EYE = [DRIVER, 1.1, -0.285], WHEEL = { at: [DRIVER, 0.782, 0.262], tilt: 0.4 };
@@ -152,8 +153,8 @@ function middle(out, face) {
 
 /** Levers, ignition lock and shroud of the steering column. */
 function column(out) {
-  const { at, tilt } = WHEEL, n = [0, Math.sin(tilt), -Math.cos(tilt)], F = stand(at, n), D = z => move(F, 0, -6, -z);
-  out.push(loft('column', DULL, [[34, 40, 44], [40, 52, 52], [90, 58, 56], [165, 60, 60]].map(([z, a, b]) => oval(D(z), a, b, 28, 0.62))), pipe('column lines', SEAM, [[-58.6, -6, -92], [-52, -6, -44]].map(p => apply(F, p.map(v => v * MM))), 0.0009, { seg: 5, smooth: 1 }));
+  const { at, tilt } = WHEEL, n = [0, Math.sin(tilt), -Math.cos(tilt)], F = stand(at, n), D = (z, y) => move(F, 0, y, -z);
+  out.push(loft('column', DULL, [[34, 40, 42, -8], [40, 52, 50, -8], [90, 58, 52, -10], [165, 60, 54, -12]].map(([z, a, b, y]) => oval(D(z, y), a, b, 28, 0.62))), pipe('column lines', SEAM, [[-58.6, -6, -92], [-52, -6, -44]].map(p => apply(F, p.map(v => v * MM))), 0.0009, { seg: 5, smooth: 1 }));
   for (const [s, name] of [[1, 'light'], [-1, 'wipe']]) { // lights and indicators on the right in Japan, wipers on the left
     const base = apply(F, mm(s * 50, 14, -72)), tip = apply(F, mm(s * 152, 24, -64)), way = tip.map((v, j) => v - base[j]), l = Math.hypot(...way) * 1000, L = stand(base, way);
     out.push(loft('lever', BLACK, [[0, 7, 9], [30, 7, 10], [46, 8, 12], [58, 11, 14]].map(([z, a, b]) => oval(move(L, 0, 0, z), a, b, 18, 0.8))), round('lever', BLACK, move(L, 0, 0, 60), [[11, 0], [13, 2], [13.4, 8], [13.4, l - 72], [12, l - 66], [0, l - 65]].map(p => mm(...p)), 26));
@@ -161,26 +162,6 @@ function column(out) {
     const side = stand(mix(base, tip, 0.62).map((v, j) => v + n[j] * 0.0134), n); out.push(printed(plate('lever print', print(name), side, outline(38, 17, 2), 0.8 * MM), side, 40, 19));
   }
   out.push(round('column', SHAFT, move(F, 62, -34, -98, 0, 0, 0.9), [[15, 0], [15, 8], [12, 11], [0, 11]].map(p => mm(...p)), 24));
-}
-
-/** Four spokes, the lower two grown together: everything that turns. */
-function wheel() {
-  const n = [0, Math.sin(WHEEL.tilt), -Math.cos(WHEEL.tilt)], F = stand(WHEEL.at, n), out = [], RIM = 176, at = (x, y, z) => apply(F, mm(x, y, z)), px = ([a, b]) => [(a - 697) * 0.697, (428 - b) * 0.697]; // traced from a straight photo, whose pixels these are
-  const grip = Array.from({ length: 97 }, (_, i) => { const a = i / 96 * 2 * Math.PI; return Array.from({ length: 17 }, (_, k) => { const b = k / 16 * 2 * Math.PI, thumb = Math.exp(-(((Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) - Math.PI / 2) - 1.62) / 0.13) ** 2)) * 1.6, r = 14.2 + thumb; return at(Math.cos(a) * (RIM + Math.cos(b) * r), Math.sin(a) * (RIM + Math.cos(b) * r), Math.sin(b) * (r + 0.8)); }); });
-  const rim = sheet('wheel rim', HIDE, grip); out.push(rim.nor[4].reduce((s, v, j) => s + v * n[j], 0) > 0 ? rim : { ...rim, nor: rim.nor.map(q => q.map(v => -v)), idx: rim.idx.map((_, k, a) => a[k - k % 3 + 2 - k % 3]) });
-  for (const [a, r] of [[0, 1], [Math.PI, 1]]) out.push(pipe('wheel stitch', SEAM, Array.from({ length: 13 }, (_, k) => { const b = k / 12 * 2 * Math.PI, R = 14.6; return at(Math.cos(a + 0.16 * r) * (RIM + Math.cos(b) * R), Math.sin(a + 0.16 * r) * (RIM + Math.cos(b) * R), Math.sin(b) * R); }), 0.0007, { seg: 4, smooth: 2 }));
-  // The pad: its outline in the photo's pixels, high in the middle and falling off towards the spokes.
-  const pad = curve([[500, 418], [560, 388], [620, 352], [665, 338], [712, 336], [770, 346], [828, 384], [868, 424], [862, 466], [846, 505], [802, 490], [770, 498], [742, 524], [724, 562], [712, 612], [660, 611], [606, 604], [606, 566], [592, 522], [566, 494], [536, 490], [500, 496], [497, 456]].map(px), 120, { closed: true, tension: 0.35 });
-  const dome = (x, y) => 40 - 0.0011 * x * x - 0.0007 * (y - 10) ** 2;
-  out.push(pillow('wheel pad', [CLOTH.leather, g(0.105)], pad.map(p => mm(...p)), 1, (x, y, h) => { const [a, b] = [x / MM, y / MM]; return at(a, b, dome(a, b) - 9 + (h < 0 ? h * 24 : h * 9)); }, { rings: 9, edge: 0.13, under: 1, middle: mm(-14, -4), way: n }));
-  // The spokes: from under the pad to the rim, wider at both ends.
-  const spoke = (inner, outer) => { const rows = curve([...inner], 8), ends = curve([...outer], 8), line = [0, 0.25, 0.5, 0.75, 1].map(t => rows.map((p, i) => { const k = Math.sin(t * Math.PI) * 5, q = mix(p, ends[i], t), e = Math.abs(i / 4 - 1) ** 3; return at(q[0], q[1], mix([dome(...p) - 10], [4], ease(t))[0] - e * 13 - k * 0.4); })); return facing(sheet('wheel spokes', HIDE, line), n); };
-  out.push(spoke([[502, 414], [496, 455], [502, 500]].map(px), [[452, 372], [446, 440], [462, 540]].map(px)), spoke([[866, 420], [858, 465], [844, 508]].map(px), [[941, 372], [947, 440], [930, 540]].map(px)), spoke([[604, 600], [660, 607], [714, 608]].map(px), [[528, 610], [668, 680], [812, 640]].map(px)));
-  out.push(loft('wheel hub', BLACK, [oval(move(F, 0, -8, 24), 60, 52, 24, 0.8), oval(move(F, 0, -8, -2), 50, 46, 24, 0.8), oval(move(F, 0, -8, -36), 40, 42, 24, 0.8)]));
-  // The badge: a chrome ring, higher than wide, with the maker's bar across.
-  const B = move(F, (673 - 697) * 0.697, (428 - 422) * 0.697, dome(-17, 4) + 1), OV = Array.from({ length: 41 }, (_, i) => { const a = i / 40 * 2 * Math.PI; return apply(B, mm(Math.cos(a) * 14.4, Math.sin(a) * 15.6, 0.6)); });
-  out.push(pipe('wheel badge', CHROME, OV, 0.0021, { seg: 8, smooth: 1 }), printed(plate('wheel badge', print('badge'), B, Array.from({ length: 36 }, (_, i) => { const a = i / 36 * 2 * Math.PI; return mm(Math.cos(a) * 14.4, Math.sin(a) * 15.6); }), 1.4 * MM), B, 30, 32), soft('wheel badge', CHROME, move(B, 0, 0, 1.3), [30, 7.4, 1.6], 0.7), printed(soft('wheel badge', print('name'), move(B, 0, 0, 2), [28.4, 6, 1], 0.4), B, 29, 6.6));
-  return out;
 }
 
 /** Clutch, brake and gas, and the rest for the left foot. */
@@ -199,6 +180,6 @@ function pedals(out) {
 export function cabin(file) {
   const out = [], skin = dash(out), face = faceOn(skin);
   driverSide(out, face); passengerSide(out, face); middle(out, face); column(out); pedals(out);
-  return { body: [...out, ...trim(file, LOOK)].flat(2), steer: wheel().flat(2) };
+  return { body: [...out, ...trim(file, LOOK)].flat(2), steer: wheel(stand(WHEEL.at, [0, Math.sin(WHEEL.tilt), -Math.cos(WHEEL.tilt)]), LOOK, print) };
 }
 export { joined, mirrored, ring };

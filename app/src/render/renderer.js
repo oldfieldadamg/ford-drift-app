@@ -1,8 +1,11 @@
 // Sky, light, shadow and the final picture.
-import { BackSide, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, LinearMipmapLinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BackSide, BufferGeometry, Color, CustomToneMapping, DirectionalLight, FogExp2, HemisphereLight, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { grain } from '../world/grain.js';
 import { AIR } from '../world/air.js';
+import { nextPicture } from '../core/pieces.js';
+import { FINER, LIVELY } from './finer.js';
 import { createGlow } from './glow.js';
+import { createHidden } from './hidden.js';
 import { createProbe } from './probe.js';
 import { createRush } from './rush.js';
 import { WET } from '../world/wet.js';
@@ -79,10 +82,10 @@ export function createRenderer(canvas) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target, around);
-  const probe = createProbe(gl), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
-  let open, farthest = 30000, dome, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
+  const maker = new PMREMGenerator(gl), probe = createProbe(gl, maker), between = new WebGLRenderTarget(1, 1), beside = gl.extensions.has('KHR_parallel_shader_compile'); // beside: the browser says when a shader is ready, without stopping for it
+  let open, farthest = 30000, dome, mirrored, mirror, real, before = false, room, clouds, skyNow, sinceDrawn = 0; // clouds: from clouds.js, once they are wanted. room: a scene of its own in place of the track, see shop/room.js
   // The driver's cabin has a scene of its own, drawn over the first one with the same light.
-  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0 };
+  const cabin = new Scene(), cabinSun = new DirectionalLight(0xffffff, sun.intensity), cabinSky = new HemisphereLight(0xffffff, 0xffffff, around.intensity), behind = new PerspectiveCamera(20, 1, 5, 9000), count = { draws: 0, triangles: 0, shape: 0 }; // shape: triangles that only say what the cabin hides, without light or pictures
   cabin.add(cabinSun, cabinSun.target, cabinSky);
   cabinSun.shadow.mapSize.set(1024, 1024); // only used in a cabin that has something to throw shadows with (inside.shaded): 2 mm a point
   Object.assign(cabinSun.shadow.camera, { left: -ROOM, right: ROOM, top: ROOM, bottom: -ROOM, near: 1, far: 60 });
@@ -92,7 +95,45 @@ export function createRenderer(canvas) {
     count.draws += gl.info.render.calls;
     count.triangles += gl.info.render.triangles;
   }
-  const rush = createRush(), glow = createGlow(gl, toSun, rush);
+  const hidden = createHidden(gl, (what, from) => { gl.render(what, from); count.shape = gl.info.render.triangles; }), rush = createRush(), glow = createGlow(gl, toSun, rush);
+  scene.add(hidden.wall);
+  // The part of the depth that a scene gets, from the front (0) to the back (1). Set by something that is drawn before everything else in it, so that shadows, which three.js makes before that, have all of it.
+  const deep = [0, 1], first = [scene, cabin].map(s => { const m = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.name = 'first'; m.frustumCulled = m.visible = false; m.renderOrder = -2000; m.onBeforeRender = () => gl.getContext().depthRange(...deep); s.add(m); return m; });
+  function within(from, to, draw) {
+    deep[0] = from; deep[1] = to; first.forEach(m => { m.visible = true; });
+    try { draw(); } finally { gl.getContext().depthRange(0, 1); first.forEach(m => { m.visible = false; }); }
+  }
+  /** Draws only what of the cabin nobody can see through, or only the rest. */
+  function drawCabin(clear) {
+    const off = new Set();
+    cabin.traverseVisible(o => { for (const m of [o.material].flat()) if (m?.visible && m !== first[1].material && m.transparent !== clear) off.add(m); });
+    for (const m of off) m.visible = false;
+    render(cabin, camera);
+    for (const m of off) m.visible = true;
+  }
+  /** The cabin's own sun and its shadow. shaded: the middle of the cabin in the world, if it has shadows. */
+  function light(shaded) {
+    cabinSun.castShadow = !!shaded;
+    if (shaded) { cabinSun.target.position.set(...shaded); cabinSun.position.copy(cabinSun.target.position).addScaledVector(toSun, 30); } else { cabinSun.target.position.set(0, 0, 0); cabinSun.position.copy(toSun); }
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = !!shaded;
+  }
+  /** Cabin and landscape in one small picture, see rebuild.js. The cabin comes first, so that nothing behind it is worked out; its glass comes last. */
+  function together(inside, share) {
+    FINER.value = Math.log2(share) - 0.5; LIVELY.value = 1;
+    lens(inside.far); rebuild.seat(camera, inside.at, inside.wheel); rebuild.nudge(camera);
+    light(inside.shaded);
+    within(0, FRONT, () => drawCabin(false));
+    gl.autoClear = false; gl.shadowMap.autoUpdate = true;
+    lens(farthest, 5); rebuild.nudge(camera);
+    within(FRONT, 1, () => render(scene, camera));
+    gl.shadowMap.autoUpdate = false;
+    lens(inside.far); rebuild.nudge(camera);
+    within(0, FRONT, () => drawCabin(true));
+    FINER.value = LIVELY.value = 0;
+    gl.autoClear = gl.shadowMap.autoUpdate = true;
+    lens(farthest, 5);
+  }
   /** What a mirror of the car shows, into its texture. The shadows are those of the picture before. */
   function reflect({ target, eye, look, up, fov }, thin) {
     thin(true);
@@ -127,22 +168,22 @@ export function createRenderer(canvas) {
     cabinSky.groundColor.copy(around.groundColor);
     skyNow = sky;
     clouds?.sky(sky, toSun, [camera.position.x, camera.position.z]);
-    if (dome) { scene.remove(dome); dome.geometry.dispose(); dome.material.dispose(); }
+    const old = [dome, mirrored].filter(Boolean); // thrown away at the end: three.js would throw their shaders away with them and make them again
+    if (dome) scene.remove(dome);
     dome = skyDome(sky, toSun, clouds);
     dome.frustumCulled = false;
     dome.renderOrder = 3; // after the scenery, so that only the sky that is seen is worked out
     scene.add(dome);
     // Reflections: a small copy of the sky with dark ground under it.
-    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, clouds, true), maker = new PMREMGenerator(gl);
+    const small = new Scene(), copy = skyDome({ ...sky, fog: sky.fog.map((v, i) => v * 0.2 + sky.ambGnd[i] * 0.6) }, toSun, clouds, true);
     copy.scale.setScalar(0.01);
     small.add(copy);
     mirror?.dispose();
     real?.dispose();
     real = undefined;
     mirror = maker.fromScene(small, 0, 0.1, 200);
-    maker.dispose();
-    copy.geometry.dispose();
-    copy.material.dispose();
+    mirrored = copy;
+    for (const o of old) { o.geometry.dispose(); o.material.dispose(); }
     return mirror.texture;
   }
 
@@ -177,11 +218,36 @@ export function createRenderer(canvas) {
   }
   new ResizeObserver(() => { if (fit() && last) picture.draw(...last); }).observe(canvas); // also while the game is paused and draws nothing by itself
 
-  let asked = false, SHARE, LEAST;
+  /** What the camera can see, from near to far: as for the cabin, unless said otherwise. */
+  function lens(far, near = 0.3) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
+  /** Makes the shaders of everything in a group, for the screen or for pictures in between, and rests after every few milliseconds of it: so a loading bar moves and a run goes on. An iPhone stops for each shader where it is first asked about, so that is done here too, one by one. told(share): how far it is. light: the scene whose lights fall on it. */
+  async function make(group, target = null, told = () => {}, light = room ? room.scene : scene) {
+    const all = [], waiting = new Set();
+    group.traverse(o => { if (o.material) all.push(o); });
+    let from = performance.now();
+    const rest = async () => { if (performance.now() - from > 8) { await nextPicture(); from = performance.now(); } };
+    for (const [i, o] of all.entries()) {
+      told(i / all.length);
+      const one = { traverse: f => f(o), traverseVisible() {} }, was = gl.getRenderTarget();
+      gl.setRenderTarget(target); gl.compile(one, camera, light); gl.setRenderTarget(was);
+      for (const m of [o.material].flat()) for (const p of gl.properties.get(m).programs?.values() || []) if (!made.has(p)) { made.add(p); waiting.add(p); if (!beside) use(p); }
+      await rest();
+    }
+    for (const p of waiting) {
+      for (let k = 0; beside && k < 300 && gl.info.programs.includes(p) && !p.isReady(); k++) { await nextPicture(); from = performance.now(); }
+      if (gl.info.programs.includes(p)) use(p);
+      await rest();
+    }
+    // The next track or car mostly wants the same ones: three.js would throw away each that nothing uses for a moment.
+    for (const p of gl.info.programs) if (!kept.has(p) && gl.info.programs.length < 250) { kept.add(p); p.usedTimes++; }
+  }
+  const kept = new WeakSet(), made = new WeakSet(), use = p => { p.getUniforms(); gl.state.useProgram(p.program); gl.getContext().getError(); }; // the shaders that have been waited for; some graphics cards finish one only when it is first used
+
+  let asked = false, SHARE, LEAST, FRONT;
   function load() {
     if (asked) return;
     asked = true;
-    import('./rebuild.js').then(m => { ({ SHARE, LEAST } = m); rebuild = m.createRebuild(gl); }).catch(e => console.info('Every pixel is drawn', e));
+    import('./rebuild.js').then(m => { ({ SHARE, LEAST, FRONT } = m); rebuild = m.createRebuild(gl, hidden.uniform); }).catch(e => console.info('Every pixel is drawn', e));
   }
   /** Clouds with a body: they are made after the first picture and then take the place of the flat ones. */
   let wanted = false;
@@ -203,20 +269,22 @@ export function createRenderer(canvas) {
     glow: true, // light around bright places and rays of the sun
     mirror: false, // wet roads reflect
     ride: null, // how the camera travels, for the streaks of speed: see aim() in rush.js
+    behind: false, // draw also what the driver's cabin hides, and the cabin with every pixel, for the checks
+    get hidden() { return hidden.share; }, // the share of the last picture that it hides
     rebuild: false, // draw fewer pixels and gather a sharp picture from the last ones
     early: null, // (gl, camera, width, height of the picture): called before each picture, for what makes pictures of its own
-    gl, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
+    gl, maker, scene, cabin, setSky, lookAround, dim, set contrast(v) { if (v !== contrast) { contrast = v; balance(); } },
     /** next: a room that everything is drawn in from now on, with its own light, or nothing for the track. */
     enter(next) { room = next; },
     get aspect() { return camera.aspect; },
     /** Pixels drawn per screen pixel, and the most this screen gets. */
     setRatio(v, all = v) { ratio = v; most = all; }, // from the next picture on
-    /** view: from moveCamera(), or viewAt() of a replay, which has a near of its own. aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
+    /** view: from moveCamera(), or viewAt() of a replay, which has a near of its own. aside: [x, y], pixels to move the picture by. focus: [x, height, z] of the car. inside: the driver's cabin, { far, mirror, at, wheel, shaded, thin(on) }: from cockpit/cockpit.js, and thin leaves out what a mirror need not show. */
     draw(view, focus, inside) {
       last = [view, focus, inside];
       if (picture.rebuild) load(); else if (rebuild) rebuild.dispose();
       fit();
-      count.draws = count.triangles = 0;
+      count.draws = count.triangles = count.shape = 0;
       camera.position.set(...view.eye);
       camera.up.set(...(view.up || [0, 1, 0]));
       camera.lookAt(...view.target);
@@ -239,24 +307,35 @@ export function createRenderer(canvas) {
       const texel = SHADOW * 2 / 1024; // whole texels, so the shadow edge does not crawl
       sun.target.position.set(...focus.map(v => Math.round(v / texel) * texel));
       sun.position.copy(sun.target.position).addScaledVector(toSun, 300);
+      const dry = inside && !picture.mirror && !picture.behind, both = dry && small, hides = dry && !both; // wet roads mirror what is behind the roof as well
+      LIVELY.on = !!both;
+      if (hides) {
+        lens(inside.far);
+        hidden.find(cabin, camera);
+        lens(farthest, 5);
+      } else hidden.none();
       if (small) rebuild.begin(camera, small);
+      hidden.wall.visible = !!hides;
       for (const o of scene.children) if (o.userData.airy) o.material.blendDstAlpha = small ? OneMinusSrcAlphaFactor : OneFactor; // only the small picture says in its alpha where smoke is
-      render(scene, camera);
+      if (both) together(inside, small); else render(scene, camera);
+      hidden.wall.visible = false;
       const movers = small || picture.ride ? scene.children.flatMap(o => (o.visible && o.userData.movers) || []) : [];
-      if (small) rebuild.finish(camera, movers);
+      const gathered = small ? rebuild.finish(camera, movers) : undefined, show = gathered && rebuild.show;
       const fast = rush.aim(camera, picture.ride, movers);
-      if (picture.mirror) glow.keep(camera); else WET.uMirror.value = 0;
-      if (!inside) { if (picture.glow) glow.draw(camera, picture.mirror); else if (fast) glow.streak(picture.mirror); return; }
-      if (fast) glow.streak(picture.mirror); // before the cabin, which stays sharp
+      rush.cover(both ? gathered : hidden.uniform.value, both);
+      if (picture.mirror) glow.keep(camera, gathered); else WET.uMirror.value = 0;
+      if (!inside || both) {
+        if (picture.glow) { glow.draw(camera, picture.mirror, gathered, show); return; }
+        show?.();
+        if (fast) glow.streak(picture.mirror, gathered);
+        return;
+      }
+      show?.();
+      if (fast) glow.streak(picture.mirror, gathered); // before the cabin, which stays sharp
       rush.uniforms.rushing.value = 0;
-      camera.near = 0.3;
-      camera.far = inside.far;
-      camera.updateProjectionMatrix();
-      const { shaded } = inside; // the middle of the cabin in the world
-      cabinSun.castShadow = !!shaded;
-      if (shaded) { cabinSun.target.position.set(...shaded); cabinSun.position.copy(cabinSun.target.position).addScaledVector(toSun, 30); } else { cabinSun.target.position.set(0, 0, 0); cabinSun.position.copy(toSun); }
-      gl.autoClear = gl.shadowMap.autoUpdate = false;
-      gl.shadowMap.needsUpdate = !!shaded;
+      lens(inside.far);
+      light(inside.shaded);
+      gl.autoClear = false;
       gl.clearDepth();
       render(cabin, camera);
       gl.autoClear = gl.shadowMap.autoUpdate = true;
@@ -273,34 +352,32 @@ export function createRenderer(canvas) {
     /** Small pictures of something beside each other, for what is far away. count: how many, across: in a row, wide and high: of one in pixels. each(k) gets the next one ready. Returns what they were drawn into. */
     async sheet(mesh, camera, { count: all, across, wide, high }, each) {
       const target = new WebGLRenderTarget(across * wide, Math.ceil(all / across) * high, { minFilter: LinearMipmapLinearFilter, generateMipmaps: false }), alone = new Scene().add(mesh), before = gl.getClearColor(new Color()), alpha = gl.getClearAlpha();
+      await make(alone, target, undefined, alone);
       for (let k = 0; k < all;) {
+        const from = performance.now();
         gl.setRenderTarget(target);
         if (!k) { gl.setClearColor(0x000000, 0); gl.clear(); gl.setClearColor(before, alpha); }
         gl.autoClear = gl.shadowMap.autoUpdate = false;
-        for (const end = Math.min(all, k + across); k < end; k++) {
+        for (const end = Math.min(all, k + across); k < end && performance.now() - from < 6; k++) {
           each(k);
           target.viewport.set(k % across * wide, Math.floor(k / across) * high, wide, high); target.scissor.copy(target.viewport); target.scissorTest = true;
           target.texture.generateMipmaps = k === all - 1;
           gl.setRenderTarget(target); gl.render(alone, camera);
         }
         gl.autoClear = gl.shadowMap.autoUpdate = true; gl.setRenderTarget(null);
-        await new Promise(done => setTimeout(done, 16)); // the game goes on meanwhile
+        await nextPicture(); // the game goes on meanwhile
       }
       alone.remove(mesh);
       return target;
     },
     /** Prepares the shaders of everything in the scene, also of what is hidden (a ghost, flames), so that its first appearance does not hold up a run. */
-    warm() { gl.compile(scene, camera); },
-    /** The shaders of something that will be seen soon, made while the pictures go on. For the screen, and for pictures in between, such as what the floor of the shop mirrors. */
-    async prepare(group) {
-      if (!group.children.length) return;
-      for (const target of [null, between]) {
-        gl.setRenderTarget(target);
-        const made = beside ? gl.compileAsync(group, camera, room ? room.scene : scene) : gl.compile(group, camera, room ? room.scene : scene); // asks for all of them at once
-        gl.setRenderTarget(null);
-        await (beside ? made : new Promise(done => setTimeout(done, 50)));
-      }
-    },
+    warm: told => make(scene, null, told),
+    /** The same for the driver's cabin, or for a part that is not in it yet. */
+    seat: (group = cabin, told) => make(group, null, told, cabin),
+    /** The same for something that will be seen soon, while the pictures go on. In the shop also for the picture that its floor mirrors. */
+    async prepare(group) { await make(group); if (room) await make(group, between); },
+    /** Before enter(): what a room and the car in it need, on the screen and in the picture that its floor mirrors. */
+    async furnish(next, group) { await make(next, null, undefined, next); await make(group, null, undefined, next); await make(group, between, undefined, next); },
     get info() { return { ...count, share: rebuild && picture.rebuild && Math.max(LEAST, SHARE * ratio / most) ** 2, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures }; },
   };
   fit();

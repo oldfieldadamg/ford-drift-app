@@ -4,8 +4,9 @@ Adam, Dec 29, 2026: "Make sure on all tracks aevwrything that can be destructibl
 
 ## What gives way, and what does not
 
-- **Gives way:** wire fences, tire walls, hedges, signs, marker stakes, braking boards, tents, canopies, stalls, tables, crates, spools, bins, flags, light masts, rail fences, cacti, junipers, shrubs, sheds, stone markers (cairns), mine carts, parked cars, trucks and campers (shoved, not broken), and trees up to 60 cm thick if the hit is hard enough.
+- **Gives way:** wire fences, tire walls, rows of flat tires, hedges, signs, marker stakes, braking boards, tents, canopies, stalls, tables, crates, spools, bins, flags, light masts, rail fences, cacti, junipers, shrubs, sheds, stone markers (cairns), mine carts, parked cars, trucks and campers (shoved, not broken), and trees up to 60 cm thick if the hit is hard enough.
 - **Stays:** concrete, guard rails, buildings, grandstands, rock, the start arch, US billboards on steel posts, bridges, trees thicker than 60 cm.
+- **Low rows of flat tires** (`tirerow`, MotorLand): three old tires in 2 m, 27 kg, a third in the soil (own estimate: 300 J). They keep no car away from anybody, so they give way beside people too.
 - **Nobody gets hurt:** nothing with a person in or on it moves (marshal posts, food trucks, campers with their tailgate party: `MANNED` in `tools/loose.mjs`), nothing falls within 4.4 m of a person, and fences, hedges and tire walls (`guard`) stay solid where people stand within 41 m behind or beside them.
 
 New on the real circuits: long straight walls (more than 118 m) had no collision at all before, because v4.8 left out boxes of that length. They are solid in pieces now.

@@ -63,10 +63,11 @@ export function createRecording() {
       const f = { ...pick(pose, FIELDS), ...pick(state, NUMBERS), clutch };
       for (const k of FLAGS) f[k] = !!(k === 'rolling' ? pose : state)[k];
       f.own = pose.own;
+      f.each = pose.each;
       const before = frames.at(-1);
       if (before) f.a = before.a + wrapPi(f.a - before.a); // never jumps by a whole turn
       if (pose.tow) { f.tow = { ...pick(pose.tow, FIELDS), own: true }; if (before?.tow) f.tow.a = before.tow.a + wrapPi(f.tow.a - before.tow.a); } // a trailer
-      if (lead) f.lead = { ...pick(lead.pose, FIELDS), rolling: lead.pose.rolling, braking: lead.braking };
+      if (lead) f.lead = { ...pick(lead.pose, FIELDS), rolling: lead.pose.rolling, each: lead.pose.each, braking: lead.braking };
       if (others.length) f.others = others.map(o => ({ ...pick(o, FIELDS), rolling: o.rolling }));
       look(state);
       frames.push(f);
@@ -85,7 +86,7 @@ export function createRecording() {
 }
 
 const mix = (a, b, t, names, out) => { for (const n of names) out[n] = a[n] + (b[n] - a[n]) * t; return out; };
-const poseBetween = (a, b, t, out) => { mix(a, b, t, FIELDS, out); out.rolling = b.rolling; out.own = !!a.own && !!b.own; if (!a.rolling) { out.phi = b.phi; out.yc = b.yc; } out.tow = b.tow ? poseBetween(a.tow || b.tow, b.tow, t, out.tow || {}) : null; return out; };
+const poseBetween = (a, b, t, out) => { mix(a, b, t, FIELDS, out); out.rolling = b.rolling; out.own = !!a.own && !!b.own; out.each = !!a.each && !!b.each; if (!a.rolling) { out.phi = b.phi; out.yc = b.yc; } out.tow = b.tow ? poseBetween(a.tow || b.tow, b.tow, t, out.tow || {}) : null; return out; };
 /** Picture number and the share of the way to the next one. Over a jump the later one counts. */
 export function between(frames, seconds) {
   const at = clamp(seconds * RATE, 0, frames.length - 1), i = Math.min(Math.floor(at), Math.max(0, frames.length - 2)), a = frames[i], b = frames[i + 1] || a;

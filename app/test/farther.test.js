@@ -42,6 +42,17 @@ test('trees: every one around the truck, far away only those ahead, and a turn o
   const fresh = all.filter(t => !before.has(`${t.x} ${t.z}`)); assert.ok(fresh.length > 100); for (const t of fresh) assert.ok(t.born > 0, 'fades in from now on');
 });
 
+test('the pictures of trees come nearest first, whatever square they stand in, because the near ones hide the others', () => {
+  const at = i => Math.abs(Math.sin(i * 91.7) * 43758.5) % 1, list = Array.from({ length: 6000 }, (_, i) => ({ x: (at(i) - 0.5) * 9000, y: 0, z: (at(i + 0.5) - 0.5) * 9000, kind: i % 2 ? 'pine' : 'spruce', tall: 100, turn: i, tint: [1, 1, 1, 0] }));
+  const trees = createTrees({ trees: () => ({}) }, () => files('trees')).place(list, 'woods'), [pictures, close] = trees.meshes;
+  for (const x of [0, 700]) {
+    trees.update({ x: x + 60, y: 0 }, looking(x, 0, 1)); const far = drawn(pictures).map(t => Math.hypot(t.x - x, t.z));
+    assert.ok(far.length > 2000); assert.equal(new Set(drawn(pictures).map(t => `${t.x} ${t.z}`)).size, far.length, 'each once');
+    for (let i = 1; i < far.length; i++) assert.ok(far[i] > far[i - 1] - 25, `${far[i]} units away comes after ${far[i - 1]}`);
+  }
+  assert.ok(close.renderOrder < pictures.renderOrder, 'real shapes before pictures');
+});
+
 test('the distance up to which trees have all their leaves never jumps while the truck drives', () => {
   let own; const trees = createTrees({ trees: (_, uniforms, what) => { if (what === 'NEAR') own = uniforms; return {}; } }, () => files('trees')), at = i => Math.abs(Math.sin(i * 91.7) * 43758.5) % 1;
   const wood = trees.place(Array.from({ length: 3000 }, (_, i) => ({ x: at(i) * 4000, y: 0, z: (at(i + 0.5) - 0.5) * 900, kind: 'pine', tall: 100, turn: 0, tint: [1, 1, 1, 0] })), 'trees');

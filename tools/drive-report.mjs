@@ -88,6 +88,32 @@ async function noStart({ check, newPage, origin }) {
   await page.close();
 }
 
+/** The page before this one ended without a word, in the middle of a run. */
+async function endedPage(tools) {
+  const { check, origin, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  const box = JSON.parse(await page.evaluate(() => localStorage.getItem('frd_next_last')));
+  // a run, and its real note put back as if the page had not been able to say goodbye. A made-up one once hid that the car's place had taken the place of the time, so that nobody was ever asked.
+  await page.goto(`${origin()}?track=fair&mode=drift&car=mustang`);
+  await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('frd_next_last') || '{}'); return n.where === 'driving' && n.n > 1; }, null, WAIT);
+  const left = await page.evaluate(() => localStorage.getItem('frd_next_last'));
+  await page.goto(`${origin()}manifest.webmanifest`);
+  const gone = await page.evaluate(left => { const was = localStorage.getItem('frd_next_last'); localStorage.setItem('frd_next_last', left); return was === null; }, left);
+  await page.goto(origin());
+  await page.waitForFunction(() => /stopped last time/.test(document.querySelector('dialog.ask strong')?.textContent), null, WAIT);
+  if (shots) await page.screenshot({ path: path.join(shots, 'report-ended.png') });
+  const quiet = !server.log.some(l => /reports/.test(l.url));
+  await page.click('dialog.ask button:has-text("SEND")');
+  await page.waitForFunction(() => /Thank you/.test(document.querySelector('dialog.ask strong')?.textContent), null, WAIT);
+  const words = await page.textContent('dialog.ask'), r = server.get(`reports/${/code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10)}`), facts = r && JSON.parse(r.facts), bad = problems.filter(t => !/^40[34] /.test(t));
+  check('after a page that ended by itself the player is asked, and its last note is sent', box.where === 'menu' && gone && quiet && JSON.stringify(facts?.ended) === left && facts.ended.steps.some(t => t[1] === 'track fair') && /driving on fair, [\d.]+ s/.test(r.text) && !bad.length, bad[0] || words);
+  await page.click('dialog.ask button');
+  await page.reload();
+  await page.waitForFunction(() => localStorage.getItem('frd_next_last'), null, WAIT); // it takes notes again, so it has looked at the last one
+  await page.waitForTimeout(500);
+  check('and only once', !await page.$('dialog.ask'), 'no question after an ordinary reload');
+  await page.close();
+}
+
 /** ?phonetest: the game drives its scenes by itself, sends the numbers, and changes nothing the player has. */
 async function phoneTest(tools) {
   const { check, shots, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair', gm: { mode: 'drift', tandem: false, practice: false } }, [780, 360]);
@@ -103,7 +129,9 @@ async function phoneTest(tools) {
   if (shots) await page.screenshot({ path: path.join(shots, 'phone-test-done.png') });
   const words = await page.textContent('dialog[open]'), sent = server.log.filter(l => /commit|reports/.test(l.url)).length;
   const code = /code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10), r = code && server.get(`reports/${code}`), facts = r && JSON.parse(r.facts);
-  check('the phone test drives five scenes, asks first and sends the numbers', asked && facts?.phoneTest?.length === 5 && facts.phoneTest.every(x => x.fps > 0), facts ? JSON.stringify(facts.phoneTest).slice(0, 300) : `${words} (${sent})`);
+  check('the phone test drives six scenes, asks first and sends the numbers', asked && facts?.phoneTest?.length === 6 && facts.phoneTest.every(x => x.fps > 0), facts ? JSON.stringify(facts.phoneTest).slice(0, 300) : `${words} (${sent})`);
+  const parts = facts?.phoneTest?.find(x => x.parts)?.parts || {};
+  check('and what takes the time there', Object.keys(parts).length === 9 && Object.values(parts).every(([ms, script]) => ms > 0 && script <= ms) && parts['without the landscape'][0] < parts.everything[0], JSON.stringify(parts));
   await page.click('dialog[open] button');
   await inMenu(page);
   const now = await page.evaluate(() => localStorage.getItem('ford_racing_drift_next')), diff = Object.keys({ ...JSON.parse(kept), ...JSON.parse(now) }).filter(k => JSON.stringify(JSON.parse(kept)[k]) !== JSON.stringify(JSON.parse(now)[k]));
@@ -115,7 +143,7 @@ async function phoneTest(tools) {
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
 export async function reportChecks(tools) {
   const run = f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')));
-  const parts = [fromRun, later, noStart, phoneTest].filter(f => !only || f.name === only);
+  const parts = [fromRun, later, noStart, endedPage, phoneTest].filter(f => !only || f.name === only);
   if (process.argv.includes('--jobs=1')) for (const part of parts) await run(part); // a slow computer cannot drive four games at once
   else await Promise.all(parts.map(run));
 }

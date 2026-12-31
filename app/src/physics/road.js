@@ -1,11 +1,13 @@
 // Tarmac outside Drift: four wheels that can spin and lock, each with its own speed, load and brake, and the three systems a road car has against that.
 // ABS and traction control watch the slip of the wheels, stability control watches how the car turns. All three only change brake pressure and engine torque: they never push the car.
 // Figures, sources and what is our own choice: docs/driver-aids.md. SI units inside. Wheels: 0 front right, 1 front left, 2 back right, 3 back left.
+import { each as eachFront } from './ackermann.js';
 import { aidLevels, slipAt } from './aids.js';
 import { v4pBrakeU } from './brakes.js';
 import { curCar } from './cars.js';
 import { camberFor, chassisOf, follows, gripFor, leanStep, pressFor } from './chassis.js';
 import { bite, engineMass, hasEngine } from './clutch.js';
+import { driftOn } from './drift-mode.js';
 import { V4PU, V4P_CRR, V4P_G as G, V4P_RHO, v4pWd } from './drivetrain.js';
 import { downforceArea, latLimit } from './grip.js';
 import { squatPress, squatStep } from './squat.js';
@@ -29,12 +31,14 @@ export const ROAD = {
   launch: 1.75,    // a tyre pulls away with at most this many times the grip of the published stop
   circle: 1.03,    // the published cornering figure is what a whole car holds on a circle, with the gas on and the front wheels turned. Its tyres need this much more
   even: 0.99,      // of that grip, so that launches with traction control come out as published
-  rear: 1.2, loose: 0.14, // grip of the rear tyres sideways against the front ones, and what the slider "Power oversteer" takes from it
+  loose: 0.14,     // what the slider "Power oversteer" takes from the sideways grip of the rear tyres, from where the drive mode has it to its end. What they hold against the front ones: rear in chassis.js
   pedal: 2, foot: 1.8, // the full pedal asks for this much more than the tyres can hold, front and rear, and how gently it begins
   trim: 0.06, hands: 0.06, feel: 0.15, // rad: how far the driver turns the front wheels past the angle of a steady bend; s: how quickly; rad for each rad/s that the nose turns too slowly or too fast
   push: 0.8, spare: 0.1, pushing: 0.81, // the last part of the steering turns the front wheels past their best slip, by up to this many times that slip: they are seen and heard to push, and hold a little less. Which share of the steering does this; rad/s: 720 degrees a second at a steering wheel of 15.5:1, as in NHTSA's rollover test
   tight: 9, fast: 27, // m/s: none of that in a hairpin, where the wheels are turned far anyway, and all of it from 60 mph on
   tilt: 4,         // a tilted phone is followed this many times as quickly: a key or a thumb jumps to its place, two hands take their time to turn it, as they do with a steering wheel
+  eases: [0.8, 2], // slip of the rear tyres, in shares of their best (7 degrees), from which the counter-steer help also takes back what the driver steers into the bend, and where nothing of it is left: a tyre in front that is turned further into a sliding car's bend only turns it round
+  powered: 0.45,   // so much less of that while the gas spins the rear wheels (from one to two times their best slip on): such a slide is the driver's own doing, and the driver aids decide how deep it gets
   over: 1.1, soft: 2, // full steering asks for this many times the limit; how quickly the wheels follow the hand, times the slider "Steering response"
 };
 export const AIDS = {
@@ -52,8 +56,10 @@ export function aidsOf(sim, car = sim.G?.car || curCar(sim)) {
   const all = aidLevels(sim, car);
   return all && { ...all, strong: Math.min(2, all.esc / 5) };
 }
+/** Sideways grip of the rear tyres for their load against the front ones', with the slider "Power oversteer". ch: from chassisOf(). */
+export const rearOf = (ch, P) => ch.rear - ROAD.loose * (P.looser || 0);
 const NONE = { abs: 0, tcs: 0, esc: 0, strong: 0 };
-export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag');
+export const roadOn = (sim, c) => !sim.as48 && (c.gm === 'ta' || c.gm === 'race' || c.gm === 'drag') && !driftOn(sim, c);
 
 /** Grip of the tyres of this car on this surface: sideways, pulling away and braking, as shares of the load on them. */
 export function gripOf(sim, c, gS, surface, g) {
@@ -83,7 +89,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   if (inp.brake > 0 && X.vx > 0.5 && Fd > 0 && !(inp.throttle > 0)) Fd = 0;
   const braking = inp.brake > 0 && vf > 5, want = braking ? full * K.pedal * inp.brake ** K.foot * Math.min(1, c.v4pB.E.bk) ** 2.5 : 0, bias = clamp((+P.bbias || 65) / 100, 0.4, 0.9);
   // The hand asks for a share of what the tyres can hold; the front wheels are turned until they have the slip for it.
-  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = (K.rear - K.loose * clamp(P.oversteer, 0, 1)) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
+  const tight = tightest(car, P, g), lock = Math.max(v45Lock(sim), Math.atan(g.L * tight)), share = v42SteerK(sim, c), help = follows(ch, v46Align(sim)), rear = rearOf(ch, P) * (hand ? clamp(Math.sqrt(Math.max(P.hbGrip, 0.05)), 0.45, 1.4) : 1);
   S.turn += (c.steer / share - S.turn) * (1 - Math.exp(-(inp.hands ? K.tilt : 1) * K.soft * P.yawResp * dt));
   const handbrake = hand ? 1.6 * mu.stop * m * G * g.a / g.L / 2 : 0, atY = [g.tw / 2, -g.tw / 2, g.tw / 2, -g.tw / 2], atX = [g.a, g.a, -g.b, -g.b];
   const spy = ch.firm.map(f => K.spy / f); // slip at which the tyres in front and behind hold best sideways: less for a harder tyre
@@ -102,8 +108,9 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     // Past the limit, if the driver turns on: the wheels follow, the tyres hold less. He does so once the car has settled into the bend, and not while the tail slides.
     const far = side * clamp((Math.abs(S.turn) - 1 + K.spare) / K.spare, 0, 1) * K.push * K.spy * clamp((bf - K.tight) / (K.fast - K.tight), 0, 1) * clamp((back - 0.35) / 0.15, 0, 1) * clamp((1.2 - back) / 0.3, 0, 1), step = K.pushing * h;
     S.far += clamp(far - S.far, -step, step);
-    dl = clamp(geo * (1 - calm) + calm * (side * slip + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
-    const cd = Math.cos(dl), sd = Math.sin(dl);
+    const spun = clamp(((S.w[2] + S.w[3]) / 2 - bf) / Math.max(bf, K.v0) / K.spx - 1, 0, 1), eased = side * av > 0 ? help * clamp((back - K.eases[0]) / (K.eases[1] - K.eases[0]), 0, 1) * (1 - K.powered * spun) : 0;
+    dl = clamp(geo * (1 - calm) + calm * (side * slip * (1 - eased) + lerp(usual + S.trim + lead + S.far, clamp(front, -lock, lock), catching)), -lock, lock);
+    const angles = eachFront(dl, ch.ackermann.share, g.tw / g.L), cds = [Math.cos(angles[0]), Math.cos(angles[1])], sds = [Math.sin(angles[0]), Math.sin(angles[1])]; // dl is the mean of both front wheels: each has its own angle, as the car's steering makes it (ackermann.js)
     // loads
     const down = m * G + lift * q, shift = m * squatPress(c, ch.squat) * g.h / g.L, Nf = clamp(down * g.b / g.L - shift, 0.05 * down, 0.95 * down), over = leanStep(ch, S, S.pull || 0, h), air = down / (m * G);
     const N = [];
@@ -113,7 +120,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
     let Fx = 0, Fy = 0, Mz = 0;
     const fw = [0, 0, 0, 0], keen = [1, 1, 1, 1], stiff = [0, 0, 0, 0], road = [0, 0, 0, 0], sx = [0, 0, 0, 0], sy = [0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
-      const fr = i < 2, turned = (fr ? dl : 0) + (hurt ? hurt.toe[i] : 0), cw = Math.cos(turned), sw = Math.sin(turned); // each wheel for itself: a crash may have bent one
+      const fr = i < 2, cd = fr ? cds[i] : 1, sd = fr ? sds[i] : 0, turned = (fr ? angles[i] : 0) + (hurt ? hurt.toe[i] : 0), cw = Math.cos(turned), sw = Math.sin(turned); // each wheel for itself: a crash may have bent one
       const vxp = bf - av * atY[i], vyp = bl + av * atX[i], vx = turned ? vxp * cw + vyp * sw : vxp, vy = turned ? -vxp * sw + vyp * cw : vyp, D = Math.max(Math.abs(vx), K.v0), rx = S.w[i] - vx;
       sx[i] = rx / D / K.spx; sy[i] = vy / D / spy[fr ? 0 : 1]; road[i] = vx;
       const s = Math.hypot(sx[i], sy[i]), each = keen[i] = gripFor(ch, i, N[i], air) * (hurt ? hurt.hold[i] : 1), along = each * ch.along[fr ? 0 : 1] * (rx * (vx < 0 ? -1 : 1) > 0 ? mu.go / ch.cost.go : mu.stop / ch.cost.stop), across = each * pressFor(ch, i, N[i], air) * camberFor(ch, i, N[i], air, S.lean.p, sy[i] > 0 ? -1 : 1, sd, cd) * mu.side / ch.cost.side[fr ? 0 : 1] * K.circle * (fr ? 1 : rear), much = N[i] * curve(s);
@@ -144,7 +151,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
         ease[i ^ 1] = ease[(i ^ 1) + 2] = clamp(1 - Math.abs(turn) * strong / 2.5, 0.15, 1); // and when the driver brakes, less on the inner side: the outer tyres may have nothing left to give
         calmGas = clamp(1 - E.cut * Math.abs(turn) * strong / 2, 0, 1); lit.esc = Math.max(lit.esc, Math.min(1, force / (0.1 * m * G)));
       } else if (Math.abs(S.yaw) > 0.1 && Math.abs(S.turn) > 0.5 && slF > 0.85) { // it runs wide: less gas brings weight back to the front wheels, and the inner wheel behind pulls the nose in
-        const way = Math.max(av / S.yaw, S.ay / v / S.yaw) / cd / curve((Math.abs(sy[0]) + Math.abs(sy[1])) / 2), wide = clamp((1 - way - E.wide) / 0.15, 0, 1) * Math.min(1, strong), past = clamp(((Math.abs(sy[0]) + Math.abs(sy[1])) / 2 - E.past) / 0.3, 0, 1) * Math.min(1, strong), i = S.yaw > 0 ? 2 : 3;
+        const way = Math.max(av / S.yaw, S.ay / v / S.yaw) / Math.cos(dl) / curve((Math.abs(sy[0]) + Math.abs(sy[1])) / 2), wide = clamp((1 - way - E.wide) / 0.15, 0, 1) * Math.min(1, strong), past = clamp(((Math.abs(sy[0]) + Math.abs(sy[1])) / 2 - E.past) / 0.3, 0, 1) * Math.min(1, strong), i = S.yaw > 0 ? 2 : 3;
         calmGas = 1 - Math.max(0.95 * wide, E.trim * past); add[i] = wide * E.inner * mu.stop * N[i]; if (Math.max(wide, past) > 0.4 && inp.throttle > 0) lit.esc = Math.max(lit.esc, wide, past);
       }
     }
@@ -217,7 +224,7 @@ export function roadStep(sim, c, inp, vf, vl, gS, dt, X) {
   c.av = av; c.a += th - av * dt; // step() adds av * dt
   for (let i = 0; i < 4; i++) c[`turn${i}`] = (c[`turn${i}`] || 0) + feel.round[i] / V4PU / 3.74;
   S.rest = m * G / 4; S.load = feel.load; S.slip = feel.slip; // for the meters, see ui/tyre-meters.js
-  Object.assign(c, { feel, each: true, d46: dl, gS, ls: 1, wr: (S.w[2] + S.w[3]) / 2 / V4PU, wf: (S.w[0] + S.w[1]) / 2 / V4PU, tg: slR > 1.8 || hand ? 0 : 1, v4pspin: spin > 3 && inp.throttle > 0.3, s46r: slR, s46f: slF });
+  Object.assign(c, { feel, each: true, d46: dl, fronts: eachFront(dl, ch.ackermann.share, g.tw / g.L), gS, ls: 1, wr: (S.w[2] + S.w[3]) / 2 / V4PU, wf: (S.w[0] + S.w[1]) / 2 / V4PU, tg: slR > 1.8 || hand ? 0 : 1, v4pspin: spin > 3 && inp.throttle > 0.3, s46r: slR, s46f: slF });
   const old = c.aids || { abs: 0, tcs: 0, esc: 0 }, fade = dt / 0.25; // for the lamps
   c.aids = { abs: Math.max(lit.abs, old.abs - fade), tcs: Math.max(lit.tcs, old.tcs - fade), esc: Math.max(lit.esc, old.esc - fade) };
   return [u / V4PU, w / V4PU];

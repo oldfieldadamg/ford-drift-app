@@ -43,7 +43,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     const id = sim.state.car.id;
     ghostCar = id;
     others.setGhost();
-    try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); warm(); } } catch (e) { console.info('No ghost', e); }
+    try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); await warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
   /** poses: where to draw each of the others, at: the player's pose. */

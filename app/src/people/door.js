@@ -4,14 +4,14 @@ import { Group } from 'three';
 /** surfaces: from createSurfaces(). renderer: from createRenderer(). after: resolves when the first picture is there. phone: fewer and smaller pictures. */
 export function createPeopleDoor(surfaces, renderer, after, phone) {
   let coming;
+  const load = () => (coming ||= after.then(() => import('./crowd.js')).then(m => m.createCrowds(surfaces, renderer, phone)).catch(e => { coming = undefined; throw e; }));
   return {
     /** list: from buildWorld().people. mountain: a mountain road, where trees and slopes hide people soon and every draw counts. */
     place(list, mountain) {
       const group = new Group();
       let crowd, over;
       if (list?.length) {
-        coming ||= after.then(() => import('./crowd.js')).then(m => m.createCrowds(surfaces, renderer, phone));
-        coming.then(crowds => (over ? undefined : crowds.place(list, mountain, () => over))).then(c => { if (over || !c) c?.dispose(); else { crowd = c; group.add(...c.meshes); } }).catch(e => { coming = undefined; console.info('No people', e); });
+        load().then(crowds => (over ? undefined : crowds.place(list, mountain, () => over))).then(c => { if (over || !c) c?.dispose(); else { crowd = c; group.add(...c.meshes); } }).catch(e => console.info('No people', e));
       }
       return {
         meshes: list?.length ? [group] : [],
