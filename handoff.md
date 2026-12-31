@@ -4,9 +4,9 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 **Updated:** Dec 30, 2026. **7.0 is live** (PR 34, main 9888b945, Dec 30, 2:34 PM ET). **7.1 is on `/test/`** from `claude/project-thread-ddwlg6` and waits for Adam: they have not said that it may be released, or named a version for the driver. Adam wants to try each version from one page, not many.
 
-## On trial by itself: DDC
+## DDC: live as 7.0.1
 
-- The whole proving ground around the DDC handling track (`claude/project-thread-digtxx`, source only, on top of 7.1; `docs/ddc.md`), on `/test-ddc/`. Not judged by Adam, not in 7.1, not measured on a phone.
+- The whole proving ground around the DDC handling track (`docs/ddc.md`) went live by itself on top of 7.0 on Dec 31, 11:29 AM ET (main 40f872c6), after Adam's "Good ship". This branch has the same on top of 7.1: join it here, and at the join with `main` rebuild `next/` and `index.html`. Not measured on a phone.
 
 ## Now: 7.1, on trial
 
