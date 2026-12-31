@@ -1,5 +1,7 @@
 # When the page ends or the picture is gone (Dec 31, 2026)
 
+**Solved:** with no `flat` in the shaders Adam "ran several laps no reset" at MotorLand SP on the iPhone where it had ended after 14 s (Dec 31, 10:23 AM ET), at about 45 pictures a second in the heaviest places. The sections below are how it was found.
+
 Adam drove MotorLand SP from the cockpit on 7.1 (`/test/`) and had to reload three times, each time around the first corner, in the Claude app's browser and in Safari. No iPhone runs our checks, so what follows is what was found on a computer, and what now tells us more.
 
 ## Second round: `flat` in the shaders (Dec 31)
@@ -19,7 +21,7 @@ Counted in every picture of the exact page Adam drove, with their car and size o
 | Woodward Avenue | 33 to 35 | 0 |
 | Michigan Central today | 22 to 31 | not counted again, the source has none |
 
-Nearly all of them were the parked cars of the paddock (`render/lot.js`, about 480 pieces), also outside the car; the rest cabins, other cars and the driver. At 59 pictures a second that is 30,000 new lists a second. It also fits that it came with 7.1: with the faster picture there are more of them. **Still a conclusion, not a proof**: no iPhone runs our checks. What speaks for memory: the iPhone's own note (Settings, Privacy & Security, Analytics & Improvements, Analytics Data, a name with JetsamEvent) from the evening of the first reloads says that the phone had run out of it, with a web page in front as the largest program, 866 MB four seconds after it was opened. All that our page asks for in its first 20 s is about 190 MB, so the rest would be the browser's. What the note doesn't say is which page it was, and for the reload of the next morning there is none.
+Nearly all of them were the parked cars of the paddock (`render/lot.js`, about 480 pieces), also outside the car; the rest cabins, other cars and the driver. At 59 pictures a second that is 30,000 new lists a second. It also fits that it came with 7.1: with the faster picture there are more of them. It was a conclusion until Adam drove it, because no iPhone runs our checks. What spoke for memory: the iPhone's own note (Settings, Privacy & Security, Analytics & Improvements, Analytics Data, a name with JetsamEvent) from the evening of the first reloads says that the phone had run out of it, with a web page in front as the largest program, 866 MB four seconds after it was opened. All that our page asks for in its first 20 s is about 190 MB, so the rest would be the browser's. What the note doesn't say is which page it was, and for the reload of the next morning there is none.
 
 **The change.** No shader has a `flat` value any more. The number is the same at all three points of a triangle, so it only has to be rounded. Pictures of MotorLand SP, tandem, Woodward and four detailed cabins are the same as before (no point differs by more than 24 of 255). Only the simplest shapes of race cars have triangles between two materials; there paint, glass and metal each have a share of their own (`vMade` in `render/others.js`), so that no number passes the lamps' on its way. `app/test/shader-numbers.test.js` fails when `flat` comes back, `app/test/one-kind.test.js` when a model mixes materials that must not meet.
 
