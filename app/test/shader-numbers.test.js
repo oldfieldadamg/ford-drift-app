@@ -38,3 +38,8 @@ test('no shader takes the power of what could be below 0', () => {
   }
   assert.ok(seen > 15, `${seen} powers found`);
 });
+
+// A `flat` value comes from a triangle's last point in WebGL and from its first in Apple's Metal. Safari therefore writes a new list of points for every piece that is drawn with one, into memory that counts for the page, and an iPhone ends the page at 2 GB: the parked cars of MotorLand SP did that 500 times a picture (docs/reloads.md).
+test('no shader has a flat value', () => {
+  for (const file of readdirSync(SRC, { recursive: true }).filter(f => f.endsWith('.js'))) assert.doesNotMatch(readFileSync(new URL(file, SRC), 'utf8'), /\bflat\s+(varying|(in|out)\s+(\w+p\s+)?(float|u?int|[iu]?vec\d))\b/, `${file}: the same number at all three points of a triangle needs no flat, only rounding`);
+});

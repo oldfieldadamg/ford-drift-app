@@ -5,7 +5,7 @@ import { persist } from './events.js';
 import { isFree, MADE_UP } from './parts.js';
 
 const NOW = 's:Grip', BROUGHT = { 's:Sport / Track': ['semi'], 's:Stock': ['sport', 'at'], 's:Drag': ['semi'] }; // the old modes with the tires that they put on every car. The first that the player had changed is what Grip starts with
-const OLD = Object.keys(BROUGHT), MOST = 8;
+const OLD = Object.keys(BROUGHT);
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** What the drive mode with this key is called today. */
@@ -27,10 +27,10 @@ export function joinGrips(sim) {
     if (!found.length) continue;
     changed = true;
     const sets = found.map(key => [key, key === tag ? kept(tuneOf(sim, id), lookOf(sim, car).tyre, key) : kept(edits[key].t, edits[key].ty, key)]).filter(([, e]) => Object.keys(e.t).length || e.ty !== usual);
-    const first = isObject(edits[NOW]) ? edits[NOW] : sets[0]?.[1];
+    const first = isObject(edits[NOW]) ? edits[NOW] : sets.find(([key]) => key !== 's:Drag' || key === tag)?.[1]; // what was set for the drag strip only goes into races if the car stands on it
     for (const [key, e] of sets) {
       const n = `${key.slice(2)} setup`;
-      if (JSON.stringify(e) !== JSON.stringify(first) && own.length < MOST && !own.some(p => p?.n === n)) own.push({ n, ...e, from: NOW });
+      if (JSON.stringify(e) !== JSON.stringify(first) && !own.some(p => p?.n === n)) own.push({ n, ...e, from: NOW });
     }
     if (own.length) (save.presets = isObject(save.presets) ? save.presets : {})[id] = own;
     for (const key of OLD) delete edits[key];
