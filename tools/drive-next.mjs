@@ -44,7 +44,7 @@ import { CARS, TRACKS } from '../app/src/core/choose.js';
 const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
+const TYPES = { '.webmanifest': 'application/json', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
 let bytes = 0, later = 0, bends = 0; // bends: the car cut into panels and what bends it, fetched 2.5 s after a run starts; later: the films of the start screen, the photo textures, the letters of the readouts and those on the tyres, the shade in the car's gaps, and the driver, which arrive after the first picture
 const server = http.createServer((q, r) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
