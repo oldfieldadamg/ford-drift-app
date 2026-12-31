@@ -34,6 +34,8 @@ export const TYRES={
  at:{n:'All-terrain',g:0.9,hb:1,off:0.3,os:1,vs:0.98,d:'Good traction on gravel and dirt, a little vague on tarmac.'},
  mt:{n:'Mud-terrain',g:0.8,hb:1.05,off:0.5,os:1.05,vs:0.92,d:'Best off-road traction. Squirmy on tarmac and limits top speed.'}
 };
+/** The tires a car comes on, a name from TYRES. The hatch's file says drift, which are for sliding: it was tested on ordinary ones. */
+export const soldOn=car=>{const t=car?.look?.tyre;return t&&t!=='drift'&&TYRES[t]?t:'sport';};
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
 export const WSTYLES={stock:'Stock (model wheels)',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V',te37g:'Volk Racing TE37 Gravel',watanabe:'RS Watanabe R-type',rpf1:'Enkei RPF1',bbsrs:'BBS RS',meister:'Work Meister S1',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
 /** Wheels of real makers, worked out for every size by render/wheels/makers.js. */

@@ -32,13 +32,18 @@ export const downforceArea = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).c
 /** The most a car corners as tested, times the game's share, in g, without downforce. */
 export const skidpad = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
 
-/** The grip number of a car in its Sport / Track mode: the state in which it holds its tested figure. */
-const testedGrip = car => clamp(1.2 * (+car.base?.grip || 2.1), 1.4, 14) * 1.15 * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
+/**
+ * The grip number of a car as it comes, in a drive mode with this number of its own (or none) on tires of this kind (from TYRES). There it holds its tested figure, in every drive mode (Adam, Dec 31); only what differs from it, tires and parts, counts.
+ * Up to 7.1 that was the Sport / Track mode's number, so the same car held 15% less in Stock and 2% more in Drag.
+ */
+export const gripAsSold = (car, own, tyre) => clamp(+own || +car.base?.grip || 2.1, 1.4, 14) * tyre.g * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08;
+/** What tires and parts make of the tested figure: 1 for the car as it comes. */
+const tuned = P => Math.sqrt(clamp(P.grip / P.usual, 0.35, 2));
 
 const TREAD = 0.92; // share of its grip that a car with a good off-road ability (dirtK = 1) keeps on dirt in v4.8's surface numbers: the case that has the real figure
-const RUBBER = 0.47, SOFTER = 0.3; // P.grip against testedGrip() of a truck in its Off-road mode. Loose ground gives way before the rubber does, so stickier tyres help little there: our own choice
+const RUBBER = 0.6486, SOFTER = 0.3; // P.grip of a truck in its Off-road mode against its number on sport tires. Loose ground gives way before the rubber does, so stickier tyres help little there: our own choice
 /** The grip number on dirt outside low range, for the player, opponents and the racing line. gS: P.grip times what the surface and the weather leave of it. The setting is in Settings > Developer. */
-export const dirtGrip = (sim, car, P, gS) => DIRT * (P.kit?.loose || 1) * clamp(+sim.save.opts.dirtGrip || 1, 0.4, 2) * (Math.max(gS / P.grip, 0.05) / TREAD) ** 0.75 * clamp(P.grip / testedGrip(car) / RUBBER, 0.35, 2) ** SOFTER;
+export const dirtGrip = (sim, car, P, gS) => DIRT * (P.kit?.loose || 1) * clamp(+sim.save.opts.dirtGrip || 1, 0.4, 2) * (Math.max(gS / P.grip, 0.05) / TREAD) ** 0.75 * clamp(P.grip / gripAsSold(car, 0, TYRES.sport) / RUBBER, 0.35, 2) ** SOFTER;
 
 /**
  * The most sideways acceleration, in m/s2, at v m/s. Braking shares it: (sideways / limit)2 + (braking / limit)2 is at most 1.
@@ -46,16 +51,15 @@ export const dirtGrip = (sim, car, P, gS) => DIRT * (P.kit?.loose || 1) * clamp(
  */
 export function latLimit(car, P, gS, v) {
   const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)];
-  const tune = Math.sqrt(clamp(P.grip / testedGrip(car), 0.35, 2)), surface = Math.max(gS / P.grip, 0.05) ** 0.75;
-  return g * tune * surface * (V4P_G + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
+  const surface = Math.max(gS / P.grip, 0.05) ** 0.75;
+  return g * tuned(P) * surface * (V4P_G + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500));
 }
 
 /** What a car as it comes held on the skidpad, g. */
 export const heldInTest = car => (TESTED[car.id] || CLASS[v4pAutoCls(car)]).g;
 
-const usualGrip = car => 1.4 * TYRES.drift.g * (1900 / clamp(+car.base?.mass || 1900, 300, 6000)) ** 0.08; // the grip number of a car in its Drift mode
 /** Grip of the tyres in Drift on asphalt, g: the published figure. Engines, gears and brakes are the real ones there, and whether a car slides is decided between them and the tyres. gS: as above. */
 export function driftGrip(car, P, gS, v) {
-  const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)], usual = P.tyre === TYRES.drift ? usualGrip(car) : testedGrip(car);
-  return g * Math.sqrt(clamp(P.grip / usual, 0.35, 2)) * (P.kit?.grip || 1) * Math.max(gS / P.grip, 0.05) ** 0.75 * (1 + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500) / V4P_G);
+  const { g, cla } = TESTED[car.id] || CLASS[v4pAutoCls(car)];
+  return g * tuned(P) * (P.kit?.grip || 1) * Math.max(gS / P.grip, 0.05) ** 0.75 * (1 + cla * (P.air || 1) * 0.5 * V4P_RHO * v * v / (+P.mass || 1500) / V4P_G);
 }

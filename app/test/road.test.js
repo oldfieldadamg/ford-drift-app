@@ -75,7 +75,7 @@ test('full gas out of a slow corner: the systems keep the car in line, without t
 
 test('stability control ends a slide sooner, to both sides, and costs speed, as brakes do', () => {
   for (const car of ['mustang', 'ford_mustang_mach1_2021', 'f150_raptor_r']) for (const side of [1, -1]) {
-    const [on, off] = [5, 0].map(esc => { let time = 0, speed; drive(car, { mph: 72, seconds: 5, aids: { esc }, opts: { csHelp: 0 }, slide: -0.24 * side, turning: 0.5 * side, input: () => ({ throttle: 0.2 }), see(c, t) { if (slideOf(c) > 4) time = t; if (t < 1) speed = Math.hypot(c.vx, c.vy) * MPH; } }); return { time, speed }; });
+    const [on, off] = [5, 0].map(esc => { let time = 0, speed; drive(car, { mph: 72, seconds: 8, aids: { esc }, opts: { csHelp: 0 }, slide: -0.24 * side, turning: 0.5 * side, input: () => ({ throttle: 0.2 }), see(c, t) { if (slideOf(c) > 4) time = t; if (t < 1) speed = Math.hypot(c.vx, c.vy) * MPH; } }); return { time, speed }; });
     assert.ok(on.time < off.time * 0.8, `${car} to side ${side}: ${on.time} s with, ${off.time} s without`);
     assert.ok(on.speed < off.speed, `${car}: ${on.speed} mph with, ${off.speed} mph without`);
   }
@@ -190,7 +190,7 @@ test('the aids are kept for each car, in every drive mode, and go back to the us
   t.setAid('abs', 0); t.setAid('tcs', 4.4); t.setAid('esc', 99); t.setAid('nonsense', 3); t.setAid('tcs', NaN);
   assert.equal(now(), '0,4,10');
   assert.ok(t.aids().every(a => a.changed));
-  for (const key of ['s:Drag', 's:Stock', 'mine']) { t.use(key); assert.equal(now(), '0,4,10', key); }
+  for (const key of ['s:Drift', 's:Grip', 'mine']) { t.use(key); assert.equal(now(), '0,4,10', key); }
   sim.choose({ car: 'ford_gt_2017' });
   assert.equal(now(), '1,10,8');
   sim.choose({ car: 'mustang' });

@@ -123,7 +123,7 @@ export function drivePage(game, redraw, view) {
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
-    practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'grip'}`)), button('CHANGE IN SETUP', { key: 'to-tuning', onclick: () => game.setup('mode') })),
+    practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'Grip'}`)), button('CHANGE IN SETUP', { key: 'to-tuning', onclick: () => game.setup('mode') })),
       now.mode === 'drift' && choice({ label: 'Zones and score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [clock(), lead()],

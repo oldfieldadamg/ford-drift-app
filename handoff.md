@@ -6,11 +6,14 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 ## The simpler game (this branch, `claude/project-thread-gh6wmu`, on top of 7.1; not in 7.1)
 
-Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`. Nothing here is released, and Adam has not driven it yet.
+Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`. Nothing here is released.
 
-- `/test-simple/` has everything but the grip, `/test-grip/` the same with the real grip outside Drift (71af341f; the 25% on top of the published figures are gone, so laps get 5 to 7% longer). Adam decides on the grip after driving both. The release that brings it needs `BOARDS` = its version.
+- Adam drove both test pages and keeps the real grip outside Drift ("Real grip feels good, let's keep it", Dec 31). `/test-grip/` has the branch as it is, `/test-simple/` is gone. The release that brings it needs `BOARDS` = its version; lap and stage times on asphalt start over by themselves (`road72` in `core/new-grip.js`).
 - Drift keeps leaning 20% less than real (`DRIFT_LEANS` in `chassis.js`), because the old 25% was in there too and Adam likes how Drift drives.
-- With the real grip a drive mode still changes the tires without a part: Dark Horse SC 1.11 g in Sport / Track (published), 0.94 in Stock, 1.14 in Drag.
+- Drive modes no longer change grip without a part (Adam, Dec 31). Stock, Sport / Track and Drag were the same car but for that, so they are one mode, Grip. Corners and launches stay as they were, stops now match the road tests: Dark Horse SC 70-0 in 132 ft (published 131), before 117.
+- The racing line shows red sooner where bumps make the wheels light (`light` in `lineGround()`): up to 7.1 three cars that followed it left the road at the Nürburgring.
+- Seen, not fixed: in about 1 of 1,000 simulated hits a piece of a fence or a stone stays 30 to 40 cm inside the Raptor's front for a moment (`physics/wreck.js`).
+- The prepped drag strip and the burnout that Adam asked for in the same message are built by another thread on top of this branch. `V4P.dragOn` in `effParams` is the strip's old, made-up grip.
 - v4.8's physics, its recordings and three tracks are out of the code (f02a43eb); 104 simulated runs came out exactly as before. Collider files of new tracks must not have `zflag` props, and `buildWorld()` has no `zones` option any more. Until these branches are joined, expect conflicts in `physics/` and `test/`.
 - River Crossing and the Sandstone Trail are trails of the off-road park, south of Hell's Gate (`river` and `sandstone` in `TRAILS` of `physics/park.js`; their ground is in `river.js` and `rock-trail.js`).
 

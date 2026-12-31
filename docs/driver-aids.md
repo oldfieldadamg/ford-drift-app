@@ -28,11 +28,11 @@ Also new: a limited-slip differential (since corrected, see `suspension.md`), a 
 | | Source | In the game |
 |---|---|---|
 | Launch grip | worked back from the published 0-60 and quarter mile times (`drivetrain.js`) | 0 to 6% quicker than them, see below |
-| Braking grip | published stops from 60 or 70 mph (`brakes.js`) | with ABS the Mustang needs 85 ft on its Sport tyres, before 82; without ABS about 100 |
+| Braking grip | published stops from 60 or 70 mph (`brakes.js`) | with ABS every car stops within 2.5% of its test: the Mustang from 70 mph in 132 ft, published 131. Up to 7.1 the drive mode Sport / Track gave the brakes 15 to 35% more, so it took 117 ft |
 | Cornering grip | published skid pad figures (`grip.js`), without the 25% that the game gave on top from 5.3 to 7.1 | held on a circle within 6% |
 | ABS rhythm on a stop from 80 mph | 2 to 4 times a second in front, 4 to 6 behind ([Day and Roberts, SAE 2002-01-0559](https://www.edccorp.com/library/TechRefPdfs/EDC-0033.pdf), asphalt) | 3.6 to 4.3 in front, 3.8 to 6.5 behind |
 | ABS pressure | let go about 70 MPa/s, built up at 35 and then 3.5 MPa/s (same source; its figure for letting go is printed in two units that disagree, this is the larger) | 7, 3.5 and 0.6 (behind 1) locking pressures a second, with about 10 MPa for one. The slow part is quicker than the source, or the front would pulse less than twice a second |
-| ABS off | - | stops 12 to 18% longer |
+| ABS off | - | about 20% longer with the pedal on the floor |
 | Traction control 5 and 1 | - | the Mustang takes 0.1 and 0.45 s longer to 60 mph than at 10 |
 | Stability control 10, 5, 3, 1 | - | traction control off, full gas in a corner at 50 mph: the Mustang slides to 9, 14, 27 and 88 degrees; with it off it spins |
 | Traction control off | - | strong rear-drive cars need 0.35 to 0.8 s longer to 60 mph with the gas held down |
@@ -89,7 +89,7 @@ Measured with a made-up phone that is turned within 0.2 s; a real phone's sensor
 
 ## Tested launches
 
-Adam, Dec 25: "tcs acceleration figures should generally correlate to car and driver or other tested times", and "We could make them a squeak faster perhaps". So on asphalt every car has 2% more push and grip than its test needs (`QUICK` in `drivetrain.js`), and stickier tyres of a drive mode no longer shorten a launch, in time attack and races as on the Drag Strip. Before, the Mustang did 2.6 s in time attack, on semi-slicks on top of a test that was already run on semi-slicks. Tyre and engine upgrades still count.
+Adam, Dec 25: "tcs acceleration figures should generally correlate to car and driver or other tested times", and "We could make them a squeak faster perhaps". So on asphalt every car has 2% more push and grip than its test needs (`QUICK` in `drivetrain.js`), and the tyres of a drive mode do not shorten a launch, in time attack and races as on the Drag Strip. Before, the Mustang did 2.6 s in time attack, on semi-slicks on top of a test that was already run on semi-slicks. Tyre and engine upgrades still count.
 
 Seconds, traction control on, both with the clock started after 1 foot of rollout, as American magazines do ([Car and Driver's results leave out 0.2 s](https://germancarforum.com/threads/the-official-lap-times-thread-supertest-acceleration-track-battles-etc.67571/page-36) for the GT3 RS).
 
