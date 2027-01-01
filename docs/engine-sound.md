@@ -23,7 +23,7 @@ Since Dec 24, 2026 every car of the game has a simulated engine. Adam: "Roll it 
 | BMW 525i | 2.5 straight six | 6500 |
 | Silvia S13 K's | 2.0 four, one turbo (SR20DET) | 7500 |
 | AE86 | 1.6 with throttle bodies | 7600 |
-| AE86 BEAMS coupe | 2.0 four with throttle bodies (3S-GE) | 7700 |
+| AE86 BEAMS coupe | 2.0 four with throttle bodies (3S-GE) | 8200 |
 | RB22 | 1.6 V6 turbo of the 2026 rules | 12000 |
 
 The redlines are the ones of `physics/drivetrain.js`. Sound and rev counters used the loops' before (7500 for the Raptor R, 6900 for the RB22).

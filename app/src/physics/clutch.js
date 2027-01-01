@@ -27,7 +27,7 @@ function geared(c) {
 export const engineMass = c => geared(c).mass;
 /** What the engine turns itself with at these revs, in newtons at the tread: gas, limiter and engine braking. All of its power: the losses (M.kp) come after the clutch. */
 function push(c, k, gas, revs) {
-  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.turbo) / (x * k.top);
+  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.peak) / (x * k.top);
   return drive - (1 - gas) * (0.03 + 0.07 * Math.min(1, revs)) * V4P_G * M.kg * (c.v4pE.m || 1);
 }
 const turn = (c, k, gas, load, dt, most) => clamp(c.eng + (push(c, k, gas, c.eng) - load) / k.mass / k.top * dt, ENGINE.idle, most);
@@ -69,5 +69,5 @@ export function holdGear(c, gas, wheels, road, grip) {
 /** The engine's push with the wheels this fast, in newtons at the tread. */
 export function pull(c, gear, gas, wheels) {
   const M = c.v4pM, x = wheels / (M.vr[gear] * (c.v4pE.vk || 1));
-  return x >= 1 ? 0 : gas * M.kp * M.hp * HP * (c.v4pE.p || 1) * v4pShape(x, M.turbo) / wheels;
+  return x >= 1 ? 0 : gas * M.kp * M.hp * HP * (c.v4pE.p || 1) * v4pShape(x, M.peak) / wheels;
 }

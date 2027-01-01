@@ -2,9 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { faceOf } from '../src/cockpit/gauge-faces.js';
+import { reading } from '../src/cockpit/gauges.js';
 import { SIZE, sizeOf } from '../src/physics/car-size.js';
+import { V4P_MPH, v4pShape } from '../src/physics/drivetrain.js';
 import { STOCK } from '../src/physics/tyre-size.js';
-import { FIGURES, compare, real, tests } from './real-cars.js';
+import { FIGURES, compare, inGame, real, tests } from './real-cars.js';
 
 const cars = Object.keys(real.cars);
 
@@ -49,4 +52,12 @@ test('the two AE86s, the same car underneath, are as wide as each other but for 
   const [hatch, coupe] = ['toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams'].map(id => sizeOf({ id }));
   assert.equal(hatch.L, coupe.L);
   assert.ok(Math.abs(coupe.tw / hatch.tw - 1) < 0.05);
+});
+
+test('the BEAMS coupe revs to 8,200, and below the old limit of 7,700 it pulls as it did', () => { // Adam, Jan 1, 2027: "Raise beams ae86 redline to 8200rpm"
+  const { M } = inGame('toyota_ae86_trueno_coupe_beams'), pull = mph => M.kp * v4pShape(mph * V4P_MPH / M.vr[1], M.peak) / mph * 1e5;
+  assert.equal(M.rpm, 8200);
+  for (const [mph, was] of [[20, 2280], [30, 1985], [40, 1689], [50, 1387]]) assert.ok(Math.abs(pull(mph) / was - 1) < 0.01, `${mph} mph in 2nd: ${pull(mph)}`);
+  assert.ok(M.vr[1] / V4P_MPH > 58 && pull(57) > 1000, 'and on to 59 mph');
+  assert.ok(reading({ rpm: 8200, red: 8200 }, 50, '2', faceOf('toyota_ae86_trueno_coupe_beams').top).rpm < 0.95, 'the dial has room for it');
 });
