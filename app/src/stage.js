@@ -1,5 +1,4 @@
 // Everything that is drawn: the track, the player's car, smoke, rain, light. main.js says what and when.
-import { WFINS } from './physics/car-data.js';
 import { clockOf } from './physics/scrape.js';
 import { SOIL_LOOKS, soilShown } from './physics/soil.js';
 import { elevAt, terrainAt } from './physics/terrain.js';
@@ -176,10 +175,9 @@ export function createStage(canvas, scenery) {
     },
     /** Paint, stripes, wheels, tyres and ride height: of the car in use, or of one in the Workshop. */
     dress(sim, { id, look, paint, ride, builtin, tread, extras, stands } = sim.car) {
-      const finish = WFINS[look.wFin]?.[1];
       wear(sim.save.outfit);
-      cockpit.dress({ look, paint, finish });
-      const looks = { id, look, paint, ride, builtin, finish, tread, extras, stands, clearGlass: sim.save.opts.clearGlass !== false };
+      cockpit.dress({ look, paint });
+      const looks = { id, look, paint, ride, builtin, tread, extras, stands, clearGlass: sim.save.opts.clearGlass !== false };
       car.dress(looks);
       flex.fill(stands?.psi);
       towing.dress(shown, sim, looks);

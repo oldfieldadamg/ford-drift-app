@@ -3,7 +3,6 @@
 import { Group } from 'three';
 import { loadCar, loadShade, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
-import { WFINS } from './physics/car-data.js';
 import { createCar } from './render/car.js';
 import { createCarShade } from './render/car-shade.js';
 import { carMaterials } from './render/materials.js';
@@ -71,7 +70,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           scene.add(single.car.group);
         }
         const { look, ride, builtin } = run.dressOf(list[0].car);
-        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: run.save.opts.clearGlass !== false });
+        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), clearGlass: run.save.opts.clearGlass !== false });
       } else dropSingle();
       const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
       if (key !== field) {

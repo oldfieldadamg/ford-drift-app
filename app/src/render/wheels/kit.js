@@ -278,7 +278,7 @@ export function barrel(paint, { R, z, total, from, seg, steps = 2, room }) {
   paint.turn(smooth(room ? list.map(at => passing(at, R, room)) : list, steps).map(to), seg);
 }
 /** A point of the barrel moved outwards as far as the brake needs: [how far inside the edge, depth]. */
-export function passing([i, depth], R, room) { while (i > 16 && room(R - i - 1) < depth) i -= 0.5; return [i, depth]; }
+export function passing([i, depth], R, room) { while (i > 16 && room(R - i - 1) < depth + 9) i -= 0.5; return [i, depth]; } // 9: the line to the next point starts to move out before the brake
 /** A rim from outside, for a wheel without a tyre around it. */
 export function outside(paint, { R, z, total, seg }) {
   paint.turn(smooth([[8.5, 11], [14.5, 11.4], [18, 14.7], [19, 21], [19, 34], [21, 37.5], [36, 46], [37.3, 53], [37.3, 62], [34, 70], [26.6, 82], [23.3, 94], [22.6, 110], [22.6, total - 38], [19, total - 30], [19, total - 16], [15, total - 11], [8.5, total - 11], [4.5, total - 10], [1.2, total - 6], [0, total - 2.8], [2.4, total], [6, total - 6.4]].filter(([, y], k, l) => k < 13 ? y < total - 40 : y > 40 || k === l.length - 1), 3).map(([i, depth]) => [R - i, z(depth)]), seg, { flip: true });

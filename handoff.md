@@ -15,6 +15,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
 
+## Wheels (`claude/project-thread-ow7lh2`, source only, on top of 7.2)
+
+Adam, Jan 1: no clipped calipers, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished lips as mirrors. "Send pictures of all wheel changes before publish": not on `/test/` before Adam has answered them. `docs/wheels.md`.
+
 ## The simpler game (`claude/project-thread-gh6wmu`)
 
 Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`.

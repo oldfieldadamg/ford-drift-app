@@ -270,7 +270,7 @@ export function createCockpit(scene, canvas, files, { most, prepare } = {}) {
     get coming() { return cabins.coming; },
     /** Fetches the cabin of this car, if it has one of its own, before it is needed. */
     prepare(id) { if (cabins.has(id)) cabins.get(id); },
-    /** Paint and stripes: { paint, finish, look }. */
+    /** Paint and stripes: { paint, look }. */
     dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims, lined: now.model.meta.lined }); },
     light(sky, env) { surfaces.light(sky, 0); kinds.setEnv(env); },
     /** For moveCamera: eye, target and up. higher: the player's own height, in inches. */
