@@ -179,7 +179,7 @@ vWove = position * length(toWorld[0].xyz); vWoveN = normal; vWoveTo = transpose(
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWove, vWoveN, vWoveTo;').replace('#include <color_fragment>', WOVEN);
     }),
     trim: lit(MeshPhysicalMaterial, gloss, 'car'),
-    rim: lit(MeshPhysicalMaterial, gloss, 'car'),
+    rim: lit(MeshPhysicalMaterial, gloss, 'car'), second: lit(MeshPhysicalMaterial, gloss, 'car'), // second: the rear wheels, when they differ
     clear: lit(MeshPhysicalMaterial, { ...dark, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true }, 'car-window', shader => {
       Object.assign(shader.uniforms, { onCarFrom: uniforms.onCarFrom, carSize: uniforms.carSize });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;').replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');
@@ -192,8 +192,8 @@ vWove = position * length(toWorld[0].xyz); vWoveN = normal; vWoveTo = transpose(
     waiting: {}, // { [material number]: [materials] } of cars with a picture that are gone, see car-pictures.js
     /** The rubber of the game's own tyres, made when a car needs it. kind: a tread of tread.js. set: tyres with letters of their own. */
     tyre: (kind, set = '') => (all[`tyre-${kind}${set}`] ||= tyreMaterial(kind, mirrored, grime)),
-    /** A material that only some wheels need, made when they do. */
-    other: (name, options) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, name)),
+    /** A material that only some wheels need, made when they do. change: of its shader, which then needs a name of its own (key). */
+    other: (name, options, change, key = name) => (all[name] ||= lit(MeshStandardMaterial, { ...options, envMap: mirrored }, key, change)),
     /** Lacquer over a picture, made when a car needs it. print: shader text that puts the picture on, see livery.js. */
     special(name, Type, options, print) {
       if (!all[name]) {
@@ -203,11 +203,10 @@ vWove = position * length(toWorld[0].xyz); vWoveN = normal; vWoveTo = transpose(
       all[name].map = options.map;
       return all[name];
     },
-    /** paint and finish: '#rrggbb', finish for the wheel style. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room, lined: see PAINTED. */
-    dress({ paint: hex, finish, look, size, body, room, lined }) {
+    /** paint: '#rrggbb'. look: from lookOf(). size: { len, wid, h }. body: the part's { c, sc }, to know where on the car a point is. room, lined: see PAINTED. */
+    dress({ paint: hex, look, size, body, room, lined }) {
       const { stripe, stripeColor, pinColor, carSize, onCarFrom } = uniforms, wide = Math.max(size.wid, 6);
       for (const m of [paint, all.trim, ...specials]) m.color.set(hex);
-      all.rim.color.set(finish || hex);
       stripe.value.set(STRIPE[look.stripe] || 0, wide * 0.12 * look.sW, wide * 0.045 * look.sW, look.pin ? 1 : 0);
       stripeColor.value.set(look.sCol);
       const [r, g, b] = [1, 3, 5].map(i => parseInt(look.sCol.slice(i, i + 2), 16) / 255), pin = r * 0.3 + g * 0.59 + b * 0.11 > 0.5 ? NAVY : PALE;

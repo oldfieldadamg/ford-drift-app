@@ -1,7 +1,7 @@
 // The film look (docs/film-look.md): colours, the two sides of an evening sky, beams in mist and rain, and the discs of fast wheels.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BoxGeometry, BufferAttribute, Group, Matrix4, MeshStandardMaterial, ShaderChunk } from 'three';
+import { BoxGeometry, BufferAttribute, Group, Matrix4, MeshStandardMaterial, RingGeometry, ShaderChunk } from 'three';
 import { exposureFor, GRADE, MOODS } from '../src/render/grade.js';
 import { METAL, PLAIN } from '../src/render/materials.js';
 import { blurOf, createSpin, spinFace } from '../src/render/spin.js';
@@ -91,4 +91,12 @@ test('a wheel without a shape gets no disc, and the others come and go with the 
   spin.turn(0, 90, true, [20, 0, -1]); assert.equal(disc.visible, false, 'seen from behind');
   spin.turn(1, 90, true);
   spin.dispose(); assert.equal(group.children.length, 0);
+});
+
+test('a lip that is the same all round keeps its own look, outside the disc', () => {
+  const lip = { geometry: new RingGeometry(1.6, 2.5, 64), materials: [new MeshStandardMaterial()], matrix: new Matrix4().makeTranslation(0, 0, 0.5) }, short = { geometry: new BoxGeometry(3.2, 0.6, 0.4), materials: Array(6).fill(new MeshStandardMaterial()), matrix: new Matrix4() };
+  const reach = made => { const at = made.geometry.getAttribute('position'); return Math.max(...Array.from({ length: at.count }, (_, i) => Math.hypot(at.getX(i), at.getY(i)))); };
+  const r = reach(spinFace([lip, short], 2.5, 1));
+  assert.ok(r > 1.5 && r < 1.95, `${r}`);
+  assert.ok(reach(spinFace(source(), 2.5, 1)) > 2.4);
 });

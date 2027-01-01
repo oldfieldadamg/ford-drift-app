@@ -21,6 +21,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 Adam asked on Jan 1 which of twelve picture techniques we can use, then "Implement on high for the actual lift". On trial at `/test-film/`, in no release, not measured on a phone; pictures shown to Adam, whose "Looks great" (Jan 1) answered them and the wheels together: softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. `docs/film-look.md`.
 
+## Wheels (`claude/project-thread-ow7lh2`, source only, on top of 7.2)
+
+Adam, Jan 1: no clipped calipers, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished lips as mirrors. "Send pictures of all wheel changes before publish": not on `/test/` before Adam has answered them. `docs/wheels.md`.
+
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.

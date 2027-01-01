@@ -47,6 +47,12 @@ export function look(sources, radius, side) {
   return { high, tint, shiny, shade };
 }
 
+/** Whether a ring looks the same all the way round, like a lip: its places lie as high as those an eighth or so of a turn further on. */
+const even = (on, high, radius) => on.every(i => high[i] > -Infinity) && [0.65, 1.07].every(turn => on.reduce((sum, i) => {
+  const x = i % FINE + 0.5 - FINE / 2, y = Math.floor(i / FINE) + 0.5 - FINE / 2, c = Math.cos(turn), s = Math.sin(turn), other = high[Math.floor(x * s + y * c + FINE / 2) * FINE + Math.floor(x * c - y * s + FINE / 2)];
+  return sum + Math.min(0.2 * radius, Math.abs(high[i] - other));
+}, 0) < 0.04 * radius * on.length);
+
 /** The disc of a fast wheel: { geometry, deep: how far it is pushed back to begin with, metal: how much of it shines, 0 to 1 }. The same arguments as look(). */
 export function spinFace(sources, radius, side) {
   const { high, tint, shiny, shade } = look(sources, radius, side), rings = Array.from({ length: RINGS }, () => ({ top: -Infinity, sum: [0, 0, 0], dark: 0, on: [] }));
@@ -66,10 +72,13 @@ export function spinFace(sources, radius, side) {
   const most = Math.max(...tops), least = Math.min(...tops);
   rings.forEach((r, i) => { if (!Number.isFinite(r.top)) r.top = rings.slice(0, i).reverse().find(o => Number.isFinite(o.top))?.top ?? least; });
   // corners: the middle, and the outer edge of each ring, with the average of its two neighbours
-  const edge = [0, ...rings.map((_, i) => i + 1)].map(i => { const p = rings[Math.max(0, i - 1)], q = rings[Math.min(RINGS - 1, i)]; return { r: i / RINGS * radius * 0.995, z: Math.max(p.top, q.top) + radius * 0.004, sum: p.sum.map((v, c) => (v + q.sum[c]) / 2), dark: (p.dark + q.dark) / 2 }; });
+  const edge = [0, ...rings.map((_, i) => i + 1)].map(i => { const p = rings[Math.max(0, i - 1)], q = rings[Math.min(RINGS - 1, i)]; return { r: i / RINGS * radius * 0.995, z: Math.max(p.top, q.top) + radius * 0.012, sum: p.sum.map((v, c) => (v + q.sum[c]) / 2), dark: (p.dark + q.dark) / 2 }; });
+  let last = RINGS; // a lip has nothing to blur, and keeps its own polish
+  while (last > RINGS / 3 && even(rings[last - 1].on, high, radius)) last--;
+  edge.length = last + 1;
   const position = [], normal = [], color = [], index = [], shut = [];
   edge.forEach(({ r, z, sum, dark }, i) => {
-    const p = edge[Math.max(0, i - 1)], q = edge[Math.min(RINGS, i + 1)], slope = Math.max(-1.5, Math.min(1.5, (q.z - p.z) / (q.r - p.r)));
+    const p = edge[Math.max(0, i - 1)], q = edge[Math.min(last, i + 1)], slope = Math.max(-1.5, Math.min(1.5, (q.z - p.z) / (q.r - p.r)));
     for (let k = 0; k < ROUND; k++) {
       const a = k / ROUND * 2 * Math.PI, x = Math.cos(a), y = Math.sin(a), n = Math.hypot(1, slope);
       position.push(x * r, y * r, z * side); normal.push(-slope * x / n, -slope * y / n, side / n); color.push(...sum); shut.push(dark);

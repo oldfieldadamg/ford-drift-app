@@ -37,11 +37,11 @@ export const TYRES={
 /** The tires a car comes on, a name from TYRES. The hatch's file says drift, which are for sliding: it was tested on ordinary ones. */
 export const soldOn=car=>{const t=car?.look?.tyre;return t&&t!=='drift'&&TYRES[t]?t:'sport';};
 export const STRIPES={none:'None',lemans:'Le Mans twin',centre:'Single centre',offset:'Offset single',side:'Side (rocker)',full:'Twin + side',bee:'Bumblebee nose band'};
-export const WSTYLES={stock:'Stock (model wheels)',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V',te37g:'Volk Racing TE37 Gravel',watanabe:'RS Watanabe R-type',rpf1:'Enkei RPF1',bbsrs:'BBS RS',meister:'Work Meister S1',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
+export const WSTYLES={stock:'Stock (model wheels)',te37:'Volk Racing TE37',te37v:'Volk Racing TE37V',te37g:'Volk Racing TE37 Gravel',watanabe:'RS Watanabe R-type',rpf1:'Enkei RPF1',bbsrs:'BBS RS',meister:'Work Meister S1',equip01:'Work Equip 01',equip03:'Work Equip 03',equip40:'Work Equip 40',xr4:'SSR Longchamp XR-4',five:'5-spoke',ten:'10-spoke split',mesh:'Multi-spoke mesh',dish:'Deep dish',fan:'Turbofan',steel:'Steelie',bead:'Off-road beadlock'};
 /** Wheels of real makers, worked out for every size by render/wheels/makers.js. */
-export const REAL_WHEELS=['te37','te37v','te37g','watanabe','rpf1','bbsrs','meister'];
+export const REAL_WHEELS=['te37','te37v','te37g','watanabe','rpf1','bbsrs','meister','equip01','equip03','equip40','xr4'];
 export const WFINS={silver:['Silver','#c4c8cf'],chrome:['Chrome','#eef0f4'],gun:['Gunmetal','#4b5058'],black:['Gloss black','#141518'],bronze:['Bronze','#8a6430'],volk:['Volk bronze','#665646'],gold:['Gold','#c9a243'],white:['White','#eeeeee'],paint:['Body colour',null]};
 /** Cars whose bodywork is a picture, and the pictures there are for them: 'original' is app/data/models/<car>.webp, any other <car>.<name>.webp. */
 export const LIVERIES={redbull_rb22_2026:{original:'Red Bull Racing',redcow:'RedCow Racing'}};
-export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',rim:null,side:null,wWid:1,fit:null,et:null,tyre:'sport'};
+export const LOOK_DEF={stripe:'none',sCol:'#f4f4f4',sW:1,pin:false,wStyle:'stock',wFin:'silver',wLip:null,wStyleR:null,wFinR:null,wLipR:null,rim:null,side:null,wWid:1,fit:null,et:null,tyre:'sport'};
 export const WR=3.74;

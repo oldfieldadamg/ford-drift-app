@@ -31,7 +31,7 @@ Smoke and spray take the light of the car's own headlights and tail lamps, and o
 
 ## Fast wheels (`render/spin.js`)
 
-A camera mixes what passes a point while it is open. So a fast wheel is a smooth disc, in each ring the average of its spokes and gaps. `spinFace()` works that disc out once from the shape of the wheel the car wears (96 x 96 places, 12 rings), one wheel at a time a few pictures after the start. From about 21 mph (28 rad/s) it moves forward out of the gaps between the spokes, and at about 55 mph (75 rad/s) it covers them: then a spoke of five reaches the place of the next one in 1/60 s. Its materials are the car's own, so no shader is made during the drive. Not on dirt. In tandem the other car has it too; in races the opponents, which are drawn many at a time, do not.
+A camera mixes what passes a point while it is open. So a fast wheel is a smooth disc, in each ring the average of its spokes and gaps. `spinFace()` works that disc out once from the shape of the wheel the car wears (96 x 96 places, 12 rings), one wheel at a time a few pictures after the start. From about 21 mph (28 rad/s) it moves forward out of the gaps between the spokes, and at about 55 mph (75 rad/s) it covers them: then a spoke of five reaches the place of the next one in 1/60 s. A lip that looks the same all round is left out, so it keeps its polish. Its materials are the car's own, so no shader is made during the drive. Not on dirt. In tandem the other car has it too; in races the opponents, which are drawn many at a time, do not.
 
 ## Cost
 

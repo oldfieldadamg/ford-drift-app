@@ -1,6 +1,7 @@
 // Cars, their looks and tunes, and what a tune means in physics numbers: effParams().
 import { hasAids } from './aids.js';
 import { CAR, LIVERIES, LOOK_DEF, PARAM_DEFS, soldOn, STRIPES, TYRES, VKINDS, WFINS, WSTYLES } from './car-data.js';
+import { LIPS } from './wheel-look.js';
 import { CRAWLERS } from './crawler.js';
 import { v4pInfo } from './drivetrain.js';
 import { isEndless } from './endless-door.js';
@@ -15,7 +16,8 @@ export function sanitizeLook(o){
  o=o&&typeof o==='object'?o:{};const r={};
  if(STRIPES[o.stripe])r.stripe=o.stripe;if(/^#[0-9a-f]{6}$/i.test(o.sCol||''))r.sCol=o.sCol.toLowerCase();
  if(isFinite(+o.sW)&&o.sW!=null)r.sW=clamp(+o.sW,0.5,1.8);if(o.pin!=null)r.pin=!!o.pin;
- if(WSTYLES[o.wStyle])r.wStyle=o.wStyle;if(WFINS[o.wFin])r.wFin=o.wFin;
+ if(WSTYLES[o.wStyle])r.wStyle=o.wStyle;if(WFINS[o.wFin])r.wFin=o.wFin;if(LIPS[o.wLip])r.wLip=o.wLip;
+ if(Object.hasOwn(WSTYLES,o.wStyleR)){r.wStyleR=o.wStyleR;if(WFINS[o.wFinR])r.wFinR=o.wFinR;if(LIPS[o.wLipR])r.wLipR=o.wLipR;} // the rear wheels, when they are others
  if(o.rim!=null&&isFinite(+o.rim))r.rim=clamp(+o.rim,14,26);if(o.side!=null&&isFinite(+o.side))r.side=clamp(+o.side,2,9);
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
  const fit=cleanFit(o.fit);if(fit)r.fit=fit;
