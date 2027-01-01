@@ -182,6 +182,8 @@ body:not(.touchui) #hud { --side: max(0px, 50vw - 100vh); } /* on a very wide sc
   .touchui #hud:has(#hTree:not([hidden])) #toast.big { top: 226px; }
   .touchui #hud:has(#hTree:not([hidden])) #note { top: 330px; bottom: auto; max-width: 170px; }
   .touchui.touchui.touchui:has(.ranges) #hud #hZone { top: 306px; }
+  .touchui.touchui.touchui:has(.ranges):has(.steer-buttons.pedals-two) #hud #hZone { left: auto; right: 12px; translate: none; } /* beside the arrows, which stand above the brake's bar */
+  .touchui.touchui.touchui:has(.ranges):has(.steer-buttons.pedals-two.swap) #hud #hZone { left: 12px; right: auto; }
   .touchui:not(.hud-round) #hDial { top: 104px; bottom: auto; }
   .touchui:not(.hud-round) #hAids { top: 152px; }
   .touchui:has(#hDial .tyres:not([hidden])) #hAids { display: none; } /* before a drag run the temperature of the tires stands there */

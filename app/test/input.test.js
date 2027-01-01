@@ -118,7 +118,7 @@ test('separate bars, and which modes have them', () => {
   assert.deepEqual(pedalAt(0.95, 'gas', {}), { gas: 0, brake: 0 });
   near(pedalAt(0.49, 'brake', {}).brake, 0.5);
   assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'strip']);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['one', 'two', 'strip']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['two', 'two', 'strip']);
   assert.equal(pedalLayout({ pedals: 'buttons' }, 'ta'), 'buttons');
 });
 

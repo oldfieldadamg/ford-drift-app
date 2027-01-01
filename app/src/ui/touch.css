@@ -99,6 +99,7 @@
 :root:has(#note.show) .thint { visibility: hidden; } /* one thing to read at a time */
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 @media (max-height: 360px) and (orientation: landscape) { #touch.steer-tilt:not(.pedals-two) .gears button { height: calc(56px * var(--ts)); }
+  #touch.steer-tilt.pedals-two .gears { bottom: calc(22px + 92px * var(--ts)); } #touch.steer-tilt.pedals-two .gears button { height: 44px; min-height: 44px; }
   .pedals-buttons .gears { gap: 4px; } #touch.pedals-buttons:not(.steer-tilt) .gears button { min-height: 44px; } } /* the messages stand right above them */
 @media (max-height: 420px) and (orientation: landscape), (max-height: 600px) and (orientation: portrait) { /* between the pedals and the messages */
   #touch.pedals-buttons:not(.steer-tilt) .hands { bottom: calc(22px + 116px * var(--ts)); }
@@ -107,7 +108,7 @@
 @media (max-height: 420px) and (orientation: landscape) { /* on a low screen the arrows and pedals need the place beside the car */
   #touch.pedals-buttons:not(.steer-tilt) .hands { bottom: calc(18px + 116px * var(--ts)); }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: min(50%, 190px * var(--ts)); padding-bottom: 6px; } /* beside the brake they would lie on the car */
-  .steer-buttons.pedals-two :is(.left, .right) { width: calc(76px * var(--ts)); height: calc(80px * var(--ts)); }
+  .steer-buttons.pedals-two :is(.left, .right) { width: calc(76px * var(--ts)); height: max(44px, 60px * var(--ts)); } /* below the map */
 }
 @media (orientation: portrait) {
   #touch, #touch.pedals-two { --hands: .7; }
@@ -128,6 +129,7 @@
   #touch.steer-tilt.pedals-two .gears button { width: calc(56px * var(--ts)); }
   .steer-buttons.pedals-two .steering { inset-inline-start: 0; bottom: calc(190px * var(--ts)); }
   .steer-buttons.pedals-two:has(.gears) .steering { bottom: calc(92px + 172px * var(--ts)); } /* above the gears */
+  .steer-buttons.pedals-two :is(.left, .right) { height: calc(72px * var(--ts)); } /* below the zones */
   .pedals-two .tstick:not(.on) { inset-inline-start: 26px; bottom: calc(14px + 200px * var(--ts)); }
 }
 @media (max-width: 385px) and (orientation: portrait) { /* handbrake, clutch and gears fit between the two pedals */
@@ -143,5 +145,6 @@
   #touch.steer-buttons:not(.pedals-buttons) .gears { inset-inline: 14px auto; bottom: calc(28px + 96px * var(--ts)); } /* above the arrows, out of the messages' way */
   #touch.steer-buttons.pedals-two .gears { flex-direction: column; inset-inline: calc(22px + 100px * var(--ts)) auto; bottom: 16px; } /* between the brake and the clutch */
   #touch.steer-buttons.pedals-two .gears button { min-width: 56px; padding: 0; }
+  #touch.steer-buttons.pedals-two:not(:has(.tb.brake)) .steering { bottom: calc(188px * var(--ts)); } #touch.steer-buttons.pedals-two:not(:has(.tb.brake)) :is(.left, .right) { height: max(44px, 48px * var(--ts)); } /* between the brake and the readouts */
   .steer-buttons.pedals-two:has(.tb.brake) .steering { bottom: calc(20px + 116px * var(--ts)); } /* the Drag Strip's brake is a button: right above it */
 }
