@@ -24,9 +24,10 @@ const small = (d, style) => d < SMALL && style === 'te37', floorOf = (j, pad) =>
  * The TE37 of this size, by style:
  * te37: { floor, hub } in 14 and 15 inches; above that { face: 1 to 5, hub } for the TE37 SAGA S-plus, and where the offset is too low for it what te37v gives.
  * te37v: { rim: S, M, L or LL, sunk, hub }, the deep-rim TE37V, in any size.
+ * room: for the brake, from roomIn() in render/wheels/brake-room.js: the deep rims then are no deeper than it allows.
  * hub: metal between the floor around the bore and the mounting face, mm. sunk: how far the spokes lie behind the rim's edge.
  */
-export function shapeOf(d, j, et, style = 'te37') {
+export function shapeOf(d, j, et, style = 'te37', room) {
   if (small(d, style)) { const pad = j * HALF + 12 - et, floor = floorOf(j, pad); return { floor, hub: pad - floor }; }
   let hub = Infinity, face = 0;
   for (let f = 5; f > 0 && style !== 'te37v'; f--) {
@@ -36,9 +37,12 @@ export function shapeOf(d, j, et, style = 'te37') {
     if (hub >= THIN[f - 1]) break;
   }
   if (hub <= THICK) return { face, hub: Math.max(8, hub) };
-  const to = j * HALF + 12 - et - BOWL, i = SUNK.findIndex((s, n) => to - s <= UPTO[n] || n === 3); // 12: from the bead to the edge of the rim
-  return { rim: ['S', 'M', 'L', 'LL'][i], sunk: SUNK[i], hub: Math.max(8, to - SUNK[i]) };
+  const to = j * HALF + 12 - et - BOWL, most = room ? shallowest(room, d * HALF - 20) : Infinity, k = SUNK.findIndex((s, n) => to - s <= UPTO[n] || n === 3); // 12: from the bead to the edge of the rim
+  let i = k;
+  while (i > 0 && SUNK[i] > most) i--; // a large brake needs the spokes further out
+  return { rim: ['S', 'M', 'L', 'LL'][i], sunk: Math.max(12, Math.min(SUNK[i], most)), hub: Math.max(8, to - Math.max(12, Math.min(SUNK[i], most))) };
 }
+const shallowest = (room, to) => { let least = Infinity; for (let r = 90; r < to; r += 5) least = Math.min(least, room(r) - 20); return least; };
 /** The other wheels take every offset at which there is room for their disc: how far their mounting face lies behind the rim's edge, mm, at least and at most. */
 const ROOM = { watanabe: [60, 240], rpf1: [48, 180], bbsrs: [50, 240], meister: [50, 240] };
 /** The smallest and largest offset there is for a width, mm. */

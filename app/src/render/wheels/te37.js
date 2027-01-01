@@ -1,7 +1,7 @@
 // A Volk Racing TE37, worked out for any rim diameter, width, offset and lug pattern. Our own shape: the section through a spoke follows RAYS' drawing of the five faces, the outline of the spokes was measured in RAYS' photos (docs/te37.md).
 // No three.js here. Millimetres: the axle is z with the outside at +z and the wheel's middle at 0, one spoke points to +x and the valve is at the bottom.
 import { shapeOf } from '../../physics/wheel-offset.js';
-import { LIP, OUT, Skin, TAU, drilled, mix, nut, read, smooth, valve } from './kit.js';
+import { LIP, OUT, Skin, TAU, clear, drilled, mix, nut, passing, read, smooth, valve } from './kit.js';
 import { PLACES, STICKERS } from './letters.js';
 import { strokes } from './strokes.js';
 
@@ -28,8 +28,8 @@ const SHOULDER = 51.4, GROOVE = 26.5; // how far inside the rim's edge a spoke b
  * fine: 1 for a car seen from close up, less for fewer triangles. car: with nuts and a black cap over the axle, and without the outside that the tyre hides.
  * Returns { paint, lip, dark, steel: { p, n, i }, letters and stickers: { p, n, i, uv }, shape: from shapeOf(), R: radius of the edge, edge: its z, pad: z of the mounting face, back: how far in the wheel is open for the brake, mm }.
  */
-export function te37({ style, d, j, et, lugs = 5, pcd = 114.3, hole = lugs === 4 ? 29 : 32, fine = 1, car = true }) {
-  const shape = shapeOf(d, j, et, style), deep = !!shape.rim, small = !!shape.floor, gravel = style === 'te37g', R = d * 12.7 + LIP, edge = j * 12.7 + OUT, z = depth => edge - depth, seg = n => max(6, Math.round(n * fine));
+export function te37({ style, d, j, et, lugs = 5, pcd = 114.3, hole = lugs === 4 ? 29 : 32, fine = 1, car = true, room = () => Infinity }) {
+  const shape = shapeOf(d, j, et, style, room), deep = !!shape.rim, small = !!shape.floor, gravel = style === 'te37g', R = d * 12.7 + LIP, edge = j * 12.7 + OUT, z = depth => edge - depth, seg = n => max(6, Math.round(n * fine));
   const paint = new Skin(), lip = new Skin(), dark = new Skin(), steel = new Skin(), letters = new Skin(), stickers = new Skin();
   const drill = hole / 2, bore = lugs === 4 || pcd < 101 ? 32.5 : lugs > 5 ? 53 : pcd > 121 ? 42 : 36.5;
   const P = small ? max(72, pcd / 2 + drill + 1) : max(d < 17 ? 75 : 78, pcd / 2 + drill + 4.5); // radius of the hollow around the hub
@@ -37,13 +37,13 @@ export function te37({ style, d, j, et, lugs = 5, pcd = 114.3, hole = lugs === 4
   const r1 = R - (deep ? 40 : small ? 49 : SHOULDER), r2 = R - (deep ? 36 : small ? 25.5 : GROOVE), top = deep ? shape.sunk : small ? min(22, rimAt - 2) : 1.5; // where the spoke's face ends, where the spoke meets the rim, and how deep it lies there
   const bulge = deep || small ? 0 : max(0, min(HUMP[shape.face - 1] * min(1, (r1 - P) / 110), 1 + (rimAt - top) * 0.36)); // never past the edge of the rim
   /** Depth of the front of the disc at a radius. */
-  const front = r => {
+  const own = r => {
     if (r > r1 && small) return top + read(SMALL_END, r - r1) + (22 - top) * min(1, (r - r1) / 23.5) ** 2;
     if (r > r1) return deep ? top : top + read([[0, 0], [2.5, 0.35], [6.4, 1.9], [13.4, 7.2], [18.9, 12.5], [21.5, 14.3], [24.9, 15.4], [40, 15.4]], r - r1);
     const t = (r1 - r) / (r1 - P);
     return top + (rimAt - top) * t ** 1.45 - bulge * 4 * t * (1 - t);
   };
-  const pad = edge - et, thick = r => min(small ? 44 - 15 * sin(min(1, max(0, (r - P) / (r1 - P) / 0.8)) * Math.PI / 2) :read(THICK, r * mix(1, 246 / R, min(1, max(0, (r - P) / (r1 - P))))) * (deep ? 0.8 : 1), pad - front(r) - 1, small ? read(SMALL_BACK, R - r) - front(r) : Infinity);
+  const pad = edge - et, metal = r => min(small ? 44 - 15 * sin(min(1, max(0, (r - P) / (r1 - P) / 0.8)) * Math.PI / 2) :read(THICK, r * mix(1, 246 / R, min(1, max(0, (r - P) / (r1 - P))))) * (deep ? 0.8 : 1), pad - own(r) - 1, small ? read(SMALL_BACK, R - r) - own(r) : Infinity), [ahead, behind] = clear(own, r => own(r) + metal(r), room, { thin: 15, least: 1.5 }), front = r => ahead(r, 0), thick = r => behind(r, 0) - front(r);
 
   // One half of a spoke with its share of the ring around the hub. From the middle between two spokes: along the hub, around the inner corner, out along the spoke, around the outer corner.
   const ring = P + (small ? 5.5 : gravel ? 11 : 7), wide = r => gravel ? read(BROAD, r) : small ? mix(20.8, 19.6, (r - 90) / (r1 - 90)) : mix(26, 20.5 + (18 - min(d, 18)) * 0.3 + max(0, d - 18) * 0.6, (r - 90) / (r1 - 90)) * (deep ? 0.95 : 1), slope = (wide(r1) - wide(90)) / (r1 - 90), lean = 1 / hypot(1, slope);
@@ -128,14 +128,14 @@ export function te37({ style, d, j, et, lugs = 5, pcd = 114.3, hole = lugs === 4
   paint.turn([[P + 1, z(front(P) + thick(P) - 3)], [P, z(front(P) + thick(P) + 6)], [P, z(pad - 1)], [P - 1, z(pad)], ...(car ? [] : [[bore, z(pad)]])], seg(48), { flip: true });
 
   // The rim: its edge and the groove in front of the spokes, then the inside down to the back.
-  const total = 2 * edge, back = total - 9, inside = R - 25, edge2 = small ? SMALL_FLANGE : FLANGE, seat2 = car ? edge2.slice(1) : edge2, shelf = small ? SMALL_SHELF : SHELF, to = ([i, depth]) => [R - i, z(depth)];
+  const total = 2 * edge, back = total - 9, inside = R - 25, edge2 = small ? SMALL_FLANGE : FLANGE, seat2 = car ? edge2.slice(1) : edge2, shelf = small ? SMALL_SHELF : SHELF, to = ([i, depth]) => [R - i, z(depth)], past = at => passing(at, R, room);
   if (deep) {
     const s = shape.sunk;
     lip.turn(smooth([...seat2.slice(0, -8), [12, 8.6], [15, 13], [17.5, 17], [20, 19.5], [21.5, 24], [22.5, max(28, s - 14)], [25, s - 8], [31, s - 3.5], [36, s - 1.2], [37.5, s + 0.8]], fine > 0.6 ? 3 : 2).map(to), seg(144));
-    paint.turn(smooth([[37.5, s + 0.8], [40, s + 5], [41.5, s + 14], [40.5, s + 26], [36, s + 34], [27, s + 44], [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]].filter(([, y], k, l) => k === 0 || y > l[k - 1][1] || k > 7), 2).map(to), seg(72));
+    paint.turn(smooth([[37.5, s + 0.8], [40, s + 5], [41.5, s + 14], [40.5, s + 26], [36, s + 34], [27, s + 44], [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]].filter(([, y], k, l) => k === 0 || y > l[k - 1][1] || k > 7).map(past), 2).map(to), seg(72));
   } else {
     paint.turn(smooth(seat2, fine > 0.6 ? 3 : small ? 1 : 2).map(to), seg(144));
-    paint.turn(smooth([...(small ? [[43, 43.5], ...shelf.slice(8)] : shelf).filter(([, y]) => y < back - 24), [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]], small && fine < 0.6 ? 1 : 2).map(to), seg(72));
+    paint.turn(smooth([...(small ? [[43, 43.5], ...shelf.slice(8)] : shelf).filter(([, y]) => y < back - 24), [25, back - 14], [25, back - 4], [22, back], [16, back + 2.5], [6, back + 2.6]].map(past), small && fine < 0.6 ? 1 : 2).map(to), seg(72));
   }
   if (!car) paint.turn(smooth([[8.5, 11], [14.5, 11.4], [18, 14.7], [19, 21], [19, 34], [21, 37.5], [36, 46], [37.3, 53], [37.3, 62], [34, 70], [26.6, 82], [23.3, 94], [22.6, 110], [22.6, total - 38], [19, total - 30], [19, total - 16], [15, total - 11], [8.5, total - 11], [4.5, total - 10], [1.2, total - 6], [0, total - 2.8], [2.4, total], [6, back + 2.6]], 3).map(to), seg(144), { flip: true });
 
