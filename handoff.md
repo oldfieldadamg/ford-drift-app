@@ -19,7 +19,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 ## Wheels (`claude/project-thread-ow7lh2`, source only, on top of 7.2)
 
-Adam, Jan 1: no clipped calipers, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished lips as mirrors. "Send pictures of all wheel changes before publish": not on `/test/` before Adam has answered them. `docs/wheels.md`.
+Adam, Jan 1: no clipped calipers, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished lips as mirrors. Adam on the pictures of all changes: "Looks great" (Jan 1), so they may go onto `/test/`. Not tried on a phone. `docs/wheels.md`.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
