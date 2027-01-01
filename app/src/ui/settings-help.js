@@ -21,6 +21,7 @@ export const HELP = {
   camDr: 'Press C during a run to change it.',
   mirrors: 'The mirrors show what is behind you. Turn them off if the cockpit view runs slowly.',
   quality: 'How much there is to see: shadows, reflections, clouds, glow, photographed ground, grown trees. Auto draws all of it, on phones from fewer pixels, and lowers the sharpness by itself when the game runs slowly. Low also leaves out effects and grown trees; those come back with the next run.',
+  film: 'Softer greens, more detail in deep shade, and evening skies that glow on the side of the sun and stay dull blue behind you. Off, colors are shown plain.',
   orbit: 'The two cars on the start screen are filmed in slow shots, and the camera goes round your car in the garage. Off, both stand still.',
   shots: 'A few slow shots of the car and the track before a run starts, which a tap skips, and the last seconds again in slow motion behind the result. Off, the run starts at once and ends with the table. If your device is set to reduce motion, the camera fades to your view instead of gliding there.',
   damage: 'What you hit bends both Mustang Dark Horses, the Ford GT and the F-150 Raptor R, and breaks their glass. Bent wheels pull to one side, a flat tire drags, a damaged radiator costs half the power and then the engine, and a hard hit ends the drive. RECOVER or a new run repairs it. Cosmetic only: dents and broken glass, but it drives as if whole. Off: nothing bends or breaks on the car. A change counts as soon as you drive on.',

@@ -14,6 +14,7 @@ import { createAxle } from './axle.js';
 import { wheelGeometry, wheelLayout } from './wheels.js';
 
 let bolted; // render/accessories/, loaded with the first truck that has something fitted
+let spinning; // render/spin.js, loaded with the first car on asphalt
 let volk; // render/wheels/volk.js, loaded with the first car that wears one of its wheels
 const WHEEL = 3.74; // the wheel radius the physics turns spin with
 const ROLL_AT = 3; // height the body rolls and pitches around
@@ -168,8 +169,9 @@ export function createCar(model, kinds, inside, shade) {
   if (beam) tipped.add(beam.group);
 
 
-  let plain, pushed, clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = []; // styled: wheels from the garage, each part drawn once for all four
+  let plain, pushed, clear = false, layout, custom = false, worn, tilted, tyres = [], styled = [], pictures = 0, unwritten = [], spin, turned = []; // spin: the discs of fast wheels; turned: [how far each wheel has gone round]. styled: wheels from the garage, each part drawn once for all four
   function strip() {
+    spin?.dispose(); spin = undefined; pictures = Math.min(pictures, 3);
     for (const m of styled) { tipped.remove(m); m.geometry.dispose(); m.dispose(); }
     styled = [];
     for (const t of tyres) { tipped.remove(t.mesh); t.dispose(); }
@@ -208,6 +210,18 @@ export function createCar(model, kinds, inside, shade) {
       if (caliper) instance(caliper.geometry, caliper.materials.map(of), on, { real: true, still: true });
     }
   }
+  /** What render/spin.js needs of each wheel that turns: its own shape, or that of the style it wears, as it stands in its hub. */
+  const spinHubs = () => wheels.filter(w => !w.spare).map(w => {
+    const i = wheels.indexOf(w), { lip } = layout.w[i], left = w.z < 0;
+    return { group: w.hub, side: left ? -1 : 1, radius: custom ? lip : w.tyre ? lip * 0.98 : w.r * 0.7, sources: () => {
+      const hub = new Matrix4().makeTranslation(0, 0, w.middle + w.out);
+      if (!custom) return w.turning.children.map(m => { m.updateMatrix(); return { geometry: m.geometry, materials: [m.material].flat(), matrix: new Matrix4().compose(w.turning.position, new Quaternion(), w.turning.scale).multiply(m.matrix) }; });
+      return styled.filter(m => m.userData.on.includes(i) && !m.userData.still).map(m => {
+        const { real, size, wide } = m.userData;
+        return { geometry: m.geometry, materials: [m.material].flat(), matrix: real ? hub.clone().multiply(left ? TURNED : new Matrix4()) : hub.clone().multiply(new Matrix4().makeScale(size(i), size(i), wide(i) * (left ? -1 : 1))) };
+      });
+    } };
+  });
   /** how: { size, wide }: scale of a wheel, or real: it is as large as it should be and turned, not mirrored, on the left. still: does not spin. */
   function instance(geometry, materials, on, how) {
     const m = new InstancedMesh(geometry, materials, on.length);
@@ -218,7 +232,7 @@ export function createCar(model, kinds, inside, shade) {
     styled.push(m);
   }
 
-  shade?.().then(light => { if (!light) return; closeParts(drawnParts, meta.parts, light); lit?.setAttribute('shut', bodyShape.geometry.getAttribute('shut')); }).catch(e => console.info('No shade in the gaps', e));
+  shade?.().then(light => { if (!light) return; closeParts(drawnParts, meta.parts, light); lit?.setAttribute('shut', bodyShape.geometry.getAttribute('shut')); spin?.dispose(); spin = undefined; }).catch(e => console.info('No shade in the gaps', e));
 
   const hull = hullOf(buffer, parts.body, meta);
   group.userData.movers = [{ matrix: inner.matrixWorld, from: new Vector3(hull.x0 - 1, 0.6, -hull.half - 3), to: new Vector3(hull.x1 + 1, Math.max(...hull.top) + 3, hull.half + 3) }]; // for render/rebuild.js
@@ -298,7 +312,11 @@ export function createCar(model, kinds, inside, shade) {
     unfold: amount => unfold(amount),
     /** state: { lock: front wheel angle at full steering, wheel: how far the steering wheel is turned, from steering-wheel.js, hand, braking, back: in reverse, cgHeight, inside: seen from the driver's seat, open: a car with open wheels, whose driver sees them } */
     update(pose, state) {
-      if (unwritten.length && ++pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
+      pictures++;
+      if (state.spins && pictures > 12 && pictures % 4 === 0 && !spin?.ready) {
+        if (spinning) (spin ||= spinning.createSpin(spinHubs(), kinds)).make(); else if (spinning === undefined) { spinning = null; import('./spin.js').then(m => { spinning = m; }).catch(e => console.info('Spokes do not blur', e)); }
+      }
+      if (unwritten.length && pictures > 2) for (const write of unwritten.splice(0)) write(); // the sidewalls' letters hold up no first picture
       group.position.set(pose.x, pose.z, pose.y);
       group.rotation.set(pose.gr, -pose.a, pose.gp);
       tipped.matrixAutoUpdate = false;
@@ -331,6 +349,10 @@ export function createCar(model, kinds, inside, shade) {
         if (tilted && !pose.own) w.hub.quaternion.setFromAxisAngle(w.front ? axis.set(...tilted.back) : axis.set(0, 1, 0), turned).multiply(lean.setFromAxisAngle(FORWARD, tilted.camber[w.front ? 0 : 1] * Math.sign(w.z) + (p ? p.lean : 0))); // turned about the tipped axis, the wheel leans by itself
         else if (w.front || p) w.hub.rotation.set(p ? p.lean : 0, turned, 0);
         w.turning.rotation.z = pose.own ? -pose[`turn${w.of}`] : -(pose.each ? pose[`turn${w.of}`] : w.front || !state.hand ? pose.spin : pose.spinR) * (WHEEL / layout.w[i].r);
+      });
+      if (spin) wheels.filter(w => !w.spare).forEach((w, i) => {
+        const now = w.turning.rotation.z, by = now - (turned[i] ?? now); turned[i] = now;
+        if (state.dt > 0) spin.turn(i, by / state.dt, wheelsSeen && state.spins);
       });
       beam?.update(wheelsSeen);
       const hubAt = w => at.makeTranslation(0, 0, w.middle + w.out).premultiply(w.hub.matrix); // some models have a hub further in than the wheel

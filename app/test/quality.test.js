@@ -8,7 +8,7 @@ import { SETTINGS, valueOf } from '../src/ui/settings-list.js';
 
 test('Auto draws everything, on phones from fewer pixels; High draws every pixel, Low leaves the effects out', () => {
   const names = Object.keys(pictureOf({}, false)), effects = names.filter(k => !['rebuild', 'res', 'detail'].includes(k));
-  assert.equal(effects.length, 11);
+  assert.equal(effects.length, 14);
   for (const phone of [false, true]) {
     const [auto, high, low, odd] = [{}, { quality: 'high' }, { quality: 'low' }, { quality: 'x' }].map(o => pictureOf(o, phone));
     assert.ok(effects.every(k => auto[k] && high[k] && !low[k]) && low.detail);

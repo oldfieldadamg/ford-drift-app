@@ -5,6 +5,7 @@ import { loadCar, loadShade, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
 import { WFINS } from './physics/car-data.js';
 import { createCar } from './render/car.js';
+import { pictureOf } from './core/quality.js';
 import { createCarShade } from './render/car-shade.js';
 import { carMaterials } from './render/materials.js';
 import { createOthers } from './render/others.js';
@@ -46,10 +47,12 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); await warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
+  let clock = 0;
+  const since = () => { const was = clock; clock = performance.now(); return Math.min(0.1, (clock - was) / 1000); }; // s since the last picture, for the spokes
   /** poses: where to draw each of the others, at: the player's pose. */
   function draw(now, at) {
     const { state, lock } = sim, list = listOf(state);
-    if (single && list.length) single.car.update(now[0], { lock, hand: false, braking: braking(list[0], state), cgHeight: 5 });
+    if (single && list.length) single.car.update(now[0], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(list[0], state), cgHeight: 5 });
     else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
     shade.update(now.map((pose, i) => ({ pose, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
   }

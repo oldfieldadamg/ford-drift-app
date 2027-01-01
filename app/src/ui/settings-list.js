@@ -39,6 +39,7 @@ export const SETTINGS = [
   { tab: 'view', key: 'zoom', or: 1, label: 'Camera zoom', min: 0.6, max: 1.6, step: 0.05, show: times },
   { tab: 'view', key: 'mirrors', or: true, label: 'Cockpit mirrors' },
   { tab: 'view', key: 'quality', or: 'auto', label: 'Picture quality', choices: QUALITY, now: 'sharpness' },
+  { tab: 'view', key: 'film', or: true, label: 'Film colors' },
   { tab: 'view', key: 'orbit', or: true, label: 'Moving camera in the menus' },
   { tab: 'view', key: 'shots', or: true, label: 'Camera shots before and after a run' },
   { tab: 'view', key: 'rush', or: true, label: 'Sense of speed' },

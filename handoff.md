@@ -15,6 +15,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
 
+## Film look (`claude/project-thread-t6jc3l`, source only, on top of 7.2)
+
+Adam asked on Jan 1 which of twelve picture techniques we can use, then "Implement on high for the actual lift". On trial at `/test-film/`, in no release, not judged by Adam, not measured on a phone: softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. `docs/film-look.md`.
+
 ## The simpler game (`claude/project-thread-gh6wmu`)
 
 Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`.

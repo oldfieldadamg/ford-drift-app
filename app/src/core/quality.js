@@ -1,5 +1,5 @@
 // One choice of picture quality in place of a switch for every effect. And which settings of earlier versions are gone.
-const EFFECTS = { detail: true, lush: true, shade: true, sceneShade: true, wornRoad: true, poleLight: true, puddles: true, glow: true, clouds: true, mist: true, photos: true, deepRuts: true };
+const EFFECTS = { detail: true, lush: true, shade: true, sceneShade: true, wornRoad: true, sheen: true, spin: true, beams: true, poleLight: true, puddles: true, glow: true, clouds: true, mist: true, photos: true, deepRuts: true };
 const none = Object.fromEntries(Object.keys(EFFECTS).map(k => [k, false]));
 /**
  * What each choice draws. rebuild: fewer pixels and a sharp picture from the last ones (render/rebuild.js). res: the most the game may use of the screen's own pixels; it goes lower by itself when the game runs slowly.
