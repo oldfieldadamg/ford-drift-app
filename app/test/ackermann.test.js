@@ -66,11 +66,12 @@ test('the Silvia leaves the factory with Nissan\'s 41 and 33 degrees', () => {
   near(inner, FACTORY[S13].lock[0], 0.1, 'inside'); near(outer, FACTORY[S13].lock[1], 0.1, 'outside');
 });
 
-test('only the angle kit has the slider, and it starts parallel; without the kit a car keeps its factory share', () => {
+test('only the angle kit has the slider, and it starts at the stock value (Adam, Jan 1); without the kit a car keeps its factory share', () => {
   for (const car of ['mustang', S13]) {
     const sim = game(car);
-    assert.equal(slider(sim).value, 0);
-    sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
+    const as = sim.tuning.ackermann; near(slider(sim).value, as, 0.25, 'start'); assert.ok(slider(sim).asSold);
+    sim.step(1 / 120, {}); assert.ok(sim.state.chassis.ackermann.kit); near(sim.state.chassis.ackermann.share, shareFor(as, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, 'share as it comes');
+    sim.tuning.set('ack', 0); sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
     sim.tuning.set('ack', 5.5); sim.step(1 / 120, {}); near(sim.state.chassis.ackermann.share, 0.25, 0.02, 'share');
     sim.tuning.setAngle(false); sim.step(1 / 120, {});
     assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, shareFor(sim.tuning.ackermann, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
@@ -90,10 +91,10 @@ test('in a slide each front tire slips at its own angle: with more Ackermann the
   }
 });
 
-test('the other car of a tandem run keeps parallel wheels, whatever the player sets', () => {
+test('the other car of a tandem run keeps the stock Ackermann, whatever the player sets', () => {
   const sim = game('mustang', { tune: { ack: 16 } });
   sim.state.second = true; sim.state.chassis = null; sim.step(1 / 120, {});
-  assert.equal(sim.state.chassis.ackermann.share, 0);
+  near(sim.state.chassis.ackermann.share, shareFor(sim.tuning.ackermann, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, 'share');
 });
 
 test('each front wheel is drawn at its own angle', () => {

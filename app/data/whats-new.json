@@ -9,7 +9,10 @@
   ["Drift where people drift", "Nine circuits made for racing are out of the Drift list. Practice still drifts on them. The F1 car is out of Drift too, and in every other game type."],
   ["Steady camera", "In slow, tight drifts the chase camera stays behind the car. It no longer swings to the side and back."],
   ["Tighter drifts", "Counter-steer help no longer steers a tight drift open, so at 80 to 100% help a car holds a clearly smaller circle, on every track."],
-  ["See the Ackermann", "The slider shows both front wheels from above, and the car in the shop turns its wheels along."]
+  ["AE86 BEAMS", "The redline is raised to 8,200 rpm."],
+  ["Endless modes", "New ground and trails are made in the background, for a steadier frame rate, above all in the Rockies."],
+  ["Stock buttons and lower cars", "Every tire and suspension slider goes back to stock with one tap, and cars can be set 50 mm lower or more."],
+  ["See the Ackermann", "Above the slider you see both front wheels from above, and the car in the shop turns its wheels along. The slider starts at the car's stock value."]
  ],
  "7.1": [
   ["MotorLand SP", "The real drift course near Hachinohe, Japan, built from laser heights and aerial photos, with a full paddock. Drift now starts here."],

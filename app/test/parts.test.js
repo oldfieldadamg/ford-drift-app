@@ -107,11 +107,12 @@ test('a setting needs its part, comes back with it, and keeps to its limits', ()
   assert.ok(slider(sim, 'sprF') && slider(sim, 'ride') && slider(sim, 'arbR'));
   assert.equal(t.diff, null, 'the kind of differential is a part');
   const { min, max } = slider(sim, 'ride').def;
-  assert.deepEqual([min, max], [-15, 10]);
+  assert.deepEqual([min, max], [-50, 0], 'the kit sits 25 mm low and is made for 15 down and 10 up: from stock, and lower if the maker stops before -50 (Adam, Jan 1)');
   t.set('ride', 99);
-  assert.equal(sim.save.tune.ride, 10);
+  assert.equal(sim.save.tune.ride, 25, 'kept relative to the kit');
+  assert.equal(slider(sim, 'ride').value, 0);
   const bar = slider(sim, 'arbR');
-  assert.ok(Math.abs(bar.def.max / bar.def.min - 3.08 / 1.63) < 0.05, `as far as the maker says: ${bar.def.min} to ${bar.def.max}`);
+  assert.ok(Math.abs(bar.def.max / bar.sold - 3.08) < 0.05 && bar.def.min <= bar.sold, `up as far as the maker says, down to stock: ${bar.def.min} to ${bar.def.max}`);
   t.set('arbR', bar.def.max);
   const set = JSON.stringify(sim.params.kit) + drive(sim).spare;
   g.fit('bars', false);

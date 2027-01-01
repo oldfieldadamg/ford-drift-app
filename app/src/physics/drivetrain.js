@@ -28,12 +28,12 @@ const V4P_SPEC={
   src:'BMW: 192 PS at 5,900 rpm, 1,480 kg, 143 mph, 0-62 mph 8.6 s. 0-60 8.3 s and the 1/4 mile of 16.3 s are worked out from that.'},
  nissan_silvia_s13_1992:{n:"Nissan Silvia S13 K's (1992)",hp:202,kg:1170,drive:'rwd',front:53,gears:5,v1:40.6,rpm:7500,shift:0.35,t60:6.3,q:14.8,vmax:143,
   src:'205 PS at 6,000 rpm, 275 Nm at 4,000 rpm, 1,170 kg (auto-data.net); 0-60 mph 6.3 s, 143 mph (encycarpedia.com). The 1/4 mile of 14.8 s is worked out from that. Cars for Japan stop at 180 km/h, this one does not.'},
- toyota_ae86_trueno_coupe_beams:{n:'Toyota AE86 Trueno Coupe, 3S-GE BEAMS',hp:207,kg:985,drive:'rwd',front:54,gears:6,v1:31,rpm:7700,shift:0.35,t60:5.7,q:14.2,vmax:138,lim:true,cda:0.62,
-  src:'Engine and gearbox of the Altezza RS200: 210 PS at 7,600 rpm, 216 Nm at 6,400 rpm (goo-net-exchange.com), J160 with six gears, 4.3 final drive. No test of such a car found: 985 kg, 0-60 in 5.7 s and the 1/4 mile of 14.2 s are estimates. In 6th it runs out of revs at 138 mph.'},
+ toyota_ae86_trueno_coupe_beams:{n:'Toyota AE86 Trueno Coupe, 3S-GE BEAMS',hp:207,kg:985,drive:'rwd',front:54,gears:6,v1:33,rpm:8200,peak:0.826,shift:0.35,t60:5.69,q:14.19,vmax:141,cda:0.62,
+  src:'Engine and gearbox of the Altezza RS200: 210 PS at 7,600 rpm, 216 Nm at 6,400 rpm (goo-net-exchange.com), J160 with six gears, 4.3 final drive. No test of such a car found: 985 kg, 0-60 in 5.7 s and the 1/4 mile of 14.2 s are estimates. The rev limit is 8,200 rpm, not the Altezza\'s 7,700. Top speed, 141 mph, worked out from power and air.'},
  redbull_rb22_2026:{n:'Red Bull RB22 (2026 F1)',hp:1000,kg:768,drive:'rwd',front:45,gears:8,v1:62,rpm:12000,shift:0.03,df:4.5,t60:2.5,pts:[[124.3,4.9]],vmax:215,
   src:'2026 F1 rules: about 1,000 hp (ICE + electric), 768 kg with driver. Times are typical F1 figures (0-100 km/h about 2.6 s, 0-200 km/h about 4.9 s), estimated.'}
 };
-const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},nissan_silvia_s13_1992:{rpm:7500},toyota_ae86_trueno_coupe_beams:{rpm:7700},
+const V4P_GEAR={bmw_525i_e34_1990:{rpm:6500},nissan_silvia_s13_1992:{rpm:7500},toyota_ae86_trueno_coupe_beams:{rpm:8200,peak:0.826},
  porsche_911_gt3rs_992_2023:{rpm:9000,gr:[46,72.5,100.3,128.7,155.4,179.7,205.4]},
  ford_mustang_gtd_2025:{rpm:7500},ford_mustang_mach1_2021:{rpm:7500},ford_mustang_dark_horse_2024:{rpm:7500},ford_shelby_gt500_2020:{rpm:7500},porsche_911_turbo_s_2021:{rpm:7200},ford_bronco_4dr_2022:{rpm:5800,gr:[28.8,45.3,63,76.5,89,106.1,135.3,158.4,196.3,212.7]}
 };
@@ -51,20 +51,22 @@ export const V4P_TPL={
  truck:{n:'Truck / SUV',rpm:6000,hp:420,kg:2500,drive:'awd',front:56,gears:10,v1:33,shift:0.15,t60:5.5,q:14.0,vmax:112,lim:true,cda:1.3,d:'About 420 hp: 0-60 in 5.5 s, 1/4 mile in 14.0 s'}
 };
 export const V4P_RHO=1.2,V4P_G=9.81,V4P_CRR=0.013,V4P_INERT=1.06,V4P_XL=0.55;
-export function v4pShape(x,turbo){const xp=turbo?0.8:0.88;if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
+const peakOf=sp=>sp.peak||(sp.turbo?0.8:0.88); // the BEAMS coupe's own: a higher limiter alone must not take pull away below the old one (7,700 rpm, peak at 0.88 of it)
+/** Power at a share x of the redline, as a share of the most; xp: where the most is. */
+export function v4pShape(x,xp){if(x<=xp){const u=1-x/xp;return 1-u*u;}const u=(x-xp)/(1-xp);return 1-0.12*u*u;}
 export function v4pWd(M,e){const d=(e&&e.drive)||M.drive;if(d==='awd'&&e&&e.awdF){const wf=M.front/100-0.1,tf=e.awdF;return Math.min(1,wf/tf,(1-wf)/(1-tf));} // v4.7: a split away from the launch weight split leaves one axle short of grip
  return d==='awd'?1:(d==='fwd'?M.front/100-0.08:1-M.front/100+0.1);}
 function v4pBuild(sp,kp,mu,cda){
  const gr=Array.isArray(sp.gr)&&sp.gr.length?sp.gr:null,N=gr?gr.length:(sp.gears||6),vt=sp.vmax*V4P_MPH*(sp.lim?1.1:1.04),v1=Math.min(sp.v1*V4P_MPH,vt*0.6),vr=[];
  if(gr)for(const m of gr)vr.push(m*V4P_MPH); // real gear speeds (v4.4)
  else for(let g=0;g<N;g++)vr.push(N>1?v1*Math.pow(vt/v1,g/(N-1)):vt);
- return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,turbo:!!sp.turbo,lim:sp.lim?sp.vmax*V4P_MPH:0,rpm:sp.rpm||7000,kp,mu,cda};
+ return {sp,hp:sp.hp,kg:sp.kg,drive:sp.drive,front:sp.front,N,vr,shift:sp.shift||0.1,tc:sp.tc||((sp.shift||0.1)>=0.12?1.9:1),df:sp.df||0,peak:peakOf(sp),lim:sp.lim?sp.vmax*V4P_MPH:0,rpm:sp.rpm||7000,kp,mu,cda};
 }
 export function v4pState(){return {v:0,g:0,sh:0,x:V4P_XL*0.6,spin:false,lim:false,s:0};}
 export function v4pTick(M,S,thr,dt,e){
  e=e||{};const pK=e.p||1,mK=e.m||1,vk=e.vk||1,m=M.kg*mK,N=M.N,v=Math.max(0,S.v);
  if(!e.manual&&S.sh<=0){ // automatic: at full throttle use the gear with the most drive (shifts near the redline, skips gears too tall to pull); off it, drop a gear when the revs fall low
-  if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.turbo)/(xe*r);};
+  if(thr>0.5){const fg=g=>{const r=M.vr[g]*vk,xg=v/r;if(xg>=0.995&&g<N-1)return -1;const xe=Math.max(xg,g===0?V4P_XL:0.2);return xg>=1?0:v4pShape(xe,M.peak)/(xe*r);};
    let b=S.g,bf=fg(S.g);for(let g=e.noDown||(S.g>0&&(e.road||0)>M.vr[S.g-1]*vk*0.95)?S.g:Math.max(0,S.g-1);g<=(e.noUp?S.g:Math.min(N-1,S.g+1));g++){const f=fg(g);if(f>bf*1.005){b=g;bf=f;}}
    if(b!==S.g){S.sh=b>S.g?M.shift:0;S.g=b;}}
   else if(S.g>0&&Math.max(v,e.road||0)<M.vr[S.g-1]*vk*0.55){S.g--;}} // e.road: the car's own speed. By the wheels alone a car without ABS went from 4th to 1st at 88 mph, as soon as its brakes locked them, and by the time they turned again the engine was at three times its redline
@@ -73,7 +75,7 @@ export function v4pTick(M,S,thr,dt,e){
  let shk=1;if(S.sh>0){S.sh-=dt;shk=M.tc>1?0.5:0;} // a torque-converter auto keeps pulling through its shifts; a manual or DCT cuts drive
  if(thr>0&&!e.cut&&shk>0){
   if(x>=1||(M.lim&&v>=M.lim*vk*(e.fd||1))){S.lim=true;S.x=Math.min(S.x,1.01);} // rev limiter / governor
-  else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.turbo)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
+  else{const xe=Math.max(x,S.g===0?V4P_XL:0.2);F=thr*M.kp*M.hp*745.7*pK*v4pShape(xe,M.peak)/(xe*vr); // wheel force through the gearbox (clutch slips at launch)
    if(S.g===0&&M.tc>1&&x<V4P_XL)F*=1+(M.tc-1)*(1-x/V4P_XL); // torque converter multiplies torque while it slips
    const Fmax=((e.muCap?Math.min(M.mu*(e.mu||1),e.muCap):M.mu*(e.mu||1)*(e.go||1)*(e.wide||1))*V4P_G*m+M.df*0.5*V4P_RHO*v*v)*v4pWd(M,e);
    F*=shk;if(F>Fmax){F=Fmax;S.spin=true;}}}
@@ -104,7 +106,7 @@ function v4pFit(sp){
  const bis=(lo,hi,f,tgt)=>{for(let i=0;i<22;i++){const mid=(lo+hi)/2,r=f(mid);if(r==null||r>tgt)lo=mid;else hi=mid;}return (lo+hi)/2;}; // bigger value = quicker
  const run=(k,m,c,want,by)=>{const M=v4pBuild(sp,k,m,c);M._pts=sp.pts;return want(v4pRun(M,40,undefined,{has:o=>want(o)!=null,by}));};
  for(let it=0;it<10;it++){const was=[kp,mu,cda];
-  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=0,P=kp*sp.hp*745.7*Math.max(...M.vr.map(vr=>mph/vr<=1.0?v4pShape(mph/vr,sp.turbo):0)),Fr=V4P_CRR*sp.kg*V4P_G;
+  if(!sp.lim){const M=v4pBuild(sp,kp,mu,cda),x=0,P=kp*sp.hp*745.7*Math.max(...M.vr.map(vr=>mph/vr<=1.0?v4pShape(mph/vr,M.peak):0)),Fr=V4P_CRR*sp.kg*V4P_G;
    cda=clamp((P/mph-Fr-(sp.df?0:0))/(0.5*V4P_RHO*mph*mph),0.25,3);}
   if(sp.t60)mu=bis(0.3,3,m=>run(kp,m,cda,o=>o.t60,sp.t60),sp.t60);
   if(tgtB)kp=bis(0.3,1.0,k=>run(k,mu,cda,o=>val(o,tgtB),tv(tgtB)),tv(tgtB));
@@ -117,7 +119,7 @@ function v4pPkgPerf(car){const p=car&&car.pkg&&car.pkg.perf;if(!p||typeof p!=='o
  const n=k=>isFinite(+p[k])&&+p[k]>0?+p[k]:undefined,b=Object.assign({},CAR.base,car.base||{});
  const sp={n:car.name,hp:+p.hp,kg:+p.kg,drive:v27DriveOfDefault(car),front:n('front')||b.front||53,gears:clamp(Math.round(n('gears')||6),1,10),v1:n('v1')||45,shift:n('shift')||0.12,
   t60:n('t60'),t100:n('t100'),q:n('q'),trap:n('trap'),tested:n('tested'),vmax:n('vmax')||b.maxSpeed*0.22,lim:!!p.lim,df:n('df')||0,cda:n('cda')||(car.kind==='truck'||car.kind==='suv'?1.3:undefined),src:String(p.src||'From the car file').slice(0,300)};
- const G=V4P_GEAR[car.id]||{};sp.rpm=n('rpm')||G.rpm;const gr=Array.isArray(p.gr)&&p.gr.every(x=>+x>0)?p.gr.map(Number):G.gr;if(gr){sp.gr=gr.slice(0,10);sp.gears=sp.gr.length;sp.v1=sp.gr[0];}
+ const G=V4P_GEAR[car.id]||{};sp.rpm=n('rpm')||G.rpm;if(G.peak)sp.peak=G.peak;const gr=Array.isArray(p.gr)&&p.gr.every(x=>+x>0)?p.gr.map(Number):G.gr;if(gr){sp.gr=gr.slice(0,10);sp.gears=sp.gr.length;sp.v1=sp.gr[0];}
  if(!sp.t60&&!sp.q&&!sp.t100)return null;return sp;}
 export function v4pAutoCls(car){const b=Object.assign({},CAR.base,car.base||{});if(car.kind==='truck'||(car.kind==='suv'&&b.mass>=1800))return 'truck';if(car.kind==='open')return 'hyper';
  const hpt=b.power*1.25/(b.mass/1000);return hpt<110?'economy':hpt<300?'sports':hpt<480?'super':'hyper';}

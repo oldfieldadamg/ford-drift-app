@@ -12,6 +12,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | The five simple settings | `physics/simple.js` |
 | Pages | `ui/shop.js`, `ui/tuning.js`, `ui/test-drive.js`, look in `ui/shop.css` |
 
+- Sliders reach the stock setting with every part, and ride height goes to -50 mm or lower, also where the maker stops earlier (Adam, Jan 1; "STOCK" and "Ride height" in `docs/suspension.md`).
 - A part only changes what it changes on a real car: crank hp, kg and where they sit, final drive, grip of the tyres against those of the road test, stiffness of springs and roll bars against the car's own, ride height, downforce, differential. 0-60, the quarter mile, cornering and stopping follow from the driving model. No part has a figure for "speed" or "handling".
 - **Stock cars are unchanged**: without parts every car still meets its published times (`tools/perf-regression.js`, `docs/vehicle-specs.md`).
 - Settings that a car has from the factory are open without parts (`BUILT`: the GT3 RS has its rear differential and shocks on the wheel, the F1 car everything). Tyre pressure and steering are always open. Camber can be set by two parts, camber plates and adjustable arms; with both, the one that goes further counts.

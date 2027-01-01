@@ -11,13 +11,19 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Ford Racing is off everything (Adam, Dec 31 and Jan 1: "Just remove the ford racing specifically for now"): start banner, long signs, both towers, the flags beside the older tracks and the films of the start page's road car say the game's name. The Dark Horse billboards and the Go Like Hell signs stay.
 - The F1 car is out of Drift, tandem and the angle kit (Adam, Jan 1: "Remove f1 from drift just in case"): `garage.drifts()`, `suited()` in `core/sides.js`, `drive-next.mjs menu --only=formula`.
 - Joined on Jan 1: clear lanes at USAIR and MotorLand SP (`trbno4`), steady camera in tight drifts (`sdbngk`). The counter-steer help no longer steers tight drifts open (`DEEP` in `tyres-sim.js`, 1876d16b of the same branch; Adam picked "Add it to the test version", for the test version only). Not driven by Adam yet.
+- The AE86 BEAMS coupe revs to 8,200 (Adam, Jan 1; b55eb026 of `vxa0g8`), and the Endless Rockies' frame rate fix is joined (fa10fc4f of `rvdlqy`). Neither read or driven on a phone.
+- STOCK buttons, ride height to -50 mm or lower, the Ackermann slider below its drawing and starting at stock are joined (d2873bfe of `l0id4v`; Adam, Jan 1). Drift changes a little with stock Ackermann. Wheels (Work, SSR, lips, sizes front and rear, caliper room) are being made in their own thread, and Adam wants pictures of them before they go on a test page.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
 
 ## Film look (`claude/project-thread-t6jc3l`, source only, on top of 7.2)
 
-Adam asked on Jan 1 which of twelve picture techniques we can use, then "Implement on high for the actual lift". On trial at `/test-film/`, in no release, not judged by Adam, not measured on a phone: softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. `docs/film-look.md`.
+Adam asked on Jan 1 which of twelve picture techniques we can use, then "Implement on high for the actual lift". On trial at `/test-film/`, in no release, not measured on a phone; pictures shown to Adam, whose "Looks great" (Jan 1) answered them and the wheels together: softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. `docs/film-look.md`.
+
+## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
+
+Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
 

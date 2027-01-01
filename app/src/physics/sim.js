@@ -1,7 +1,6 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
 import { createGuide } from './braking-zones.js';
-import { CAR } from './car-data.js';
-import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
+import { carFromPkg, colorOf, curCar, lookOf, refreshParams, rideOf, v47Base } from './cars.js';
 import { standsOf } from './chassis.js';
 import { realWeight, v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
@@ -20,7 +19,6 @@ import { step } from './step.js';
 import { createTuning } from './tuning.js';
 import { driftOn } from './drift-mode.js';
 import { v45Lock } from './tyres.js';
-import { clamp } from './util.js';
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, clutch: false };
@@ -124,8 +122,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get car() { return this.dressOf(curCar(sim)); },
     /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. */
     dressOf(c) {
-      const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: rideOf(sim, c), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

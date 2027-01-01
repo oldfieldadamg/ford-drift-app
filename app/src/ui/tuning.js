@@ -73,16 +73,18 @@ function tuningPart(game, redraw, group, menu) {
   const stock = () => `${tuning.ackermann.toFixed(1)}\u00b0`; // its Ackermann, counted like the angle kit's
   const all = [];
   const refresh = () => all.forEach(f => f());
-  const rows = sliders.map(({ def, value, back, backText, changed, idle }) => {
+  const rows = sliders.map(({ def, value, back, backText, changed, sold, soldText, asSold, idle }) => {
     const f = def.f || 1, step = def.dstep || def.step, near = v => Math.round(v * f / step) * step;
-    const undo = el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); if (def.k === 'ack') game.steered?.(0); again(); } }, '\u21BA');
-    all.push(() => { undo.hidden = !tuning.sliders().find(s => s.def.k === def.k)?.changed; });
+    const undo = sold === undefined
+      ? el('button.icon', { key: `revert-${def.k}`, title: `Back to ${tuning.reference} (${backText})`, 'aria-label': `${def.label}: back to ${backText}`, hidden: !changed, onclick: () => { tuning.revert(def.k); again(); } }, '\u21BA')
+      : el('button.stock', { key: `stock-${def.k}`, title: `As the car left the factory: ${soldText}`, 'aria-label': `${def.label}: stock, ${soldText}`, disabled: asSold, onclick: () => { tuning.toStock(def.k); if (def.k === 'ack') game.steered?.(sold); again(); } }, 'STOCK'); // wheels and suspension: always there, and always to the car as it came (Adam, Jan 1)
+    all.push(() => { const now = tuning.sliders().find(s => s.def.k === def.k); if (sold === undefined) undo.hidden = !now?.changed; else undo.disabled = !!now?.asSold; });
     const wheels = def.k === 'ack' && ackermannView(value, tuning.ackermann, tuning.trueAckermann);
     const line = stepped({
       label: def.label, says: paired(def.k) ? (def.k.endsWith('F') ? 'Front' : 'Rear') : undefined, help: idle ? [el('b.warn', {}, idle), ` ${def.desc}`] : def.desc || SETUP_HELP[def.k] + (def.k === 'ack' ? ` This car left the factory with ${stock()}.` : ''), key: `p-${def.k}`, min: near(def.min), max: near(def.max), step, value: value * f, extra: undo, show: v => paramText(def, v / f),
       oninput: v => { tuning.set(def.k, v / f); if (SEEN.includes(def.k)) game.dressed(); if (wheels) { wheels.show(v); game.steered?.(v); } refresh(); }, onchange: () => redraw(),
     });
-    if (wheels) line.append(wheels);
+    if (wheels) line.querySelector('.stepped').before(wheels); // above the slider, or the thumb covers it
     return SETUP_KEYS.includes(def.k) ? onTap(line, def.label) : line;
   });
 
