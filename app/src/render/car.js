@@ -352,7 +352,7 @@ export function createCar(model, kinds, inside, shade) {
       });
       if (spin) wheels.filter(w => !w.spare).forEach((w, i) => {
         const now = w.turning.rotation.z, by = now - (turned[i] ?? now); turned[i] = now;
-        if (state.dt > 0) spin.turn(i, by / state.dt, wheelsSeen && state.spins);
+        if (state.dt > 0) spin.turn(i, by / state.dt, wheelsSeen && state.spins, state.eye);
       });
       beam?.update(wheelsSeen);
       const hubAt = w => at.makeTranslation(0, 0, w.middle + w.out).premultiply(w.hub.matrix); // some models have a hub further in than the wheel

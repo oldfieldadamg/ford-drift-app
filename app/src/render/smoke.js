@@ -44,7 +44,7 @@ const DARK = { uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: 
 const LAMPS = `uniform vec3 uLampAt, uLampTo, otherAt, otherTo; uniform float uLamp, uBrake, otherLamp; uniform vec4 uTail;
 float headlights(vec3 p, vec3 ray, vec3 lamp, vec3 to) {
  vec3 way = p - lamp; float d = max(length(way), 1.0); way /= d; float c = dot(way, to), ahead = max(-dot(ray, way), 0.0);
- return (smoothstep(0.78, 0.97, c) + 0.1 * smoothstep(0.0, 0.8, c)) / (1.0 + d * d / 22500.0) * (0.55 + 0.9 * ahead * ahead * ahead); // smoke sends most of the light on, towards an eye that looks at the lamp
+ return (smoothstep(0.78, 0.97, c) + 0.1 * smoothstep(0.0, 0.8, c)) / (1.0 + d * d / 22500.0) * d * d / (d * d + 1200.0) * 0.8 * (0.55 + 0.9 * ahead * ahead * ahead); // smoke sends most of the light on, towards an eye that looks at the lamp
 }
 vec3 lampsOn(vec3 p, vec3 ray) {
  vec2 off = p.xz - uTail.xy; float back = -dot(off, uTail.zw), aside = dot(off, vec2(-uTail.w, uTail.z)), d2 = dot(off, off) + (p.y - uLampAt.y - 2.0) * (p.y - uLampAt.y - 2.0);

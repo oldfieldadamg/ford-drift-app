@@ -227,7 +227,7 @@ export function createStage(canvas, scenery) {
       const { state } = sim, still = !sound, { opts } = sim.save, draws = pictureOf(opts, phone);
       inside = !!view.inside; ago = dt;
       const wheel = steering.turn(pose.vsteer, sim.lock, dt, state.car.kind === 'open');
-      car.update(pose, { dt, spins: draws.spin && sim.track.surf !== 'dirt', lock: sim.lock, wheel, hand: state.hand, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
+      car.update(pose, { dt, eye: view?.eye, spins: draws.spin && sim.track.surf !== 'dirt', lock: sim.lock, wheel, hand: state.hand, braking: !still && (state.braking || state.cd > 0), back: !still && (state.crawl ? state.crawl.back : state.gear === 0), cgHeight: middle(state), inside, open: inside && cockpit.now.open });
       passenger.update(wheel, !inside && (car.seeThrough || state.car.kind === 'open'), dt, still ? undefined : driveOf(state, sound.revs.rpm / sound.revs.engine.red));
       kinds.grime.update(opts.dirt !== false && !still && state.grime, car.inner, car.wheels, dt);
       towing.draw(pose, renderer.scene, state, !still && state.braking, opts.dirt !== false && !still, dt);

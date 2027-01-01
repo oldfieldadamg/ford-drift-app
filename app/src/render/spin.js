@@ -99,11 +99,12 @@ export function createSpin(hubs, kinds) {
       }
       next++;
     },
-    /** turning: rad/s of wheel i. */
-    turn(i, turning, shown) {
+    /** turning: rad/s of wheel i. eye: [x, height, z] of the camera, if known: a disc that shows it its back is left out, so from right behind the car there is none to draw. */
+    turn(i, turning, shown, eye) {
       const mesh = faces[i];
       if (!mesh) return;
-      const out = shown ? blurOf(turning) : 0;
+      const m = hubs[i].group.matrixWorld.elements, faced = !eye || ((eye[0] - m[12]) * m[8] + (eye[1] - m[13]) * m[9] + (eye[2] - m[14]) * m[10]) * hubs[i].side > 0;
+      const out = shown && faced ? blurOf(turning) : 0;
       mesh.visible = out > 0.01;
       mesh.position.z = (out - 1) * mesh.userData.deep;
     },

@@ -87,6 +87,8 @@ test('a wheel without a shape gets no disc, and the others come and go with the 
   spin.turn(0, 50, true); assert.ok(disc.visible && disc.position.z < 0);
   spin.turn(0, -90, true); assert.ok(disc.visible && Math.abs(disc.position.z) < 1e-9);
   spin.turn(0, 90, false); assert.equal(disc.visible, false);
+  spin.turn(0, 90, true, [0, 0, 20]); assert.equal(disc.visible, true);
+  spin.turn(0, 90, true, [20, 0, -1]); assert.equal(disc.visible, false, 'seen from behind');
   spin.turn(1, 90, true);
   spin.dispose(); assert.equal(group.children.length, 0);
 });
