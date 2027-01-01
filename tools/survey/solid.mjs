@@ -21,7 +21,7 @@ for (const file of fs.readdirSync(new URL('tracks/', data)).filter(n => n.starts
   const key = file.slice(7, -5), real = { [key]: JSON.parse(fs.readFileSync(new URL(`tracks/${file}`, data), 'utf8')) };
   if (real[key].circuit || process.argv.length > 2 && !process.argv.includes(key)) continue;
   const sim = createState({ save: undefined, colliders: {}, real, touge: { areas: {}, tracks: {} }, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
-  const asked = key === 'park' ? [] : undefined, world = buildWorld({ key, asked, track: prepTrack(sim, key), pad: sim.SKID, zones: true, dressed: ['park', 'motorland'].includes(key) && JSON.parse(fs.readFileSync(new URL(`venues/${key}.json`, data), 'utf8')), countryside }) /* the trees leave room for the mine buildings */, solid = solidOf(world);
+  const asked = key === 'park' ? [] : undefined, world = buildWorld({ key, asked, track: prepTrack(sim, key), pad: sim.SKID, dressed: ['park', 'motorland'].includes(key) && JSON.parse(fs.readFileSync(new URL(`venues/${key}.json`, data), 'utf8')), countryside }) /* the trees leave room for the mine buildings */, solid = solidOf(world);
   fs.writeFileSync(new URL(`colliders/${key}.json`, data), `${JSON.stringify(solid)}\n`);
   if (asked) fs.writeFileSync(new URL('park-squares.js', data), `// Where the ground of the off-road park has small squares and where large ones, for world/build/measured.js. Made by tools/survey/solid.mjs.\nexport const SQUARES = '${packBits(asked)}';\n`);
   const size = {};

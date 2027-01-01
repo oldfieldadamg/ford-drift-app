@@ -2,7 +2,7 @@
 
 Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The real figures are in `app/data/real-cars.json`, with their sources. `app/test/vehicle-specs.test.js` fails when a car moves away from them, unless `known` in that file says why.
 
-"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 5%, offsets within 1 mm, tires, rims and lugs exactly. Not checked: the cartoon car, which is a drawn car. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
+"Matches" means: sizes, track and weight within 2% (height 5%, width up to the mirrors), power within 1%, gears within 5%, offsets within 1 mm, tires, rims and lugs exactly. The test results of the game are those of the Drag Strip's model; in races and on the strip a launch is 2% stronger, as Adam asked.
 
 ## What differs
 
@@ -17,6 +17,7 @@ Written by `node tools/vehicle-specs.mjs --write`; do not edit it by hand. The r
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Height | 1234 mm (48.6 in) | 1153 mm (45.4 in) | the 3D model is like that; only the picture |
 | Chevrolet Corvette C8 Stingray Z51 (2020) | Track, back | 1586 mm (62.4 in) | 1629 mm (64.1 in) | the 3D model is like that; only the picture |
 | Porsche 911 GT3 RS (992, 2023) | Lug nuts | 1 | 5 | the real car has one centre nut; bought wheels get the 5 x 130 of other 911s |
+| Toyota AE86 Trueno Coupe (1987) with the Altezza's engine and gearbox | Redline | 7700 rpm | 8200 rpm | raised to 8,200 rpm as Adam asked; 7,700 is the limiter of the Altezza's own engine computer |
 | Toyota AE86 Sprinter Trueno (1985) | Width without mirrors | 1625 mm (64.0 in) | 1920 mm (75.6 in) | the model has wide body panels and mirrors |
 | Toyota AE86 Sprinter Trueno (1985) | Track, front | 1355 mm (53.3 in) | 1422 mm (56.0 in) | the 3D model has wide wheels and its place for them; the driving uses the real 1,355 mm |
 | Toyota AE86 Sprinter Trueno (1985) | Track, back | 1345 mm (53.0 in) | 1422 mm (56.0 in) | the 3D model has wide wheels and its place for them; the driving uses the real 1,345 mm |
@@ -612,10 +613,10 @@ Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF; <https:/
 | at | 7600 rpm |  | not used by the game |
 | Torque | 159 lb-ft |  | not used by the game |
 | at | 6400 rpm |  | not used by the game |
-| Redline | 7700 rpm | 7700 rpm | matches |
+| Redline | 7700 rpm | 8200 rpm | differs: raised to 8,200 rpm as Adam asked; 7,700 is the limiter of the Altezza's own engine computer |
 | Driven wheels | rwd | rwd | matches |
 | Gears | 6 | 6 | matches |
-| Speed in each gear at the redline | 31, 55, 81, 98, 120, 138 | 31, 55, 81, 98, 120, 138 | matches |
+| Speed in each gear at the redline | 33, 59, 86, 104, 128, 147 | 33, 59, 86, 105, 128, 147 | matches |
 | Final drive | 4.3 |  | not used by the game |
 | Tire, front | 195/60R14 | 195/60R14 | matches |
 | Tire, back | 195/60R14 | 195/60R14 | matches |
@@ -645,9 +646,9 @@ Sources: Porsche newsroom, technical data of the 911 GT3 RS (992), PDF; <https:/
 
 | Test | Published | Game |
 |---|---|---|
-| 0 to 60 mph | 5.7 s | 5.7 s |
-| Quarter mile | 14.2 s | 14.21 s |
-| Top speed | 138 mph | 138 mph |
+| 0 to 60 mph | 5.69 s | 5.69 s |
+| Quarter mile | 14.19 s | 14.19 s |
+| Top speed | 141 mph | 141 mph |
 | 60 to 0 mph | 140 ft | 140 ft |
 | Sideways grip | 0.85 g | 0.85 g |
 

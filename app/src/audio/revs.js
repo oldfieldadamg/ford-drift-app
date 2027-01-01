@@ -84,8 +84,8 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
       this.turn(dt, want, gas);
     },
 
-    /** Loudness and pitch of everything now: { on, off: [[gain, rate] per loop], tone, bus, whine: { hz, gain }, turbo: { hz, gain } }. nitro: nitrous is on. */
-    mix(nitro) {
+    /** Loudness and pitch of everything now: { on, off: [[gain, rate] per loop], tone, bus, whine: { hz, gain }, turbo: { hz, gain } }. */
+    mix() {
       const { red, settings: { ind, indVol }, offQuiet } = engine, share = clamp(rpm / red, 0, 1.1);
       const group = (points, gain) => { // the two loops around these revs, blended at equal power
         let i = 0;
@@ -96,8 +96,8 @@ export function createRevs({ random = Math.random, burst = () => {}, clip = () =
       return {
         on: group(engine.on, Math.sin(load * Math.PI / 2)), off: group(engine.off, Math.cos(load * Math.PI / 2) * (offQuiet ? 0.55 : 1)),
         tone: offQuiet ? 1200 + load * 6000 : 2200 + load * 5000 + share * 3000, bus: (0.55 + 0.45 * load) * 0.45,
-        whine: { hz: rpm * 0.165, gain: ind === 'sc' ? (0.05 + 0.95 * load) * share * share * (nitro ? 1.5 : 1) * 0.05 * indVol : 0 },
-        turbo: { hz: 1800 + boost * 4200, gain: ind === 'turbo' ? boost * boost * 0.022 * indVol * (nitro ? 1.4 : 1) : 0 },
+        whine: { hz: rpm * 0.165, gain: ind === 'sc' ? (0.05 + 0.95 * load) * share * share * 0.05 * indVol : 0 },
+        turbo: { hz: 1800 + boost * 4200, gain: ind === 'turbo' ? boost * boost * 0.022 * indVol : 0 },
       };
     },
   };
@@ -124,7 +124,7 @@ export function createCrowd() {
     get mood() { return mood; },
     hit() { shock = 1; }, // for a second
     step(dt, c) {
-      const want = Math.max(c.drifting ? clamp(Math.abs(c.slip || 0) / 40, 0, 1) * clamp(c.sp / 260, 0, 1) : 0, c.boosting ? 0.3 : 0);
+      const want = c.drifting ? clamp(Math.abs(c.slip || 0) / 40, 0, 1) * clamp(c.sp / 260, 0, 1) : 0;
       mood += (want - mood) * Math.min(1, (want > mood ? 2.5 : 0.8) * dt);
       if (shock > 0) { shock -= dt; mood = Math.max(mood, 0.7); }
     },

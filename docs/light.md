@@ -1,6 +1,6 @@
 # Light: shadows of the scenery, the driven-on road, lamps at night
 
-On trial at `/test-light/` since Dec 29, 2026 (ET), on top of 6.9. Three settings under View switch them: "Shadows of buildings and walls" (`sceneShade`), "Sun and rubber on the asphalt" (`wornRoad`), "Street lamps light the cars" (`poleLight`).
+On trial at `/test-light/` since Dec 29, 2026 (ET), on top of 6.9. Three switches of Settings, View, Picture quality (`core/quality.js`) have them, on except with Low: shadows of buildings and walls (`sceneShade`), sun and rubber on the asphalt (`wornRoad`), street lamps that light the cars (`poleLight`).
 
 ## Shadows of what stands still (`world/still-shade.js`)
 
@@ -26,7 +26,7 @@ The six nearest light towers shine on cars, walls, tires, people and trees at du
 
 ## City sky
 
-`CITY` in `core/venue-files.js`: tracks under a hazy sky with few stars at night. Made for Michigan Central; Dearborn Depot, MotorLand, Fairlane, the skid pad, the handling track and the Drag Strip have it on trial.
+`CITY` in `core/venue-files.js`: tracks under a hazy sky with few stars at night. Made for Michigan Central; Dearborn Depot, MotorLand, the skid pad, the handling track and the Drag Strip have it on trial.
 
 ## Tried and left out
 

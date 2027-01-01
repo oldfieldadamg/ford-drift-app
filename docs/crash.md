@@ -127,7 +127,7 @@ Adam, Dec 30: "I think the more modern cars would have a bit better crash struct
 
 In the game since 7.0 (Adam, Dec 30: "Fine ship"). Both Mustang Dark Horses, the Ford GT and the Raptor R bend when the player hits something, with the soft body of the lab, and then drive worse: "Damage that you drive with" below.
 
-- **What a hit reports** (`strike()` in `physics/collide.js`, also from `physics/props.js`): the hardest contact of a step from 5 mph on, with the car as it was just before, the thing or the other car, and what moves along with it. It goes out as the event `struck`. Not with `as48`.
+- **What a hit reports** (`strike()` in `physics/collide.js`, also from `physics/props.js`): the hardest contact of a step from 5 mph on, with the car as it was just before, the thing or the other car, and what moves along with it. It goes out as the event `struck`.
 - **From the game into metres** (`damage/hits.js`). The colliders are flat, so the height of a thing is **a guess by its shape**: thin ones are rails from 25 to 85 cm, concrete ones 81 cm high like a K-rail, thick ones buildings, everything else a wall of 1.1 m, cars 20 to 105 cm. A thing that lets go has its real weight from `KINDS`, and the work W that breaks its foot counts as more weight with the same energy: m' = m + 2 W / v^2. Under 900 J (a stake, a cone) nothing bends.
 - **The soft body** (`damage/body.js`): 415 points, 2,680 beams, 4,000 steps a second, as in the lab, only while a hit lasts, 60 to 250 ms. Before it starts, the thing is moved until it just touches the skin, because for the driving model a car is three circles. Afterwards the car is put back where it stood, by the best fit through the points of the cabin.
 - **Beside the game** (`damage/worker.js`): a thread of its own works out the hit and sends the bent model every 16 ms of the crash. The game only swaps the arrays, so paint, mud, shadows, lamps and reflections stay the game's own. Measured in the cloud: a hit is over after 0.25 to 1 s, and the game itself never waits longer than 27 ms.
@@ -143,7 +143,7 @@ In the game since 7.0 (Adam, Dec 30: "Fine ship"). Both Mustang Dark Horses, the
 
 ### Damage that you drive with
 
-Adam, Dec 30: "Also implement vehicle damage in terms of having the car drive poorly or being disabled completely." After each hit the soft body tells (`hurt()` in `body.js`) how each wheel stands, how far radiator and engine were pushed back and how much speed the hit took. `physics/hurt.js` makes of it what the driving model needs. It works in all driving models, for the player only, and never with `as48`.
+Adam, Dec 30: "Also implement vehicle damage in terms of having the car drive poorly or being disabled completely." After each hit the soft body tells (`hurt()` in `body.js`) how each wheel stands, how far radiator and engine were pushed back and how much speed the hit took. `physics/hurt.js` makes of it what the driving model needs. It works in all driving models, for the player only.
 
 | What | From when | What it does | Where from |
 |---|---|---|---|

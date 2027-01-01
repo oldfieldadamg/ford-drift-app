@@ -54,7 +54,7 @@ export function createTilt(page, flip) {
     /** Camera roll for this frame, in radians. on: tilt steering is in use. */
     horizon(on, opts, dt) {
       let want = 0;
-      if (on && zero != null && opts.tiltLevel !== false) want = clamp(short(roll - level), -1.2, 1.2) * clamp((upright - 0.3) / 0.3, 0, 1) * (opts.tiltInv ? -1 : 1); // a phone lying flat has no horizon
+      if (on && zero != null) want = clamp(short(roll - level), -1.2, 1.2) * clamp((upright - 0.3) / 0.3, 0, 1) * (opts.tiltInv ? -1 : 1); // a phone lying flat has no horizon
       shown += (want - shown) * (1 - Math.exp(-dt / 0.045));
       return Math.abs(shown) < 1e-4 ? 0 : shown;
     },

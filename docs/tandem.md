@@ -14,7 +14,7 @@ In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car dri
 | `modes/drift-limits.js` | what a sliding car can do at an angle, for those plans |
 | `modes/lead.js` | what the driver of a lead car wants |
 | `modes/chase.js` | what the driver of a chase car wants |
-| `modes/tandem.js` | v4.8's lead car on its rail, only for the recordings (`as48`), and the list of courses |
+| `modes/tandem.js` | the list of courses, and the way in |
 | `test/tandem-run.js`, `test/stand-in.js`, `test/drifter.js` | runs without a screen, and who sits in the player's seat in them |
 
 ## What was wrong
@@ -136,6 +136,8 @@ It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so n
 - **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
 
 ## Results
+
+Fairlane, Ridge Run and Tsukuba are no tandem courses since Dec 31, the tables below are from before.
 
 `node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 15 courses, Dec 30, with the tires' real grip and the steering wheel that may be let go (`docs/suspension.md`):
 

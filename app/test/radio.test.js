@@ -85,8 +85,8 @@ test('a broken song is skipped, and with none left the radio says so', () => {
 });
 
 test('which music is wanted, where', () => {
-  const opts = { musicOn: true, musicSrc: 'radio' }, world = { place: 'menu' }, { radio } = radioFor(), file = { name: '', audio: new Player() };
-  const music = createMusic({ opts: () => opts, place: () => world.place, radio, file, onSong() {} });
+  const opts = { musicOn: true, musicSrc: 'radio' }, world = { place: 'menu' }, { radio } = radioFor();
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, onSong() {} });
   assert.equal(music.wanted, false);
   opts.menuMusic = true;
   assert.equal(music.wanted, true);
@@ -99,10 +99,8 @@ test('which music is wanted, where', () => {
   opts.musicOn = false;
   assert.equal(music.wanted, false);
   assert.equal(music.source, 'radio');
-  opts.musicSrc = 'file';
-  assert.equal(music.source, 'synth'); // no file was ever chosen
-  file.name = 'Mine';
-  assert.equal(music.source, 'file');
+  opts.musicSrc = 'synth';
+  assert.equal(music.source, 'synth');
   radio.songs = [];
   opts.musicSrc = 'radio';
   assert.equal(music.source, 'synth');
@@ -112,7 +110,6 @@ test('an old save gets the radio and menu music once, and keeps what the player 
   const pick = ({ musicSrc, menuMusic, music, musicOn }) => [musicSrc, menuMusic, music, musicOn];
   assert.deepEqual(pick(soundDefaults(undefined)), ['radio', true, 0.6, true]);
   assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', music: 0.2 })), ['radio', true, 0.2, true]);
-  assert.deepEqual(pick(soundDefaults({ musicSrc: 'file' })), ['file', true, 0.6, true]);
   assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', radioAuto: 1, lobbyAuto: 1, menuMusic: false, musicOn: false })), ['synth', false, 0.6, false]);
 });
 

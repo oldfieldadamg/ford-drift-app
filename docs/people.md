@@ -44,7 +44,7 @@ Check out only the folders named in `cast.py` and `Assets/Animations`: the whole
 - Nobody stands beside someone who looks the same (`company()` in `people.js`, also after the crowd has been dressed like the few of the pictures in `detail.js`).
 - A new movement: a line in `moves.py`, what it holds in `HOLDS`, and a place in `DOES` in `crowd.js`.
 
-After a change: `node --test app/test/people.test.js app/test/shader-numbers.test.js app/test/world.test.js app/test/venues.test.js`, `node tools/drive-next.mjs suzuka fair haruna`, then look at a stand from close by, by day and in rain.
+After a change: `node --test app/test/people.test.js app/test/shader-numbers.test.js app/test/world.test.js app/test/venues.test.js`, `node tools/drive-next.mjs suzuka depot haruna`, then look at a stand from close by, by day and in rain.
 
 ## Beside other racing games
 

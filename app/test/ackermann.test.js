@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { AT, each, FACTORY, gapOf, meanLock, shareFor, shareOf } from '../src/physics/ackermann.js';
 import { createSim } from '../src/physics/sim.js';
 import { readPose } from '../src/render/pose.js';
+import { drawn, wheelsAt } from '../src/ui/ackermann-view.js';
 import { data, seeded } from './load.js';
 
 const RAD = 57.2958, S13 = 'nissan_silvia_s13_1992', near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, not ${b}`);
@@ -65,11 +66,12 @@ test('the Silvia leaves the factory with Nissan\'s 41 and 33 degrees', () => {
   near(inner, FACTORY[S13].lock[0], 0.1, 'inside'); near(outer, FACTORY[S13].lock[1], 0.1, 'outside');
 });
 
-test('only the angle kit has the slider, and it starts parallel; without the kit a car keeps its factory share', () => {
+test('only the angle kit has the slider, and it starts at the stock value (Adam, Jan 1); without the kit a car keeps its factory share', () => {
   for (const car of ['mustang', S13]) {
     const sim = game(car);
-    assert.equal(slider(sim).value, 0);
-    sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
+    const as = sim.tuning.ackermann; near(slider(sim).value, as, 0.25, 'start'); assert.ok(slider(sim).asSold);
+    sim.step(1 / 120, {}); assert.ok(sim.state.chassis.ackermann.kit); near(sim.state.chassis.ackermann.share, shareFor(as, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, 'share as it comes');
+    sim.tuning.set('ack', 0); sim.step(1 / 120, {}); assert.deepEqual(sim.state.chassis.ackermann, { share: 0, kit: true });
     sim.tuning.set('ack', 5.5); sim.step(1 / 120, {}); near(sim.state.chassis.ackermann.share, 0.25, 0.02, 'share');
     sim.tuning.setAngle(false); sim.step(1 / 120, {});
     assert.equal(slider(sim), undefined); near(sim.state.chassis.ackermann.share, shareFor(sim.tuning.ackermann, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, `${car} without the kit`); assert.ok(sim.state.chassis.ackermann.share > 0.4);
@@ -89,10 +91,10 @@ test('in a slide each front tire slips at its own angle: with more Ackermann the
   }
 });
 
-test('the other car of a tandem run keeps parallel wheels, whatever the player sets', () => {
+test('the other car of a tandem run keeps the stock Ackermann, whatever the player sets', () => {
   const sim = game('mustang', { tune: { ack: 16 } });
   sim.state.second = true; sim.state.chassis = null; sim.step(1 / 120, {});
-  assert.equal(sim.state.chassis.ackermann.share, 0);
+  near(sim.state.chassis.ackermann.share, shareFor(sim.tuning.ackermann, sim.state.chassis.g.tw / sim.state.chassis.g.L), 1e-6, 'share');
 });
 
 test('each front wheel is drawn at its own angle', () => {
@@ -100,4 +102,14 @@ test('each front wheel is drawn at its own angle', () => {
   near(c.d46 + pose.ack0, c.fronts[0], 1e-9, 'right'); near(c.d46 + pose.ack1, c.fronts[1], 1e-9, 'left');
   assert.ok(Math.abs(pose.ack0) > 0.03 && Math.abs(pose.ack0 + pose.ack1) < 1e-9);
   assert.equal(readPose({ ...c, crawl: {} }).ack0, 0, 'low range steers by itself');
+});
+
+test('the drawing under the slider has both wheels at the angles that they are driven with', () => {
+  for (const gap of [-10, 0, 6.5, 24]) {
+    const { inside, outside } = wheelsAt(gap), sim = game(S13, { tune: { ack: gap } }); sim.step(1 / 120, {});
+    const { share } = sim.state.chassis.ackermann, g = sim.state.chassis.g, [right, left] = each(meanLock(AT / RAD, share, g.tw / g.L), share, g.tw / g.L).map(v => v * RAD);
+    near(inside, right, 0.03, `inside at ${gap}`); near(outside, left, 0.03, `outside at ${gap}`);
+    assert.ok(!/NaN|undefined/.test(drawn(gap)) && drawn(gap).includes(`${Math.abs(gap).toFixed(1)}\u00b0`));
+  }
+  near(game(S13).tuning.trueAckermann, 21.6, 0.1, 'true Ackermann of the Silvia');
 });

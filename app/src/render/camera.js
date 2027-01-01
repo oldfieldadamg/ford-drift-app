@@ -4,23 +4,33 @@ import { FROM } from './around.js';
 import { zoomed } from './driver-view.js';
 
 const RAD = Math.PI / 180, FOLLOW = 0.4; // how much of a jump the camera goes along with: with v4.8's 0.75 the car hardly rose in the picture
-// id is the number the live game stores in the player's save.
+// id is the number in the player's save. 1 and 2 were HIGH and TOP-DOWN, up to 7.1.
 export const CAMERAS = [
   { id: 0, name: 'CHASE', dist: 142, h: 106, look: 44, fov: 60, pull: 0.06 },
-  { id: 1, name: 'HIGH', dist: 135, h: 270, look: 60, fov: 56, pull: 0.06 },
-  { id: 2, name: 'TOP-DOWN', h: 560, fov: 50, top: true },
   { id: 3, name: 'COCKPIT', fov: 70, cockpit: true },
   { id: 4, name: 'CLOSE CHASE', dist: 58, h: 22, look: 38, fov: 64, pull: 0.03, close: true },
   { id: 5, name: 'PAN-AROUND', dist: 118, fov: 46, around: true }, // only for trucks with a low range, where they can use it
 ];
-const TOWED = 45;
+const TOWED = 45, ASIDE = 1.2; // radians: during a burnout the camera stands beside the car, on the side that the smoke blows away from. Behind it there would be nothing but smoke
 const UPRIGHT = 1.6; // an upright picture is narrow: the close camera stands this much further back, so that a sliding car fits. Always the same: going back with the car's angle looked like zooming with every tilt of the phone
-const DEFAULTS = { camDr: 0, camGr: 4, camCr: 5 };
-/** Drift, rock trails and the other modes each remember their own camera; the first and the last under the live game's names. */
-export const cameraKey = (mode, rocks) => (rocks ? 'camCr' : mode === 'drift' ? 'camDr' : 'camGr');
+const DEFAULTS = { camDr: 0, camGr: 4 };
+/** Drift and the other modes each remember their own camera, under the live game's names. */
+export const cameraKey = mode => (mode === 'drift' ? 'camDr' : 'camGr');
+const SLIDE = { slow: 30, fast: 120, share: 0.55, from: 22 * RAD, more: 8 * RAD }, LATE = { from: 20 * RAD, by: 12 * RAD };
+/** 0 to 1: how much of a slide a view follows at this speed. It comes in between 7 and 26 mph. Up to 7.1 it was there from 15.4 mph on, all at once: tight drifts are just that fast, and the camera swung from behind the car to its side and back. */
+export const glance = sp => { const f = clamp((sp - SLIDE.slow) / (SLIDE.fast - SLIDE.slow), 0, 1); return f * f * (3 - 2 * f); };
+/**
+ * How far the camera turns from where the car points to where it goes, rad. slip: the angle between the two, rad. sp: units a second.
+ * In a slide of up to 40 degrees it is 55% of it, and never more than 30 degrees, or a deep slide is seen from the side. LATE: a car that turns quickly leaves the camera behind, so beyond 20 degrees that one hurries.
+ */
+export function towards(slip, sp) {
+  const x = Math.abs(slip) * SLIDE.share;
+  const far = x < SLIDE.from ? x : SLIDE.from + SLIDE.more * (1 - Math.exp((SLIDE.from - x) / SLIDE.more));
+  return Math.sign(slip) * far * Math.min(1, (Math.PI - Math.abs(slip)) / 1.05) * glance(sp); // backwards there is no side to look to
+}
 /** The saved camera. */
-export function savedCamera(opts, mode, rocks) {
-  const key = cameraKey(mode, rocks), byId = id => CAMERAS.find(c => c.id === id && (rocks || !c.around));
+export function savedCamera(opts, mode) {
+  const key = cameraKey(mode), byId = id => CAMERAS.find(c => c.id === id && !c.around);
   return byId(opts[key]) || byId(DEFAULTS[key]);
 }
 /** low: the truck has a low range here. */
@@ -29,20 +39,19 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
 /**
  * Moves the camera one frame on.
  * cam   { yaw, shake, fov, fast }: kept between frames. The physics sets yaw on a reset and shake on a hit
- * car   pose from pose.js, plus len and h (car size), maxSpeed and boosting. With tow, a trailer, the camera stands further back and higher, so that both fit
- * view  { camera: one of CAMERAS, zoom, time (seconds), random, hills, upright: the picture is higher than wide }
+ * car   pose from pose.js, plus len and h (car size), and maxSpeed. With tow, a trailer, the camera stands further back and higher, so that both fit
+ * view  { camera: one of CAMERAS, zoom, burnout: the car stands on the Drag Strip with spinning wheels, time (seconds), random, hills, upright: the picture is higher than wide }
  * around { turn, up, near }: where PAN-AROUND looks from. From around.js
  * driver { zoom, up }: how the player set up COCKPIT in this car. From driver-view.js
  * seat  (cam, car, dt) => { eye, target, up }: the driver's eyes, for COCKPIT. From cockpit/cockpit.js
  * hills { height(x, y), wall(x, height, y): is this point inside a wall }, only on tracks with hills. cave(x, y): the cave around the car, { low, keep(eye) } from endless-caves.js
  */
 export function moveCamera(cam, car, view, dt) {
-  const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, camera = low && view.camera.top ? CAMERAS[4] : view.camera, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
+  const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, { camera } = view, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
   const zoom = (view.zoom || 1) / clamp((car.len || 52) / 52, 0.8, 2.2);
-  let want = car.a; // look partly where the car is going, not only where it points
-  if (car.sp > 70) want += wrapPi(Math.atan2(car.vy, car.vx) - car.a) * 0.55;
-  cam.yaw += wrapPi(want - cam.yaw) * Math.min(1, 3.4 * dt);
-  const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9 + (car.boosting ? 6 : 0)) * RAD;
+  const want = car.a + towards(wrapPi(Math.atan2(car.vy, car.vx) - car.a), car.sp), late = wrapPi(want - cam.yaw);
+  cam.yaw += late * Math.min(1, 3.4 * (1 + Math.max(0, Math.abs(late) - LATE.from) / LATE.by) * dt);
+  const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9) * RAD;
   if (!cam.fov) cam.fov = camera.fov * RAD;
   cam.fov += (fov - cam.fov) * Math.min(1, 4 * dt);
   cam.fast = (cam.fast ?? car.sp) + (car.sp - (cam.fast ?? car.sp)) * Math.min(1, 4 * dt); // a hit takes speed at once, and the camera would jump forwards
@@ -51,11 +60,6 @@ export function moveCamera(cam, car, view, dt) {
     const { eye, target, up } = view.seat(cam, car, dt);
     shake(cam, eye, car, time, random, dt, 0.25);
     return { eye, target, up, fov: zoomed(cam.fov / RAD, view.driver?.zoom), head: cam.head, inside: true };
-  }
-  if (camera.top) {
-    const under = view.hills ? car.gh : 0, eye = [car.x, under + camera.h / zoom, car.y + 0.01];
-    shake(cam, eye, car, time, random, dt);
-    return { eye, target: [car.x + car.vx * 0.15, under, car.y + car.vy * 0.15], up: [0, 0, -1], fov: cam.fov / RAD };
   }
 
   const back = car.tow ? TOWED : 0; // how far behind the truck's middle the trailer's is
@@ -68,8 +72,9 @@ export function moveCamera(cam, car, view, dt) {
     return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
   }
 
-  const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw), roof = close ? car.h || 14 : 0;
-  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (close && view.upright ? UPRIGHT : 1) / zoom, 58 + back * 0.7);
+  cam.aside = (cam.aside || 0) + ((view.burnout ? 1 : 0) - (cam.aside || 0)) * Math.min(1, 3 * dt); if (cam.aside < 0.002) cam.aside = 0;
+  const way = cam.yaw - ASIDE * cam.aside, cos = Math.cos(way), sin = Math.sin(way), roof = close ? car.h || 14 : 0;
+  const dist = under((camera.dist + back * (close ? 1.15 : 0.7) + cam.fast * camera.pull) * (close && view.upright ? UPRIGHT : 1) / zoom, 58 + back * 0.7) + 24 * cam.aside;
   const height = under((close ? Math.max(camera.h, roof * 1.45) + back * 0.35 : camera.h) / Math.sqrt(zoom), 27 + back * 0.1); // close: just above the roof
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
@@ -89,7 +94,6 @@ function nearOf(eye, { height, cave }) {
 
 function shake(cam, eye, car, time, random, dt, share = 1) {
   if (cam.shake > 0.01) { eye[1] -= cam.shake * 6 * share * Math.sin(time * 50); cam.shake *= Math.exp(-dt * 7); }
-  if (car.boosting) { eye[0] += (random() - 0.5) * 1.6 * share; eye[1] += (random() - 0.5) * 1.2 * share; }
 }
 
 /** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground, here and close beside it. */

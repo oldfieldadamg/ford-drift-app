@@ -8,35 +8,43 @@ export async function rebuiltChecks({ newPage, origin, check }) {
     const rest = ms => new Promise(done => setTimeout(done, ms)), pixels = () => { game.drawOnce(); small.drawImage(canvas, 0, 0, 96, 54); return small.getImageData(0, 0, 96, 54).data; };
     const apart = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length;
     game.pause(true);
-    sim.save.opts.rebuild = false;
+    game.tryPicture({ rebuild: false });
     for (let k = 0; k < 60 && !game.stage.photos?.ready; k++) { game.drawOnce(0.05); await rest(50); }
     game.stage.photos?.now();
     for (let k = 0, more = 10; k < 200 && more; k++) { game.drawOnce(0.05); if (renderer.clouds) more--; else await rest(50); } // the clouds come after the first picture, with three pictures of their own
     const seen = share => { game.look(share); for (let k = 0; k < 12; k++) game.drawOnce(); return pixels(); }; // twelve pictures in the same place
-    const full = [seen(0.1432), seen(0.6)], textures = renderer.info.textures;
-    sim.save.opts.rebuild = true;
+    const full = [seen(0.1432), seen(0.6)];
+    game.tryPicture({ rebuild: true });
     game.drawOnce();
     for (let k = 0; k < 100 && !renderer.info.share; k++) await rest(50);
     const share = renderer.info.share, now = [seen(0.1432), seen(0.6)];
     game.look(0.1432);
     const cut = apart(full[0], pixels()); // the second picture after a jump to another place
     const error = gl.getError();
-    sim.save.opts.rebuild = false;
-    const off = apart(full[0], seen(0.1432)), left = renderer.info.textures - textures;
+    game.tryPicture({ rebuild: false });
+    const off = apart(full[0], seen(0.1432));
+    // On and off again until nothing more is added: on a slow computer pictures of the car, the driver and the trees still arrive during the first rounds. What is really left behind grows with every round
+    let left = 1;
+    for (let round = 0, count = renderer.info.textures; round < 5 && left > 0; round++) {
+      game.tryPicture({ rebuild: true });
+      for (let k = 0; k < 20; k++) { game.drawOnce(); await rest(50); }
+      game.tryPicture({ rebuild: false }); seen(0.1432); seen(0.6);
+      left = renderer.info.textures - count; count = renderer.info.textures;
+    }
     // from the driver's seat: cabin and landscape come out of the same small picture, and the speed on the dials changes at once although nothing says that it moves
     const whole = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d', { willReadFrequently: true }), all = () => { whole.drawImage(canvas, 0, 0); return whole.getImageData(0, 0, canvas.width, canvas.height).data; };
     game.camera = 3; game.look(0.6);
     for (let k = 0; k < 8; k++) { game.drawOnce(0.05); await game.stage.cockpit?.soon; await rest(50); }
     const drive = (mph, pictures) => { sim.state.sp = mph / 0.22; for (let k = 0; k < pictures; k++) game.drawOnce(); return all(); };
     const whole21 = drive(21, 2);
-    sim.save.opts.rebuild = true;
+    game.tryPicture({ rebuild: true });
     for (let k = 0; k < 100 && !renderer.info.share; k++) { game.drawOnce(); await rest(50); }
     // the dials two pictures after the change, beside the same picture once it has settled
     const before = drive(21, 24), soon = drive(88, 2), settled = drive(88, 24), places = [];
     for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i] - settled[i]) > 60) places.push(i);
     const differ = (a, b) => places.reduce((n, i) => n + Math.abs(a[i] - b[i]), 0) / places.length;
     const cabin = { apart: apart(whole21, before), places: places.length, new: differ(soon, settled), old: differ(soon, before) };
-    sim.save.opts.rebuild = false; game.drawOnce();
+    game.tryPicture({ rebuild: false }); game.drawOnce();
     return { cabin, share, near: full.map((f, i) => apart(f, now[i])), other: apart(...full), cut, off, error, left };
   });
   const f = v => v.toFixed(1);

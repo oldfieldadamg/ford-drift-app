@@ -7,7 +7,7 @@ import { SIZES, driving, faults, inMenu, press } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 }, root = fileURLToPath(new URL('..', import.meta.url));
 const phone = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
-const NEXT = JSON.stringify({ seenVer: '7.1', opts: { a2hs: 1 } });
+const NEXT = JSON.stringify({ seenVer: '7.2', opts: { a2hs: 1 } });
 const said = page => page.textContent('#menu .said');
 const says = (page, what) => page.waitForFunction(t => !document.querySelector('#menu.busy') && new RegExp(t).test(document.querySelector('#menu .said')?.textContent), what, WAIT).catch(async () => { throw new Error(`It should say ${what}, and says: ${await said(page)}`); });
 const picture = (page, shots, name) => shots && page.screenshot({ path: path.join(shots, `workshop-${name}.png`) });
@@ -175,7 +175,7 @@ async function fromLive(tools) {
   await says(page, 'is saved');
   const gt = await page.evaluate(() => { const p = game.sim.garage.performance(); return [game.sim.garage.car.name, p.real, /647/.test(p.about)].join(); });
   check('a car of the game is the start of an own one', gt === 'My Ford GT (2017),true,true', gt);
-  const race = await page.evaluate(() => game.open({ car: game.sim.car.id, track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
+  const race = await page.evaluate(() => game.open({ car: game.sim.car.id, track: 'depot', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('and races', race[0] > 0 && race[1] < 520000, `${race[0]} others, ${race[1].toLocaleString()} triangles`);
   await page.evaluate(() => game.toMenu('workshop'));
   await page.click(press('w-close'));

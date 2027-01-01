@@ -29,6 +29,8 @@ Track `park`, for trucks with a low range (Bronco, Raptor R). One map of 2,100 x
 | Way Back Up (pale posts) | 2 | 0.16 miles | 32 m | 16% | a ramp of sand up the south face of the far dune, which is about 60% steep; it comes out on Silver Sands |
 | Jump Line (orange posts) | 3 | 0.35 miles | 8 m | 25% on the ramps | tabletops of 2.5, 4, 5.5 and 7 ft in sugar sand |
 | Hell's Gate (purple posts) | 7 | 0.6 miles | 50 m | 55% down, 49% up | a fin 49 ft up and 13 ft wide, then down one V-shaped gully and up the other, with a wheel on each wall |
+| River Crossing (light blue posts, a loop) | 3 | 0.25 miles | - | level | two fords of one river, 12 and 30 in deep; downstream of the second a truck floats (`docs/water.md`) |
+| Sandstone Trail (orange posts) | 5 | 0.16 miles | 19 m | 50% | moguls of 24 in, boulders, a 40% slab, ledges of 9, 12 and 15 in, a 35% side slope, loose earth on the last climb (`docs/low-range.md`) |
 | Timber Road (white posts) | 1 | 0.25 miles | - | 3% | the way from the Meadow Loop to the ridge's trailhead |
 | Wagon Road (amber posts, a loop) | 4 | 1.1 miles | 67 m | 23% | logs of 6 to 10 in, root stairs of 7, 9 and 8 in, a road of 34 logs over wet ground, mud holes of 10 and 12 in, a washout of 16 in, off camber, two trees 108 in apart, ruts of 8 in, rocks |
 | Cedar Creek (green posts, down) | 6 | 0.7 miles | 84 m down | 31% | root ledges of 10 and 12 in, a stream bed of wet rock with boulders, ledges of 13, 16 and 18 in, a log jam of 14 in, ruts and roots on the way out |

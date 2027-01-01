@@ -261,12 +261,24 @@ export function printed(skin, { a, mid, off = 0, long, high, up, uv: [l, o, e, u
   const c = cos(a), s = sin(a), ct = cos(tilt), st = sin(tilt);
   skin.sheet(Array.from({ length: n + 1 }, (_, k) => [0, 1].map(t => { const p = (k / n - 0.5) * long, q = (t - 0.5) * high, x = mid + p * ct - q * st, y = off + p * st + q * ct; return [x * c - y * s, x * s + y * c, up(x, y) + 0.3]; })), { uv: (k, t) => [mix(l, e, k / n), 1 - mix(u, o, t)] });
 }
-/** The inside of the rim behind the disc, down to the edge on the car's side. from: the first points, [how far inside the edge, depth]. */
-export function barrel(paint, { R, z, total, from, seg, steps = 2 }) {
+/** A front and back that leave the brake its room: both come outwards where it is, and the metal may get as thin as thin. room: from roomIn() in brake-room.js. least: how near to the rim's edge the front may come. */
+export function clear(front, back, room, { thin = 17, least = 3, soft = 8 } = {}) {
+  const near = (a, b) => { const h = max(0, soft - abs(a - b)) / soft; return min(a, b) - h * h * soft / 4; }; // the smaller of two, without a corner
+  const limit = new Map(), at = r => { const k = Math.round(r * 2); if (!limit.has(k)) limit.set(k, room(k / 2)); return limit.get(k); };
+  const ahead = (x, y) => { const f = front(x, y), most = at(hypot(x, y)) - thin; return most > f + soft ? f : max(min(f, least), near(f, most)); };
+  return [ahead, (x, y) => max(ahead(x, y) + 4, min(back(x, y), at(hypot(x, y))))];
+}
+/** How deep a flat disc may lie so that the brake has its room: the least of room - behind(r) between two radii. */
+export function shallow(room, from, to, behind) { let least = Infinity; for (let r = from; r <= to; r += 2.5) least = min(least, room(r) - behind(r)); return least; }
+
+/** The inside of the rim behind the disc, down to the edge on the car's side. from: the first points, [how far inside the edge, depth]. room: for the brake. */
+export function barrel(paint, { R, z, total, from, seg, steps = 2, room }) {
   const back = total - 9, to = ([i, depth]) => [R - i, z(depth)], end = from.at(-1)[1];
   const list = [...from, ...[[25, 0.55], [25, 1]].map(([i, t]) => [i, mix(end, back - 4, t)]), [22, back], [16, back + 2.5], [6, back + 2.6]].filter(([, y], k, l) => k === 0 || y > l[k - 1][1]);
-  paint.turn(smooth(list, steps).map(to), seg);
+  paint.turn(smooth(room ? list.map(at => passing(at, R, room)) : list, steps).map(to), seg);
 }
+/** A point of the barrel moved outwards as far as the brake needs: [how far inside the edge, depth]. */
+export function passing([i, depth], R, room) { while (i > 16 && room(R - i - 1) < depth + 9) i -= 0.5; return [i, depth]; } // 9: the line to the next point starts to move out before the brake
 /** A rim from outside, for a wheel without a tyre around it. */
 export function outside(paint, { R, z, total, seg }) {
   paint.turn(smooth([[8.5, 11], [14.5, 11.4], [18, 14.7], [19, 21], [19, 34], [21, 37.5], [36, 46], [37.3, 53], [37.3, 62], [34, 70], [26.6, 82], [23.3, 94], [22.6, 110], [22.6, total - 38], [19, total - 30], [19, total - 16], [15, total - 11], [8.5, total - 11], [4.5, total - 10], [1.2, total - 6], [0, total - 2.8], [2.4, total], [6, total - 6.4]].filter(([, y], k, l) => k < 13 ? y < total - 40 : y > 40 || k === l.length - 1), 3).map(([i, depth]) => [R - i, z(depth)]), seg, { flip: true });
@@ -286,9 +298,9 @@ export function nuts({ paint, steel, dark }, { z, lugs, pcd, drill, seat, pad, c
   }
 }
 /** Everything a maker's wheel is put together from. */
-export function start({ d, j, et, lugs = 5, pcd = 114.3, hole, fine = 1, car = true }) {
+export function start({ d, j, et, lugs = 5, pcd = 114.3, hole, fine = 1, car = true, room = () => Infinity }) {
   const R = d * 12.7 + LIP, edge = j * 12.7 + OUT;
-  return { R, edge, pad: edge - et, total: 2 * edge, z: depth => edge - depth, seg: n => max(6, Math.round(n * fine)), lugs, pcd, drill: (hole || (lugs === 4 ? 29 : 32)) / 2, bore: lugs === 4 || pcd < 101 ? 32.5 : lugs > 5 ? 53 : pcd > 121 ? 42 : 36.5, fine, car,
+  return { room, R, edge, pad: edge - et, total: 2 * edge, z: depth => edge - depth, seg: n => max(6, Math.round(n * fine)), lugs, pcd, drill: (hole || (lugs === 4 ? 29 : 32)) / 2, bore: lugs === 4 || pcd < 101 ? 32.5 : lugs > 5 ? 53 : pcd > 121 ? 42 : 36.5, fine, car,
     paint: new Skin(), lip: new Skin(), dark: new Skin(), steel: new Skin(), letters: new Skin(), stickers: new Skin() };
 }
 /** The polished lip of a wheel in several pieces: from the edge over a step down to the ring where the disc is bolted on. to: [radius, depth] of the ring's inner end. */

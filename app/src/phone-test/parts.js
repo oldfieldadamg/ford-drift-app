@@ -1,5 +1,6 @@
 // Where the time of a picture goes on this device: the same place drawn again and again, each time without one part. For the phone test, because none of our computers has such a graphics chip.
 // Every picture is waited for (one point is read back), so these times add up script and graphics chip, which work side by side while playing.
+import { tryPicture } from '../core/quality.js';
 
 /** What is left out or drawn in another way. set({ renderer, opts }) returns what puts it back. */
 export const PARTS = {
@@ -7,10 +8,10 @@ export const PARTS = {
   'without the cabin': ({ renderer }) => { renderer.cabin.visible = false; return () => { renderer.cabin.visible = true; }; },
   'without the landscape': ({ renderer }) => { renderer.scene.visible = false; return () => { renderer.scene.visible = true; }; },
   'without new shadows': ({ renderer }) => { const suns = renderer.scene.children.filter(o => o.isDirectionalLight && o.castShadow); for (const s of suns) s.shadow.autoUpdate = false; return () => { for (const s of suns) s.shadow.autoUpdate = true; }; },
-  'without glow and streaks': ({ opts }) => { const { glow, rush } = opts; opts.glow = opts.rush = false; return () => { Object.assign(opts, { glow, rush }); }; },
+  'without glow and streaks': ({ opts }) => { const { rush } = opts, back = tryPicture({ glow: false }); opts.rush = false; return () => { opts.rush = rush; back(); }; },
   'without moving dials': () => () => {}, // see still
   'with fewer points': () => () => {}, // see share
-  'with every point': ({ opts }) => { const { rebuild } = opts; opts.rebuild = false; return () => { opts.rebuild = rebuild; }; },
+  'with every point': () => tryPicture({ rebuild: false }),
   'cabin with every point': ({ renderer }) => { renderer.behind = true; return () => { renderer.behind = false; }; }, // as up to 7.0
 };
 const still = 'without moving dials', share = { 'with fewer points': 0.66 };

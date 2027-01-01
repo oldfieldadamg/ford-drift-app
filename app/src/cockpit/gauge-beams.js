@@ -1,5 +1,6 @@
 // The gauges of the AE86 coupe with the BEAMS engine: those of Adam's own model of it, drawn after a straight picture of the model, see docs/gauges.md. All places are in the pixels of that picture.
-// Its rev counter, temperature, fuel and oil gauges had their hands beside their dials; here they sit in the middle of them. Fuel, temperature, oil and mileage do not move: the game has no such numbers.
+// The model's rev counter ends at 8 with red from 7.5; here at 9 with red from the car's own redline, 8,200 rpm.
+// The model's rev counter, temperature, fuel and oil gauges had their hands beside their dials; here they sit in the middle of them. Fuel, temperature, oil and mileage do not move: the game has no such numbers.
 import { around, glow, line, ring, shape, tick, words } from './gauge-paint.js';
 
 const WIDE = 1536, HIGH = 527, WHITE = '#dcdcd8', GREY = '#8a8b88', RED = '#d8432f', FACE = '#0e0e0f', NEEDLE = '#e8a75c';
@@ -40,12 +41,12 @@ const LAMPS = [
 ];
 
 export const beams = {
-  top: 8, size: [WIDE, HIGH],
+  top: 9, size: [WIDE, HIGH],
   back(ctx, now) {
     ctx.fillStyle = glow(ctx, WIDE / 2, HIGH * 0.45, WIDE * 0.6, [[0, '#131314'], [1, '#09090a']]); ctx.fillRect(0, 0, WIDE, HIGH); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
     // Rev counter.
-    for (let i = 0; i <= now.max * 10; i++) { const big = i % 10 === 0, half = i % 5 === 0, hot = i >= 75; tick(ctx, ...REVS, revsAt(i / 10, now.max), big ? 173 : half ? 181 : 188, 205, hot ? RED : WHITE, big ? 5 : half ? 3 : 2.2); }
-    ring(ctx, ...REVS, 209, 216, revsAt(7.5, now.max), 111, RED);
+    for (let i = 0; i <= now.max * 10; i++) { const big = i % 10 === 0, half = i % 5 === 0, hot = i * 100 >= now.red; tick(ctx, ...REVS, revsAt(i / 10, now.max), big ? 173 : half ? 181 : 188, 205, hot ? RED : WHITE, big ? 5 : half ? 3 : 2.2); }
+    ring(ctx, ...REVS, 209, 216, revsAt(now.red / 1000, now.max), 111, RED);
     for (let i = 0; i <= now.max; i++) { const [x, y] = around(...REVS, revsAt(i, now.max), 143); say(ctx, String(i), x, y, 24); }
     say(ctx, 'TWIN CAM 16 VALVE', 347, 187, 12.5); say(ctx, 'x1000 RPM', 347, 366, 17);
     // Speedometer: mph outside, km/h inside.

@@ -26,7 +26,7 @@ test('nothing is looked for in three.js that the build writes differently', () =
       for (const [, , wanted] of text.matchAll(/\bShaderChunk\.\w+\.replace\((['`])(.*?)\1,/g)) if (transform(wanted, `/app/src/${folder}/${name}`).code !== wanted) lost.push(`${folder}/${name}: ${wanted}`);
     }
   }
-  assert.deepEqual(lost, ['render/renderer.js: vec3 CustomToneMapping( vec3 color ) { return color; }']); // the tone curve: no released game has had it, and with it every track looks different, so that is Adam's to decide
+  assert.deepEqual(lost, []);
 });
 
 test('what changes marks the alpha, with the texture before where there is one', () => {

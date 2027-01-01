@@ -1,11 +1,12 @@
 // What stands on the picture before a run and after it: thin type without boxes, the outline of the track, three figures, and a few buttons. src/bookend-shots.js says when.
+import { placeOf } from '../core/layouts.js';
 import { button, el } from './dom.js';
 import './bookend.css';
 
 /** Where the real tracks are. */
 const PLACES = {
   suzuka: 'Mie, Japan', spa: 'Stavelot, Belgium', nurb: 'N\u00fcrburg, Germany', brands: 'Kent, England', zandvoort: 'North Holland, Netherlands', rbring: 'Styria, Austria', tsukuba: 'Ibaraki, Japan', laguna: 'California, USA', roadatlanta: 'Georgia, USA', lydden: 'Kent, England',
-  mcentral: 'Detroit, Michigan', mctoday: 'Detroit, Michigan', burnyard: 'Irwindale, California', irwindale: 'Irwindale, California', m1concourse: 'Pontiac, Michigan', ebisukita: 'Fukushima, Japan', ebisunishi: 'Fukushima, Japan', ebisuminami: 'Fukushima, Japan', motorland: 'Aomori, Japan', haruna: 'Gunma, Japan', irohadown: 'Tochigi, Japan', irohaup: 'Tochigi, Japan', motorlandsp: 'Aomori, Japan', ddc: 'Dearborn, Michigan', woodward: 'Royal Oak, Michigan',
+  mcentral: 'Detroit, Michigan', mctoday: 'Detroit, Michigan', burnyard: 'Irwindale, California', irwindale: 'Irwindale, California', m1concourse: 'Pontiac, Michigan', ebisukita: 'Fukushima, Japan', ebisunishi: 'Fukushima, Japan', ebisuminami: 'Fukushima, Japan', motorland: 'Aomori, Japan', haruna: 'Gunma, Japan', irohadown: 'Tochigi, Japan', irohaup: 'Tochigi, Japan', motorlandsp: 'Aomori, Japan', ddc: 'Dearborn, Michigan', usair: 'Shawano, Wisconsin', grange: 'Apple Valley, California', woodward: 'Royal Oak, Michigan',
 };
 const NAMES = { start: 'Start', tune: 'Setup', next: 'Next track', retry: 'Again', more: 'More' };
 
@@ -26,7 +27,7 @@ export function createCard(body, onPress) {
   }
   box.addEventListener('click', () => { if (box.className === 'before') onPress('start'); });
   return {
-    box, placeOf: id => PLACES[id],
+    box, placeOf: id => PLACES[placeOf(id)],
     /** The part of the screen where the car is to be seen. */
     free: () => seen.getBoundingClientRect(),
     /** card: from introOf(). track: its id, for the outline. */

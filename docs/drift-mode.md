@@ -27,11 +27,13 @@ Score, zones, readouts, music, camera, opponents and records keep following the 
 
 The switch is `angle` in the tune, 1 or 0, missing until the player touches it and gone again once it says what is usual there. Off in the Drift game type only takes the 65 degrees and the slider for Ackermann away ("Ackermann" in `docs/suspension.md`): the front wheels then turn as far as the car's published turning circle says (33 to 37 degrees, `factoryLock()` in `tyres.js`).
 
-Formula cars have no Drift drive mode, so in the Drift game type they start without the kit: drift tires, but the 24 degrees of their own.
+Formula cars do not drift (Adam, Jan 1, 2027: "Remove f1 from drift just in case"): no Drift game type or tandem, no Drift drive mode, no angle kit; Practice goes on with grip. `garage.drifts()` says so, `suited()` in `core/sides.js` turns Drift into Time trial for such a car, and who picks Drift with it gets the last road car that does (`drifter()`). Opponents and the drag rival are not affected.
 
-It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, with v4.8's older tires outside the Drift game type, and in the recordings (`as48`). The other car of a tandem run always has its kit.
+It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, and with the older tires (Settings, Developer) outside the Drift game type. The other car of a tandem run always has its kit.
 
 ## Why not only the steering angle
+
+The other mode for asphalt is Grip: the car as it comes. Up to 7.1 it was three, Sport / Track, Stock and Drag, which differed only in made-up grip (20 and 25% more, or none), without any part fitted. Adam had that removed on Dec 31. What is left of them in saves: `physics/one-grip.js`.
 
 Up to 7.0 the game type chose tires, differential and launch and the drive mode the 65 degrees. They could disagree: Drift with the Stock drive mode had 35 degrees, a time trial with the Drift mode 65 degrees on road tires.
 
@@ -46,7 +48,7 @@ The angle alone does not make a car drift there. A handbrake turn, then full gas
 | and 65 degrees | 2 (27) | 0 (22) | 1 (20) |
 | and welded differential | 0 (29) | 0 (22) | 0 (22) |
 
-What differs is in the tires and the steering: `road.js` gives every tire 1.25 times its published grip (Drift: exactly that) and the rear ones 1.2 times the front ones' sideways, and once the tail slides its help takes the wheel, where in Drift the hand changes the slide. So a car with the angle kit corners slower in a time trial: the Mustang holds 0.79 g at 60 mph instead of 0.96.
+What differs is in the tires and the steering: both give every tire its published grip (up to 7.1 `road.js` gave 1.25 times that), but `road.js` gives the rear ones 1.2 times the front ones' sideways, and once the tail slides its help takes the wheel, where in Drift the hand changes the slide. So a car with the angle kit corners slower in a time trial.
 
 ## Tried and dropped: more steering of one's own at low help
 

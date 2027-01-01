@@ -11,7 +11,7 @@ const codeOf = async page => (await page.textContent('.report .code')).replace('
 const measure = (page, url) => page.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); [c.width, c.height] = [i.width, i.height]; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, i.width, i.height).data; let sum = 0; for (let k = 0; k < d.length; k += 40) sum += d[k + 1]; return [i.width, i.height, Math.round(sum / (d.length / 40))]; }, url);
 
 async function fromRun(tools) {
-  const { check, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { driver: 'Ann Lee', opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  const { check, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { driver: 'Ann Lee', opts: { a2hs: 1, time: 90 }, track: 'depot' });
   await page.click(press('start'));
   await driving(page);
   await page.keyboard.down('KeyW');
@@ -31,7 +31,7 @@ async function fromRun(tools) {
   await title(page, 'Thank you, it is sent');
   if (shots) await page.screenshot({ path: path.join(shots, 'report-sent.png') });
   const r = server.get(`reports/${await codeOf(page)}`), facts = JSON.parse(r.facts), trail = JSON.parse(r.trail), [w, h, light] = await measure(page, r.pic);
-  check('the report has the words, the run, the device, errors and the last seconds', r.text === `${TEXT} wasd rfcm` && facts.where === 'play' && facts.run.track === 'fair' && facts.car.id === 'mustang' && /Chrome/.test(facts.device.browser) && facts.errors.some(e => e.text === 'made up') && !/failed/.test(r.facts) && trail.rows.length > 5 && trail.rows.at(-1)[5] > 5 && !/Ann Lee/.test(JSON.stringify(r)), `${r.facts.length} + ${r.trail.length} characters`);
+  check('the report has the words, the run, the device, errors and the last seconds', r.text === `${TEXT} wasd rfcm` && facts.where === 'play' && facts.run.track === 'depot' && facts.car.id === 'mustang' && /Chrome/.test(facts.device.browser) && facts.errors.some(e => e.text === 'made up') && !/failed/.test(r.facts) && trail.rows.length > 5 && trail.rows.at(-1)[5] > 5 && !/Ann Lee/.test(JSON.stringify(r)), `${r.facts.length} + ${r.trail.length} characters`);
   check('the picture shows the run', w >= 400 && Math.abs(w / h - 1000 / 620) < 0.01 && light > 30 && light < 240, `${w} x ${h}, brightness ${light}, ${Math.round(r.pic.length / 1000)} KB`);
   await page.click(press('report-done'));
   await page.keyboard.press('Escape');
@@ -42,7 +42,7 @@ async function fromRun(tools) {
 }
 
 async function later(tools) {
-  const { check, origin } = tools, server = filled(), { page } = await open(tools, server, { track: 'fair' });
+  const { check, origin } = tools, server = filled(), { page } = await open(tools, server, { track: 'depot' });
   server.fail(503);
   await page.click(press('page-help'));
   await page.click(press('help-report'));
@@ -90,10 +90,10 @@ async function noStart({ check, newPage, origin }) {
 
 /** The page before this one ended without a word, in the middle of a run. */
 async function endedPage(tools) {
-  const { check, origin, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair' });
+  const { check, origin, shots } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'depot' });
   const box = JSON.parse(await page.evaluate(() => localStorage.getItem('frd_next_last')));
   // a run, and its real note put back as if the page had not been able to say goodbye. A made-up one once hid that the car's place had taken the place of the time, so that nobody was ever asked.
-  await page.goto(`${origin()}?track=fair&mode=drift&car=mustang`);
+  await page.goto(`${origin()}?track=depot&mode=drift&car=mustang`);
   await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('frd_next_last') || '{}'); return n.where === 'driving' && n.n > 1; }, null, WAIT);
   const left = await page.evaluate(() => localStorage.getItem('frd_next_last'));
   await page.goto(await page.evaluate(() => [...document.styleSheets].find(s => s.href).href)); // a file of the same address that takes no notes
@@ -105,7 +105,7 @@ async function endedPage(tools) {
   await page.click('dialog.ask button:has-text("SEND")');
   await page.waitForFunction(() => /Thank you/.test(document.querySelector('dialog.ask strong')?.textContent), null, WAIT);
   const words = await page.textContent('dialog.ask'), r = server.get(`reports/${/code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10)}`), facts = r && JSON.parse(r.facts), bad = problems.filter(t => !/^40[34] /.test(t));
-  check('after a page that ended by itself the player is asked, and its last note is sent', box.where === 'menu' && gone && quiet && JSON.stringify(facts?.ended) === left && facts.ended.steps.some(t => t[1] === 'track fair') && /driving on fair, [\d.]+ s/.test(r.text) && !bad.length, bad[0] || words);
+  check('after a page that ended by itself the player is asked, and its last note is sent', box.where === 'menu' && gone && quiet && JSON.stringify(facts?.ended) === left && facts.ended.steps.some(t => t[1] === 'track depot') && /driving on depot, [\d.]+ s/.test(r.text) && !bad.length, bad[0] || words);
   await page.click('dialog.ask button');
   await page.reload();
   await page.waitForFunction(() => localStorage.getItem('frd_next_last'), null, WAIT); // it takes notes again, so it has looked at the last one
@@ -116,7 +116,7 @@ async function endedPage(tools) {
 
 /** ?phonetest: the game drives its scenes by itself, sends the numbers, and changes nothing the player has. */
 async function phoneTest(tools) {
-  const { check, shots, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'fair', gm: { mode: 'drift', tandem: false, practice: false } }, [780, 360]);
+  const { check, shots, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'depot', gm: { mode: 'drift', tandem: false, practice: false } }, [780, 360]);
   const kept = await page.evaluate(() => localStorage.getItem('ford_racing_drift_next'));
   await page.goto(`${origin()}?phonetest#test`);
   await page.waitForFunction(() => /phone test/i.test(document.querySelector('dialog[open] strong')?.textContent), null, WAIT);

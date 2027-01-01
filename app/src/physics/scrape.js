@@ -25,7 +25,7 @@ function throwOff(sim, c, T, { x, y, h, up }, [vx, vy], away = [0, 0]) {
   };
   for (; S.chips >= 1; S.chips--) {
     const k = 0.2 + 0.6 * rnd(), way = rnd() * 6.283, wide = 0.3 + 0.9 * rnd();
-    fly(vx * k + Math.cos(way) * wide, vy * k + Math.sin(way) * wide, 0.5 + 1.8 * rnd(), { size: 0.06 + 0.2 * rnd() ** 3, tint: T.rocks || T.park || T.endless ? RED : GREY });
+    fly(vx * k + Math.cos(way) * wide, vy * k + Math.sin(way) * wide, 0.5 + 1.8 * rnd(), { size: 0.06 + 0.2 * rnd() ** 3, tint: T.park || T.endless ? RED : GREY });
   }
   for (; S.sparks >= 1; S.sparks--) {
     const k = 0.7 * rnd(), way = rnd() * 6.283, wide = rnd() * Math.min(0.7 * fast, 3), off = rnd(); // torn off the moving steel, and soon behind it
@@ -41,7 +41,7 @@ export function scrape(sim, c, T, s, dt) {
   rub.power = 0;
   const x = rub.x * METRE, y = -rub.y * METRE, on = terrainAt(T, x, y, c.gi);
   const under = groundAt(sim, T, x, y, on);
-  if (under.deep > 0 || under.wood || on.ty === 'water' || T.water?.depth(rub.x, -rub.y) > 0 || !T.rocks && !T.park && !T.endless && T.course && obstacleAt(x, y)?.on.kind !== 'rocks') return; // nor on the logs of the proving ground
+  if (under.deep > 0 || under.wood || on.ty === 'water' || T.water?.depth(rub.x, -rub.y) > 0 || !T.park && !T.endless && T.course && obstacleAt(x, y)?.on.kind !== 'rocks') return; // nor on the logs of the proving ground
   S.chips = Math.min(12, S.chips + power / 500 * dt + (knock > 0.5 ? knock * 4 : 0));
   if (rub.under && Math.hypot(rub.vx, rub.vy, rub.vz) > SPARKS) S.sparks = Math.min(12, S.sparks + Math.min(power / JOULE, MOST) * dt);
   throwOff(sim, c, T, { x, y, h: rub.z * METRE, up: 0.4 }, [rub.vx, -rub.vy]);

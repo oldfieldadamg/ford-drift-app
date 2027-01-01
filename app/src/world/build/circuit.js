@@ -14,9 +14,9 @@ import { growConcourse, layConcourse, openConcourse, raiseConcourse } from './co
 import { growDearborn, layDearborn, openDearborn, raiseDearborn } from './dearborn.js';
 import { METRE as PERSON } from './people.js';
 import { placePosts } from './posts.js';
+import { growRaceway, layRaceway, openRaceway, raiseRaceway } from './raceway.js';
 import { buildRoads } from './road.js';
 import { buildSpeedway } from './speedway.js';
-import { v26Scene } from './roadside.js';
 import { triangles } from './touge.js';
 import { buildTown, closeTown, drawStreet, openTown, townLayer } from './town.js';
 import { drawFront, drawRoof, frontOf, landmarks, shopOf } from './town-shops.js';
@@ -58,7 +58,7 @@ function buildLand(X, land, lane, woods) {
     if (!more && s > (rough ? ROUGH_CELLS : LEAST)) {
       const most = d < 60 ? 2 : d < 300 ? 4 : d < 1000 ? 8 : d < 4000 ? 16 : 64;
       more = s > most;
-      if (!more) more = bent(i, j, s, d < 200 || own ? 0.4 : map ? Math.min(2.5, 0.8 + (d - 200) * 0.0035) : 0.8 + (d - 200) * 0.0035);
+      if (!more) more = bent(i, j, s, d < 200 || own ? 0.4 : map && d < 4000 ? Math.min(2.5, 0.8 + (d - 200) * 0.0035) : 0.8 + (d - 200) * 0.0035);
       if (!more && map) more = map(X_(i), Z_(j), s);
       if (!more && d < 3000) more = s >= 16 ? land.busy(X_(i), Z_(j), s / 16) : s > (d < 100 ? 1 : d < 500 ? 2 : 4) && land.near(x, z) < reach;
       if (!more && d < 1500 && s > (d < 500 ? 2 : 4)) more = lane(x, z, 300) < reach;
@@ -69,11 +69,11 @@ function buildLand(X, land, lane, woods) {
   };
   visit(0, 0, 2 ** TOP);
 
-  const rock = [0.42, 0.39, 0.34], floor = mix(E.ground, [0.12, 0.17, 0.08], 0.62), COLOURS = [null, [0.74, 0.66, 0.49], [0.47, 0.4, 0.3], E.trap, E.asphalt.map(v => v * 1.12)];
+  const rock = X.rock || [0.42, 0.39, 0.34], floor = mix(E.ground, [0.12, 0.17, 0.08], 0.62), COLOURS = [null, [0.74, 0.66, 0.49], X.trail || [0.47, 0.4, 0.3], E.trap, E.asphalt.map(v => v * 1.12)];
   const looks = createKept(), look = (x, z, kind) => { const i = (x - fromX) / U, j = (z - fromZ) / U; return Number.isInteger(i) && Number.isInteger(j) ? looks.of(i, j, kind, () => lookAt(x, z, kind)) : lookAt(x, z, kind); };
   const lookAt = (x, z, kind) => {
     const far = away(x, z, 7000), w = clamp(far / 16, 12, 400), dx = elevAt(T, x + w, z) - elevAt(T, x - w, z), dz = elevAt(T, x, z + w) - elevAt(T, x, z - w), l = Math.hypot(dx, 2 * w, dz), n = [-dx / l, 2 * w / l, -dz / l];
-    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13];
+    let colour = kind === 4 && X.pave ? X.pave(x, z) : COLOURS[kind]; if (!kind && X.lawn?.(x, z)) colour = [0.24, 0.42, 0.13]; if (!kind) colour ||= X.field?.(x, z);
     if (!colour) {
       const d = far, mown = clamp(1 - (d - 40) / 160, 0, 1), p = patches(x / 260, z / 260, 71);
       colour = mix(mix(mix(E.ground, E.runoff, mown), floor, woods(x, z) * (1 - mown * 0.8)), rock, clamp((0.8 - n[1]) / 0.2, 0, 1) * 0.7).map(c => c * (0.93 + 0.14 * p));
@@ -115,10 +115,10 @@ function buildLand(X, land, lane, woods) {
 
 /** The track, with its worn lane, and beside it a strip of grass that runs down into the ground: so nothing of the ground, which is made of larger squares, shows on the road or leaves a gap beside it. step: 4 for the one seen from afar. */
 function drawRoad(X, step = 1) {
-  const { T, main, at, hw, n, asp, E } = X, off = new Float32Array(n), up = [0, 1, 0], rub = asp.map((v, k) => v * (k === 2 ? 0.86 : 0.84)), y = 0.3;
+  const { T, main, at, hw, n, asp, E } = X, off = new Float32Array(n), up = [0, 1, 0], rub = asp.map((v, k) => v * (k === 2 ? 0.86 : 0.84)), y = 0.3, own = X.site?.kind === 'raceway'; // its asphalt has no lap painted on it
   for (let i = 0; i < n; i++) { let s = 0; for (let j = -12; j <= 12; j++) s += T.kap[((i + j) % n + n) % n]; off[i] = clamp(-s / 25 * hw * 260, -hw * 0.5, hw * 0.5); }
   const side = (i, s) => (T.circuit.map.at(...at(i, 0, s * (hw + 12))) === 4 ? [E.asphalt.map(v => v * 1.12), 12] : [E.runoff, 16]);
-  const line = i => [[-hw - 16, -5, ...side(i, -1)], [-hw, y, ...side(i, -1)], [-hw, y, asp, 12], [off[i] - hw * 0.42, y, asp, 12], [off[i], y, rub, 12], [off[i] + hw * 0.42, y, asp, 12], [hw, y, asp, 12], [hw, y, ...side(i, 1)], [hw + 16, -5, ...side(i, 1)]].map(([o, h, c, m]) => { const p = at(i, 0, o); return [[p[0], h + (X.above ? X.above(...p, i) : 0), p[1]], up, c, m]; });
+  const line = i => [[-hw - 16, -5, ...side(i, -1)], [-hw, y, ...side(i, -1)], [-hw, y, asp, 12], [off[i] - hw * 0.42, y, asp, 12], [off[i], y, rub, 12], [off[i] + hw * 0.42, y, asp, 12], [hw, y, asp, 12], [hw, y, ...side(i, 1)], [hw + 16, -5, ...side(i, 1)]].map(([o, h, c, m]) => { const p = at(i, 0, o); if (own && m === 12) c = X.pave(...p); return [[p[0], h + (X.above ? X.above(...p, i) : 0), p[1]], up, c, m]; });
   for (let i = 0, a = line(0); i < n; i += step) { const b = line(i + step >= n ? 0 : i + step); for (let k = 0; k < 8; k++) if (k !== 1 && k !== 6 && !(X.bridge?.(i) && k % 7 === 0)) { main.v(...a[k]); main.v(...b[k]); main.v(...b[k + 1]); main.v(...a[k]); main.v(...b[k + 1]); main.v(...a[k + 1]); } a = b; }
 }
 
@@ -319,7 +319,7 @@ function plant(X, wood, free) {
     const d = wide.get(key); return d - off > 4500 || d - off > 3000 && d + off < 4500 ? d : away(x, z);
   };
   wood.each((x, z, tall, dense, G) => {
-    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
+    const d = about(x + G / 2, z + G / 2), n = (T.circuit.core ? 1.9 : X.site?.kind === 'raceway' ? 1.5 : 1) * (dense ? (d < 350 ? 2.6 : d < 900 ? 1.7 : d < 2200 ? 0.9 : d < 4500 ? 0.4 : 0.22) : d < 2200 ? 0.9 : 0.35); // the films of Michigan Central show about twice as many as one tree for each square of the tree heights
     for (let k = 0; k < n; k++) if (hash(x, z, 100 + k) < n - k) spots.push([Math.round(x + G * hash(x, z, 110 + k)), Math.round(z + G * hash(x, z, 120 + k)), tall * (0.72 + 0.34 * hash(x, z, 130 + k)), d]);
   });
   const thin = Math.min(1, MOST / Math.max(1, spots.length)), own = spots.filter(([x, z, , d]) => (d < 400 || hash(x, z, 140) < thin) && free(x, z, d < 60 ? 14 : 8));
@@ -333,7 +333,7 @@ function plant(X, wood, free) {
     if (T.circuit.core?.speedway && !Number.isNaN(X.ground.y(x, z))) continue; // its trees are in the core's own list
     if (T.cruise && inTheWay(X, x, z, tall * METRE * 0.34, tall < 9 ? d : 1e3)) continue;
     const y = elevAt(T, x, z), g = 0.8 + 0.32 * hash(x, z, 2);
-    if (tall >= 4.2 && d < 3000 && edgeAt(T, x, z) < 340) X.trunks.push([x, z, 3]);
+    if (tall >= 4.2 && d < 3000 && (edgeAt(T, x, z) < 340 || X.site?.kind === 'raceway' && d < 700)) X.trunks.push([x, z, 3]);
     if (!X.groves) { const h = tall * METRE, c = [0.17 * g, 0.29 * g, 0.12 * g]; if (d < 1500) main.lathe([[h * 0.3, h * 0.18], [h * 0.36, h * 0.45], [0, h]], 5, c, 0, x, y, z); continue; }
     if (tall < 4.2) { const [kind] = pick(grove.bushes, hash(x, z, 53)), t = grove.wash || [1.22, 1.22, 1.16]; X.trees.push({ x, y: y - 1.5, z, kind, tall: tall * METRE, turn: hash(x, z, 7) * 6.283, tint: [t[0] * g, t[1] * g, t[2] * g, 0], bush: true }); continue; }
     // the kind that grows about as tall as the tree there, more likely the more there are of it
@@ -373,15 +373,15 @@ function tilt(T, a) {
 /** X: from scene.js. */
 export function buildCircuit(X) {
   const { T, main, rec, chunks } = X, land = T.circuit.map, lane = laneEdge(T), wood = woodsOf(T.circuit), lift = layer => { tilt(T, main.a); chunks.add(main.a, T, layer); main.a.length = 0; };
-  rec.off++; X.map = keepOff(X); bridge(X); const [open, lay, raise, grow] = T.circuit.grounds ? [openDearborn, layDearborn, raiseDearborn, growDearborn] : [openConcourse, layConcourse, raiseConcourse, growConcourse]; if (T.circuit.site) open(X);
+  rec.off++; X.map = keepOff(X); bridge(X); const [open, lay, raise, grow] = T.circuit.site?.kind === 'raceway' ? [openRaceway, layRaceway, raiseRaceway, growRaceway] : T.circuit.grounds ? [openDearborn, layDearborn, raiseDearborn, growDearborn] : [openConcourse, layConcourse, raiseConcourse, growConcourse]; if (T.circuit.site) open(X);
   if (T.circuit.core?.lawn) { const l = T.circuit.core.lawn.map(pairs); X.lawn = (x, z) => l.some(p => inPolygon(p, x, z)); }
   buildLand(X, land, lane, wood.woods);
   const far = T.cruise ? townLayer(X) : undefined;
-  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : T.circuit.core.speedway ? buildSpeedway : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); v26Scene(X); X.onGround(main.a); X.flushWide(); } else {
+  if (T.circuit.core) { X.triangles = triangles; (T.circuit.core.yard ? buildBurnYard : T.circuit.core.speedway ? buildSpeedway : buildCentral)(X, X.flushWide); drawLanes(X, lanesOf(T)); lift(); X.onGround(main.a); X.flushWide(); } else {
     const road = T.cruise ? drawStreet : drawRoad;
     road(X, T.cruise ? 2 : 1); lift(() => CLOSE); road(X, T.cruise ? 8 : 4); lift(() => ROUGH);
     if (T.cruise) openTown(X); else buildRoads(X);
-    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else if (!T.circuit.grounds) { drawBoards(X); v26Scene(X); } if (X.site) { if (T.circuit.grounds) lift(); lay(X); } lift(T.circuit.grounds ? () => MARKS : undefined);
+    drawLanes(X, lanesOf(T)); if (T.cruise) { lift(far); buildTown(X); closeTown(X, T); } else if (!T.circuit.grounds) { drawBoards(X); } if (X.site) { if (T.circuit.grounds) lift(); lay(X); } lift(T.circuit.grounds ? () => MARKS : undefined);
   }
   drawWalls(X); lift(() => SMALL);
   drawBridge(X); drawBuildings(X); drawStands(X); drawWater(X); if (X.site) raise(X); X.flushWide(far); if (T.cruise) closeTown(X, null);

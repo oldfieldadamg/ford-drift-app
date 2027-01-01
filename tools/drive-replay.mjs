@@ -47,7 +47,7 @@ export async function replayChecks({ newPage, origin, check, shots }) {
   const again = await page.waitForFunction(() => !game.paused && !game.replay.ready && game.sim.mode === 'play', null, { timeout: 20000 }).then(() => true, () => false);
   check('at its end the replay waits, and RETRY starts a new run', over && again, `${over}, ${again}`);
   const other = await page.evaluate(async () => {
-    await game.open({ car: 'mustang', track: 'fair', mode: 'ta', weather: { sky: 'clear', tod: 'day' } });
+    await game.open({ car: 'mustang', track: 'depot', mode: 'ta', weather: { sky: 'clear', tod: 'day' } });
     game.pause(true);
     game.sim.state.cd = 0.01;
     await game.advance(6, () => ({ steer: 0, throttle: 1, brake: 0 }));

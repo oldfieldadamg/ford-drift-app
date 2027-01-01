@@ -12,7 +12,7 @@ import { clamp } from '../physics/util.js';
 const G = 9.81, STEP = 1 / 50;
 /** Everything about car and road that stays the same for the next moment. */
 export function carNow(sim, b, gS) {
-  const { P } = sim, K = forDrift(sim, false), g = v46Geo(sim, b), m = clamp(+P.mass || 1500, 500, 4500), v = Math.hypot(b.vx, b.vy) * V4PU, mu = slideGrip(sim, b, gS, v / V4PU), M = b.v4pM, S = b.v4pS, E = b.v4pE;
+  const { P } = sim, K = forDrift(false), g = v46Geo(sim, b), m = clamp(+P.mass || 1500, 500, 4500), v = Math.hypot(b.vx, b.vy) * V4PU, mu = slideGrip(sim, b, gS, v / V4PU), M = b.v4pM, S = b.v4pS, E = b.v4pE;
   const wheels = b.w46 ? b.w46.w[P.drive === 'fwd' ? 0 : 1] : v, scratch = { v4pB: b.v4pB && { ...b.v4pB, r: 1 } }, gear = S?.g || 0, vk = E?.vk || 1, mass = M ? m / (M.kg * (E.m || 1)) : 1;
   const ch = b.chassis, how = ch?.squat;
   return {

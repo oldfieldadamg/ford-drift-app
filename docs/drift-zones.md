@@ -13,8 +13,6 @@ How the pros place and score zones, and what the game makes of it. Written Dec 3
 | `app/test/judged-driver.js`, `tools/drift-zones.mjs` | a driver with the player's own controls who drives the runs |
 | `app/test/pro-courses.js` | three official Drift Masters courses, traced by hand from their drawings, to compare with |
 
-v4.8's zones (`v26Zones` in `score.js`, `v26Scene` in `roadside.js`) stay for its recordings (`as48`).
-
 ## What the pros do
 
 The line of a judged run is **not a racing line**. A racing line goes outside, inside, outside in every bend. A drift car stays at the outside all the way round a long bend, comes to the inside only in fast wide ones, and crosses the road where it changes sides.

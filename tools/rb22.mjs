@@ -2,7 +2,7 @@
 //   node tools/rb22.mjs 2026_redbull_rb22.glb        then node tools/car-shade.mjs redbull_rb22_2026. Needs Python with Pillow and numpy
 // The file (31 MB) is not in the repo. "2026 Redbull RB22" by Dave Love, CC BY 4.0:
 // https://sketchfab.com/3d-models/2026-redbull-rb22-0a3d24a58e0549d591a5a48c22eec383
-// v4.8 and the recordings go on using cars/Red_Bull_RB22_2026_F1.drcar.json, which has the same size and wheels.
+// v4.8 goes on using cars/Red_Bull_RB22_2026_F1.drcar.json, which has the same size and wheels.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

@@ -9,8 +9,8 @@ import { data } from './load.js';
 const DT = 1 / 120, G = 99.6, TRUCK = 'f150_raptor_r';
 
 /** A car on endless dirt. height: of the ground, at this many units from the start. */
-function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}, as48 = false, opts = {} }) {
-  const sim = createSim({ ...data, anyCar: true, random: () => 0.5, as48, save: { opts }, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
+function onDirt({ car = TRUCK, mph = 0, height = () => 0, mode = 'ta', tune = {}, opts = {} }) {
+  const sim = createSim({ ...data, anyCar: true, random: () => 0.5, save: { opts }, onEvent: (type, d) => { if (type === 'error') throw d.error; } }), at = 5e5;
   sim.start({ car, track: 'offroad', mode });
   const T = sim.track, c = sim.state;
   Object.assign(T, { feat: [], elev: { f: (x, y) => height(x - at, y - at) + 1e4 }, surf: 'dirt', width: 2e6, ww: 1e6, wh: 1e6 });
@@ -206,12 +206,9 @@ test('earth piles up in front of tyres that slide sideways: with speed and depth
   const push = broadside(40, 0.25, c => c.w46.shoves[0]), peak = push.indexOf(Math.max(...push)); // the front tyre that goes ahead: it digs in and its wave grows. The one behind it soon runs in its furrow
   assert.ok(peak * DT > 0.15 && push[peak] > push[2] * 1.35, `from ${push[2].toFixed(2)} to ${push[peak].toFixed(2)} g after ${(peak * DT).toFixed(2)} s`);
 });
-test('in a corner on the road the piled up earth is only a little help, and on asphalt and in the recordings there is none', () => {
+test('in a corner on the road the piled up earth is only a little help', () => {
   const { c, drive } = onDirt({ mph: 45 });
   let most = 0;
   drive(3, { steer: 1, throttle: 0.4 }, s => { most = Math.max(most, s.w46.shoves.reduce((a, b) => a + b)); });
   assert.ok(most > 0 && most < 0.1, `${most.toFixed(3)} g`);
-  const old = onDirt({ mph: 45, as48: true });
-  old.drive(0.5, { steer: 1, throttle: 0.4 });
-  assert.ok(!old.c.w46?.shoves?.some(v => v), 'v4.8');
 });

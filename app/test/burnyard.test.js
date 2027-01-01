@@ -1,7 +1,6 @@
 // The Burn Yard: its size, the trailer that cars drive under, what gives way and what does not, and the ground as it is drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { v26Zones } from '../src/physics/score.js';
 import { createSim } from '../src/physics/sim.js';
 import { edgeAt } from '../src/physics/survey.js';
 import { elevAt } from '../src/physics/terrain.js';
@@ -16,7 +15,7 @@ import { data } from './load.js';
 
 const M = 10.17, CAR = 'nissan_silvia_s13_1992', sim = createSim(data), start = () => { sim.start({ car: CAR, track: 'burnyard', mode: 'drift' }); sim.state.cd = 0; return sim.state; }; start();
 const T = sim.track, { core } = T.circuit, [ox, oz] = core.origin, P = (e, n) => [ox + (e - 3.2) * M, oz - (n - 14) * M], off = (x, y) => roadQuery(null, T, x, y, 900).d; // P: metres as traced on the aerial picture
-const world = buildWorld({ key: 'burnyard', track: T, pad: sim.pad, zones: true, groves: 'california', dressed: { country: 'irwindale' }, countryside });
+const world = buildWorld({ key: 'burnyard', track: T, pad: sim.pad, groves: 'california', dressed: { country: 'irwindale' }, countryside });
 const put = (x, y, a, v = 0) => Object.assign(sim.state, { x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, av: 0, z: null, wheels: null });
 
 test('the yard is as large and as level as the real one, and the lap round the trailer stays on its asphalt', () => {
@@ -24,7 +23,7 @@ test('the yard is as large and as level as the real one, and the lap round the t
   const h = T.pts.map(p => elevAt(T, ...p) / M); assert.ok(Math.max(...h) - Math.min(...h) < 1.2, `${Math.max(...h) - Math.min(...h)} m`);
   for (const p of T.pts) assert.ok(edgeAt(T, ...p) < -3 * M);
   const long = core.containers.filter(c => c[3] === 40).length; assert.ok(long >= 6, `${long} containers of 40 ft`);
-  assert.equal(core.motorhomes.length, 3); assert.equal(v26Zones(T).length, 0);
+  assert.equal(core.motorhomes.length, 3);
 });
 
 test('nothing solid stands on the lap, and the collider file is what is drawn', () => {

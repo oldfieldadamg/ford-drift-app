@@ -1,13 +1,13 @@
 // The driving model without a screen, sound or browser. Everything it has to say goes to onEvent.
 import { createGuide } from './braking-zones.js';
-import { CAR } from './car-data.js';
-import { carFromPkg, colorOf, curCar, lookOf, refreshParams, tuneOf, v47Base } from './cars.js';
+import { carFromPkg, colorOf, curCar, lookOf, refreshParams, rideOf, v47Base } from './cars.js';
 import { standsOf } from './chassis.js';
 import { realWeight, v4pModelOf } from './drivetrain.js';
 import { createGarage, refit } from './garage.js';
 import { v4pShift, vtcManual } from './gearbox.js';
 import { hurtBy } from './hurt.js';
 import { askRange, hasLow, nextLocker, nextPressure, shiftLow } from './low-range.js';
+import { joinGrips } from './one-grip.js';
 import { shopMigrate, v48OffCtx, v51Drop } from './presets.js';
 import { aidsOf } from './road.js';
 import { gear, kitOf } from './parts.js';
@@ -19,10 +19,9 @@ import { step } from './step.js';
 import { createTuning } from './tuning.js';
 import { driftOn } from './drift-mode.js';
 import { v45Lock } from './tyres.js';
-import { clamp } from './util.js';
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
-const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, clutch: false };
+const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, clutch: false };
 
 /**
  * save       the player's save; copied, never changed. The working copy is sim.save
@@ -32,12 +31,11 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, c
  * drafts     { trackId: spec } of drawn tracks that are not in the save, for a test drive
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
- * as48       steer as v4.8 did, for the tests that compare the two
  * anyPart    every slider is open on every car, as in Free build: for tests of the physics
  * anyCar     road cars may drive on dirt too, as they could before 6.0: for tests of the physics
  * onEvent    (type, data): toast, note, mark, rut, clod, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, as48 = false, anyCar = false, anyPart = false } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, anyCar = false, anyPart = false } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
@@ -50,9 +48,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
-  Object.assign(sim, { as48, anyCar, anyPart });
-  if (!as48) for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
-  if (!as48) shopMigrate(sim);
+  Object.assign(sim, { anyCar, anyPart });
+  for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
+  joinGrips(sim);
+  shopMigrate(sim);
   refreshParams(sim);
   ready = true;
 
@@ -123,8 +122,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get car() { return this.dressOf(curCar(sim)); },
     /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. */
     dressOf(c) {
-      const own = tuneOf(sim, c.id)?.ride, ride = Number.isFinite(+own) ? +own : +(c.base?.ride ?? CAR.base.ride);
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: clamp(ride || 0, -40, 100), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: rideOf(sim, c), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

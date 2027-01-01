@@ -61,7 +61,7 @@ export function lineShape(T) {
   return (T._lineShape = { x, y, ds, kap, way });
 }
 
-/** On a road with hills: how camber and crests change what a car can do at point i of the line. side(i, v, most): sideways limit at this speed, from the limit on level ground. fall[i]: how much the slope helps the brakes. Null on level tracks and on dirt. */
+/** On a road with hills: how camber and crests change what a car can do at point i of the line. side(i, v, most): sideways limit at this speed, from the limit on level ground. fall[i]: how much the slope helps the brakes. light(i, v): the share of the brakes that is left where the road drops away and the wheels go light; in a dip they get no better. Null on level tracks and on dirt. */
 export function lineGround(T) {
   if (!T.elev || T.surf === 'dirt') return null;
   if (T._lineGround) return T._lineGround;
@@ -72,5 +72,5 @@ export function lineGround(T) {
     crest[i] = (2 * here - ahead - behind) / by / by / ONE_G;
     fall[i] = ONE_G * (ahead - behind) / 2 / by;
   }
-  return (T._lineGround = { fall, side: (i, v, most, still = most) => Math.max(5, Math.max(0.1 * most, most - Math.min(still, most) * v * v * crest[i]) + lean[i]) });
+  return (T._lineGround = { fall, light: (i, v) => clamp(1 - v * v * crest[i], 0.3, 1), side: (i, v, most, still = most) => Math.max(5, Math.max(0.1 * most, most - Math.min(still, most) * v * v * crest[i]) + lean[i]) });
 }

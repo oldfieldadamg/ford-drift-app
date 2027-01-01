@@ -1,7 +1,9 @@
 // Fetches data files. Each track and car is its own download.
 import { furnish } from '../cockpit/interiors/index.js';
 import { isPhone } from './device.js';
+import { pictureOf } from './quality.js';
 import { CARS, CRUISES, filesFor } from './choose.js';
+import { courseOf, layoutFrom, placeOf } from './layouts.js';
 import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
@@ -139,25 +141,25 @@ export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
     await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
-    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, false, own.lush);
+    const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
   if (isEndless(track)) return loadEndless(track, roam);
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
   const [solid, touge, survey, venue] = await Promise.all([
-    colliderFiles[`../../data/colliders/${track}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${track}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
+    colliderFiles[`../../data/colliders/${courseOf(track)}.json`](),
+    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${placeOf(track)}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
-    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc)$/.test(track) && meetCars(),
+    Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc|usair.*|grange.*)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
-    !/^(skid|motorlandsp|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
+    !/^(skid|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);
-  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: survey } }), ...(touge && { touge }) } };
+  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: layoutFrom(survey, track) } }), ...(touge && { touge }) } };
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */
 export async function loadFor({ track, mode, draft }, save) {
   if (mode === 'tandem') await import('../modes/partner.js').then(openTandem);
   const spec = draft || (Object.hasOwn(save?.custom || {}, track) && save.custom[track]);
-  return loadTrack(track, spec && { spec, lush: save.opts?.lush !== false }, save?.roam);
+  return loadTrack(track, spec && { spec, lush: pictureOf(save.opts || {}).lush }, save?.roam);
 }

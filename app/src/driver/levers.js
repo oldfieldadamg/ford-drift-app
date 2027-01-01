@@ -14,7 +14,6 @@ export const LEVERS = {
   toyota_ae86_trueno_coupe_beams: { knob: [3.31, 5.85, 0], foot: [3.65, 4.5, 0], from: -0.2, to: 0.7, boot: 0.75, rod: 0.4, gate: six },
   toyota_ae86_trueno: { knob: [3.3, 5.62, 0], foot: [3.6, 4.2, 0], from: -0.2, to: 0.7, boot: 0.85, rod: 0.4, gate: five },
   // A made-up car with a long, bent lever on the floor, and eight gears in the game
-  cartoon_sports_car_orig: { knob: [3.33, 7.2, 0], foot: [5.45, 4.9, 0], from: 0.45, to: 0.8, boot: 0.9, rod: 0.6, gate: { 0: [-2.2, 1], 1: [-1.5, 1], 2: [-1.5, -1], 3: [-0.5, 1], 4: [-0.5, -1], 5: [0.5, 1], 6: [0.5, -1], 7: [1.5, 1], 8: [1.5, -1] } },
   // Its ZF gearbox has first gear back beside reverse, and the other four as an H; the lever stands on the right sill, in an open gate
   ford_gt40_1968: { knob: [0.84, 5.42, 5.45], foot: [1.13, 3.95, 5.7], from: -0.6, to: -0.5, boot: 0.26, rod: 0.36, deep: 2, gate: { 0: [-1, 1], 1: [-1, -1], 2: [0, 1], 3: [0, -1], 4: [1, 1], 5: [1, -1] } },
 };

@@ -3,9 +3,10 @@ import { clamp } from '../physics/util.js';
 
 const FULL = 0.06, REST = 0.92, BRAKE_FULL = 0.94; // shares of the bar's height, from the top
 
-/** Bars or buttons, one bar or two. With opts.footTwo the brake gets its own bar on the other side outside Drift, to brake and accelerate together. */
+/** Bars or buttons, one bar or two. With opts.footTwo the brake gets its own bar on the other side outside Drift, to brake and accelerate together. On the Drag Strip there is always a bar for the gas and a plain button for the brake (Adam, Dec 31): a burnout and the start need both at once. */
 export function pedalLayout(opts, mode) {
   if (opts.pedals === 'buttons') return 'buttons';
+  if (mode === 'drag') return 'strip';
   return opts.footTwo && mode !== 'drift' ? 'two' : 'one';
 }
 

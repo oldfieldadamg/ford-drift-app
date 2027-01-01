@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { data, live } from './load.js';
 import { NEXT, RUNS, VALUES } from './online-cases.js';
 import { createServer } from './online-server.js';
-import { NUMBER, OLD_SEASONS, SEASON, VERSION } from '../src/core/version.js';
-import { TRACKS, modesFor } from '../src/core/choose.js';
+import { BOARDS, NUMBER, SEASON, VERSION } from '../src/core/version.js';
+import { TRACKS, judged, modesFor } from '../src/core/choose.js';
 import { boardFor, boardTracks, boardsFor, boardsOf, result } from '../src/online/boards.js';
 import { cardOf, createCommunity, outline } from '../src/online/community.js';
 import { readShared } from '../src/online/shared-track.js';
@@ -15,7 +15,7 @@ import { serverFor } from '../src/online/server.js';
 import { createStore } from '../src/online/store.js';
 import { createSim } from '../src/physics/sim.js';
 
-const { boards, next, values, sent } = live.online, specs = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec]));
+const { values, sent } = live.online, moved = o => JSON.parse(JSON.stringify(o).replaceAll('Fairlane Sweepers', 'Dearborn Depot').replace(/\bfair\b/g, 'depot')), { boards, next } = moved(live.online), specs = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec]));
 console.info = () => {}; // failures that are caught on purpose
 const storage = (start = {}) => { const all = { ...start }; return { all, getItem: k => all[k] ?? null, setItem(k, v) { all[k] = String(v); } }; };
 /** One player with a save of their own. */
@@ -26,9 +26,9 @@ function player(server, { save = {}, keep = storage(), season = 'v0.0', version 
 const refusal = (f, words) => assert.rejects(f, e => { assert.match(e.message, words); return true; });
 
 test('a run belongs on the same boards as in v4.8', () => {
-  const sim = createSim(data);
-  for (const [name, { c, done, secs, gm }] of Object.entries(RUNS)) assert.deepEqual(boardsOf({ state: { ...c, secs }, track: sim.tracks.road(c.track), done, diff: gm?.diff || 'med' }), boards[name].map(b => ({ ...b, title: b.title.replace('Time attack', 'Time trial') })), name); // called so since 6.7
-  assert.deepEqual(NEXT.map(([t, gm, secs]) => boardFor(t, !!sim.tracks.def(t).open, secs, gm)), next);
+  const sim = createSim(data), runs = moved(RUNS); // recorded on a track that is gone, with the same rules on another
+  for (const [name, { c, done, secs, gm }] of Object.entries(runs)) assert.deepEqual(boardsOf({ state: { ...c, secs }, track: sim.tracks.road(c.track), done, diff: gm?.diff || 'med' }), boards[name].map(b => ({ ...b, title: b.title.replace('Time attack', 'Time trial') })), name); // called so since 6.7
+  assert.deepEqual(moved(NEXT).map(([t, gm, secs]) => boardFor(t, !!sim.tracks.def(t).open, secs, gm)), next);
   assert.deepEqual(VALUES.map(v => result(...v)), values);
   const own = createSim({ ...data, save: { custom: { c1: specs.owncircuit } } });
   assert.deepEqual(boardsOf({ state: { ...RUNS['drift, time over'].c, track: 'c1', secs: 90 }, track: own.tracks.road('c1') }), []);
@@ -36,18 +36,19 @@ test('a run belongs on the same boards as in v4.8', () => {
 
 test('every board that a run can go on is in the list of its track', () => {
   const sim = createSim(data);
-  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 11);
+  assert.equal(Object.keys(boardTracks).length, Object.keys(TRACKS).length - 12);
   for (const id of Object.keys(boardTracks)) {
     const open = !!sim.tracks.def(id).open, all = Object.keys(boardsFor(id, open, 120));
     for (const b of all) assert.match(b, /^(drift|ta|lap|race|drag)~[A-Za-z0-9_-]{1,40}(~[A-Za-z0-9_-]{1,12})?$/);
-    for (const mode of modesFor(id)) for (const laps of [1, 3, 5, 10]) for (const secs of [0, 60, 90, 120, 180]) assert.ok(all.includes(boardFor(id, open, secs, { mode: mode === 'tandem' ? 'drift' : mode, taLaps: laps, rLaps: laps })), `${id} ${mode}`);
+    for (const mode of modesFor(id).filter(m => m !== 'drift' || judged(id))) for (const laps of [1, 3, 5, 10]) for (const secs of [0, 60, 90, 120, 180]) assert.ok(all.includes(boardFor(id, open, secs, { mode: mode === 'tandem' ? 'drift' : mode, taLaps: laps, rLaps: laps })), `${id} ${mode}`);
   }
 });
 
+const older = v => v.split('.').reduce((a, b) => a * 1000 + +b, 0);
 test('a preview posts to v0.0 only, and only the published page has the live server', () => {
   if (/preview/.test(VERSION)) assert.equal(SEASON, 'v0.0');
   assert.match(SEASON, /^v\d{1,3}\.\d{1,3}[a-z]?$/);
-  assert.ok(NUMBER.length <= 10 && !OLD_SEASONS.includes(SEASON));
+  assert.ok(NUMBER.length <= 10 && older(BOARDS) <= older(NUMBER), 'boards of a version that is still to come');
   assert.match(serverFor({ hostname: 'oldfieldadamg.github.io' }, storage()).store, /googleapis/);
   for (const hostname of ['127.0.0.1', 'localhost', '192.168.1.5', '', 'someone.github.io']) assert.equal(serverFor({ hostname }, storage()), undefined);
   assert.equal(serverFor({ hostname: '' }, undefined), undefined);

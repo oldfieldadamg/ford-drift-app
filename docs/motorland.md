@@ -1,6 +1,6 @@
 # MotorLand SP: the course that Drift starts on
 
-The real drift course in Nanbu near Hachinohe, Aomori, Japan (40.4330 N, 141.3970 E), which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). Track id `motorland`, `T.survey` with `T.venue.site`. Drift, Tandem and Time trial. Adam, Dec 30: "Let's make this the default track for drifting and make it detailed." The older open pad with five painted layouts is another track, `motorlandsp`.
+The real drift course in Nanbu near Hachinohe, Aomori, Japan (40.4330 N, 141.3970 E), which Assetto Corsa's Drift track is modeled on ([overtake.gg](https://www.overtake.gg/downloads/motorland-sp.9871/)). Track id `motorland`, `T.survey` with `T.venue.site`. Drift, Tandem and Time trial. Adam, Dec 30: "Let's make this the default track for drifting and make it detailed."
 
 The drift line, the judged run and the tandem drivers on it: `docs/tandem.md` and `docs/drift-zones.md`.
 
@@ -23,6 +23,7 @@ How exact: places to about 0.5 m, heights to about 10 cm. The lap along its midd
 - Cars in the paddock are the four Japanese and European cars of the game that people drift there (S13, both AE86, E34) and everyday cars of the traffic. They stand where a car stands on the aerial photo, turned the same way.
 - What the photo cannot show (colour of the walls, the steps, flags, tires' order) follows the films. The hut for the timing is newer than the films and is on the aerial photo.
 - One loose tire that lay on the drift line is left out.
+- Room beside the road (Adam, Jan 1: people and objects stood in or too close to the track): loose tires, the rail, the heaps at both hairpins and the ends of the rows of tires stand 0.5 to 2.7 m further out than on the photo, and the middle of the lap keeps 6 m from the pit wall, up to 2.6 m further east than before. The asphalt there is 11 to 12 m wide, the lane 8.3. The wall stands where it is on the photo.
 - Grass on the infields is short, outside the fence it is a meadow. `mown()` in `motorland.js` says which is which.
 
 ## How it works

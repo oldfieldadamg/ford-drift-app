@@ -11,7 +11,7 @@ const G = 99.6, M = 10.17, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * brakes: [every so many s, g, for so many s]: unforeseen braking. spins: every so many s they pull the handbrake until the car has turned round, stand for a moment and drive on.
  */
 export function createStandIn(sim, { pace = 0.95, eager = 1, late = 0.4, wander = 0.6, twitch = 0.04, grippy = false, brakes = null, spins = 0, random = Math.random } = {}) {
-  const c = sim.state, T = sim.track, line = driveLine(T), twin = { get P() { return sim.params; }, get G() { return sim.state; }, save: Object.create(sim.save, { opts: { value: { ...sim.save.opts, csHelp: sim.save.opts.csHelp ?? 0.9 } } }), as48: false, CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
+  const c = sim.state, T = sim.track, line = driveLine(T), twin = { get P() { return sim.params; }, get G() { return sim.state; }, save: Object.create(sim.save, { opts: { value: { ...sim.save.opts, csHelp: sim.save.opts.csHelp ?? 0.9 } } }), CARS: { [c.car.id]: c.car }, V4P: { cache: {}, dragOn: false }, env: { now: () => 0 } };
   const me = { get x() { return c.x; }, get y() { return c.y; }, s: null }, phase = [random() * 6, random() * 6, random() * 6];
   let t = -late, next = brakes ? brakes[0] : Infinity, until = -1, spin = spins || Infinity, down = 0, plan, turns;
   // The driver works on the car's own state; what they know about the line is kept beside it.

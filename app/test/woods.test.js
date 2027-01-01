@@ -17,7 +17,7 @@ const sim = createSim(data), start = track => { sim.start({ car: 'mustang', trac
 const reach = Object.fromEntries(woods.kinds.map(k => [k.id, k.reach]));
 
 for (const key of ['haruna', 'irohaup', 'irohadown']) test(`${key}: the full forest changes nothing that a car can hit`, () => {
-  const T = start(key), plain = buildWorld({ key, track: T, pad: sim.pad, zones: true }), world = buildWorld({ key, track: T, pad: sim.pad, zones: true, woods: true });
+  const T = start(key), plain = buildWorld({ key, track: T, pad: sim.pad }), world = buildWorld({ key, track: T, pad: sim.pad, woods: true });
   for (const k of ['solid', 'cones', 'walls', 'trunks']) assert.deepEqual(world[k], plain[k], k);
   assert.equal(plain.trees, undefined);
   const at = new Set(world.trees.filter(t => !t.bush).map(t => `${t.x} ${t.z}`)), half = T.width / 2;

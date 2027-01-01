@@ -11,7 +11,7 @@ const METRE = 10.17, sim = createSim(data), start = (track, mode = 'ta') => { si
 const LAPS = { // published length of the lap in m, and how much it climbs where the organisers say so
   suzuka: [5807, 40.4], spa: [7004, 102.2], nurb: [5148], brands: [3916], zandvoort: [4259], rbring: [4318, 63.5], laguna: [3602], roadatlanta: [4088], tsukuba: [2045], m1concourse: [2289, 7], // published as 1.5 miles, 2,289 m on the map and in the laser scan
 };
-const circuits = Object.keys(data.tracks.real).filter(k => data.tracks.real[k].circuit && !data.tracks.real[k].cruise && !data.tracks.real[k].circuit.core); // the streets have woodward.test.js and central.test.js
+const circuits = Object.keys(data.tracks.real).filter(k => data.tracks.real[k].circuit && !data.tracks.real[k].cruise && !data.tracks.real[k].circuit.core && data.tracks.real[k].circuit.site?.kind !== 'raceway'); // the streets have woodward.test.js and central.test.js, the raceways usair.test.js
 const heights = T => T.pts.map((p, i) => terrainAt(T, ...p, i).h / METRE);
 
 test('all fourteen are there, as long and as hilly as in reality', () => {
@@ -61,4 +61,8 @@ test('a driver who brakes on red gets round every one of them', () => {
     const lap = follow('mustang', key);
     assert.ok(!lap.lost && lap.off < 0.05, `${key}: ${lap.time.toFixed()} s, ${lap.off.toFixed(2)} s off the road`);
   }
+});
+
+test('red starts early enough where bumps make the wheels light on the brakes', () => { // before the slowest corner of the Nürburgring. Three cars went straight on there up to 7.1
+  for (const car of ['ford_gt_2017', 'chevrolet_corvette_c8']) { const lap = follow(car, 'nurb'); assert.ok(!lap.lost && lap.off < 0.05, `${car}: ${lap.off.toFixed(2)} s off the road`); }
 });

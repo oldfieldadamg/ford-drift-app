@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { HELP } from '../src/ui/settings-help.js';
-import { SETTINGS } from '../src/ui/settings-list.js';
+import { pictureOf } from '../src/core/quality.js';
 import { AIR, METRE, mistOf, reliefOf, WIDE } from '../src/world/air.js';
 import { skyFor } from '../src/world/weather.js';
 import { THEMES } from '../src/world/themes.js';
@@ -45,5 +44,5 @@ test('the sizes of the noise fit into the width after which the clouds repeat', 
 });
 test('without the clouds nothing is shaded, and both can be switched off', () => {
   assert.equal(AIR.uCloudAt.value.z, 0); assert.equal(AIR.uMist.value.x, 0);
-  for (const key of ['clouds', 'mist']) { assert.ok(SETTINGS.some(s => s.key === key && s.or === true)); assert.ok(HELP[key]); }
+  for (const key of ['clouds', 'mist']) assert.deepEqual([pictureOf({})[key], pictureOf({ quality: 'low' })[key]], [true, false]);
 });

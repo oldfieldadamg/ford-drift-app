@@ -16,6 +16,8 @@ export const PLACES = [
   ['jumps', 'Jump Line'],
   ['gate', 'The Narrow Fin'],
   ['gate2', "Hell's Gate"],
+  ['river', 'River Crossing'],
+  ['sandstone', 'Sandstone Trail'],
   ['wagon', 'Wagon Road'],
   ['wagon2', 'Stump Squeeze'],
   ['creek', 'Cedar Creek'],

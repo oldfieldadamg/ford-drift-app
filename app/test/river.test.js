@@ -1,8 +1,8 @@
-// Water: how much a truck floats against UNSW's full-size tests, how it slows, waves that run as fast as real ones, and the River Crossing in the game.
+// Water: how much a truck floats against UNSW's full-size tests, how it slows, waves that run as fast as real ones, and the River Crossing of the off-road park.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CRAWLERS, createCrawler } from '../src/physics/crawler.js';
-import { FORDS, LEVEL, currentAt, depthAt, fordAt } from '../src/physics/river.js';
+import { FORDS, LEVEL, PLAIN, RIVER, acrossAt, currentAt, depthAt, fordAt, inRiver, riverShare } from '../src/physics/river.js';
 import { createSim } from '../src/physics/sim.js';
 import { trackQuery } from '../src/physics/track.js';
 import { CELL, CELLS, RING, RINGS, createRipples, createWade, createWaves } from '../src/physics/water.js';
@@ -77,7 +77,7 @@ test('each wheel leaves a wake that trails behind it in a V and goes away', () =
 /** A run at the river. at: a ford and how far before the middle of the river, or a point and heading. */
 function drive(car, at) {
   const said = [], sim = createSim({ ...data, random: () => 0.5, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
-  sim.start({ car, track: 'river', mode: 'ta' });
+  sim.start({ car, track: 'park', mode: 'ta' });
   const c = sim.state, [x, y, a] = at;
   Object.assign(c, { cd: 0, x, y, a, z: null, vx: 0, vy: 0, wheels: null, gi: trackQuery(sim, sim.track, x, y).mi });
   return { sim, c, said, step: input => sim.step(DT, { steer: 0, throttle: 0, brake: 0, hand: false, ...input }) };
@@ -110,11 +110,21 @@ test('downstream of the deep ford a truck floats away with the current, and RECO
   for (let k = 0; k < 8 / DT; k++) { r.step({ throttle: 1 }); assert.ok(c.gear <= 3, `gear ${c.gear}`); }
   r.sim.reset();
   for (let k = 0; k < 1 / DT; k++) r.step({});
-  assert.ok(trackQuery(r.sim, r.sim.track, c.x, c.y).d < r.sim.track.width / 2);
+  assert.ok(r.sim.track.park.edge(c.x, c.y) < 0);
 });
 
-test('only trucks with a low range go there, and the river lies below the plain', () => {
+test('the river lies in the plain of the park without a step, and the rest of the water there stands still', () => {
   const sim = createSim(data);
-  assert.throws(() => sim.start({ car: 'mustang', track: 'river', mode: 'ta' }), /not allowed/);
+  sim.start({ car: BRONCO, track: 'park', mode: 'ta' });
+  const { park, water } = sim.track, high = (x, z) => park.height(x * METRE, z * METRE) / METRE;
   assert.ok(LEVEL < 0 && Math.abs(depthAt(...fordAt(FORDS[0], 0).map(v => v / METRE)) - 0.3) < 0.03 && Math.abs(depthAt(...fordAt(FORDS[1], 0).map(v => v / METRE)) - 0.75) < 0.03);
+  for (let z = RIVER.from - 20; z < RIVER.to + 20; z += 3.7) for (let x = 660; x < 900; x += 2.9) {
+    const h = high(x, z), wet = water.depth(x, z);
+    if (riverShare(x, z)) for (const [dx, dz] of [[0.5, 0], [0, 0.5]]) assert.ok(Math.abs(high(x + dx, z + dz) - h) < 0.45, `a step at ${x}, ${z}: ${h.toFixed(2)}, ${high(x + dx, z + dz).toFixed(2)}`);
+    if (riverShare(x, z) === 1) assert.ok(Math.abs(wet - depthAt(x, z)) < 0.01, `${wet} m of water at ${x}, ${z}, not ${depthAt(x, z)}`);
+    if (!inRiver(x, z)) assert.equal(wet, 0, `a puddle at ${x}, ${z}`);
+    if (wet > 0) { const [a, b] = acrossAt(z); assert.ok(x > a && x < b && Math.abs(water.levelAt(x, z) - PLAIN - LEVEL) < 1e-9, `water beyond the banks at ${x}, ${z}`); assert.ok(water.flows(x, z)); }
+  }
+  assert.deepEqual([water.current(262, 748), water.flows(262, 748)], [[0, 0], false], 'the lake');
+  assert.ok(water.depth(262, 748) > 0 && water.levelAt(262, 748) === park.level);
 });

@@ -24,7 +24,6 @@ export function screenPlace(id, q) {
 
 /** rpm and mph: [x, y, z, radius] of the two dials. */
 const PLACES = {
-  cartoon_sports_car_orig: { rpm: [6.1, 11.12, -3.36, 0.66], mph: [6.1, 11.12, -4.86, 0.54] },
   porsche_911_gt3rs_992_2023: { rpm: [4.7, 8.48, -3.36, 0.5], mph: [4.5, 8.4, -2.5, 0.33] },
 };
 

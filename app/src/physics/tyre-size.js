@@ -28,7 +28,6 @@ export const STOCK = {
   bmw_525i_e34_1990: { unit: 10.17, front: [205, 65, 15, 7], back: [205, 65, 15, 7] },
   toyota_ae86_trueno_coupe_beams: { unit: 10.17, front: [195, 60, 14, 8], back: [195, 60, 14, 8] },
   nissan_silvia_s13_1992: { unit: 10.17, front: [205, 60, 15, 6], back: [205, 60, 15, 6] },
-  cartoon_sports_car_orig: { unit: 10.37, front: [265, 50, 17, 9], back: [265, 50, 17, 9] },
   f150_raptor_r: { unit: 10.1, front: [315, 80, 17, 8.5], back: [315, 80, 17, 8.5], name: '37x12.50R17' },
   ford_bronco_4dr_2022: { unit: 10.44, front: [315, 70, 17, 8.5], back: [315, 70, 17, 8.5] },
   redbull_rb22_2026: { free: true, front: [280, 45, 18, 11], back: [375, 35, 18, 13.5] },

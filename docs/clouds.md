@@ -1,6 +1,6 @@
 # Clouds and mist
 
-Adam, Dec 29, 2026: "Can we work on volumetric clouds and stuff?" Read as: clouds with a body, their shade on the land, and haze that has depth. Settings, View: `clouds` ("Volumetric clouds") and `mist` ("Mist in low places"), both on, both off without "Detailed surfaces".
+Adam, Dec 29, 2026: "Can we work on volumetric clouds and stuff?" Read as: clouds with a body, their shade on the land, and haze that has depth. `clouds` and `mist` are on except with Low in Settings, View, Picture quality (`core/quality.js`).
 
 | File | What |
 |---|---|
