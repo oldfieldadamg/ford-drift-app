@@ -86,7 +86,7 @@ export function createRockies(seed, wide, at) {
     near, zone, sites, bumps, luck, lies, place, net, treeline: TREELINE, elevation, slopeAt, nearest,
     /** For what is the same on all endless ground: how much woods and snow. */
     country(x, z) { const h = bare(x, z), q = zone(x, z, h, slopeAt(x, z)); return { forest: Math.max(q.wood, q.meadow), rock: q.alpine, desert: 0, snow: q.snow }; },
-    ahead: (x, z, far, ms) => net.ahead(x, z, far, ms),
+    ahead: net.ahead,
     edge: (x, z) => near(x, z).d - HALF,
     ground(x, z) {
       const p = near(x, z), on = shoulder(p.cave ? Math.abs(p.y) : p.d) > 0.5 ? lies(p) : null, h = bare(x, z);
