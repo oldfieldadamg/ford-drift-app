@@ -30,8 +30,8 @@ const mustang = {
   arms: arms(),
 };
 const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: -4.3, d: 'One piece of aluminium for the two of steel: 9 to 10 lb less.', src: 'Steeda' };
-const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track test 2025' });
-const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', tread: 're71rs', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. Only on asphalt outside Drift, where the drive mode brings its own.`, src: 'Tire Rack track tests 2024 and 2025' });
+const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track test 2025' });
+const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', tread: 're71rs', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track tests 2024 and 2025' });
 // Mud-terrain tyres in the size the truck has. kg: four of them against four all-terrains. Against an all-terrain: on asphalt the lap of a test took 1.3% longer, on dirt 2.9%, and pulling away on dirt took 9% more way
 const KM3 = (kg, usd, more) => ({ n: 'BFGoodrich Mud-Terrain', g: 'tyres', slot: 'tyres', tread: 'mud', usd, est: 'price', kg, grip: 0.975, loose: 0.93, rolls: 1.12, d: `T/A KM3, tread 18/32 inch deep. Digs through mud and cleans itself, but holds 7% less on hard dirt and 2.5% less on asphalt. ${more}`, src: 'Tyre Reviews, Tire Rack, tiresize.com' });
 

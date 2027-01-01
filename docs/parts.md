@@ -19,7 +19,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 - Prices are the US price in dollars (`usd`), to read, not to pay: every part goes on for free (Adam, Dec 31). What has no published price says so in the SHOP ("Estimated: price").
 - v4.8 to 6.0 had upgrades in five levels. `shopMigrate()` in `presets.js` pays back what they cost, and a car whose power, weight or grip sliders were moved starts in Free build, so that it drives as before.
 - Tyres also change how the car looks (`tread` of a part, `docs/tyres.md`). The mud-terrain, for trucks, has numbers for loose ground as well: `loose` (grip on dirt) and `rolls` (rolling resistance).
-- Tyres and aero do nothing in Drift, where the drive mode brings its own tyres; the SHOP says so on the part.
+- Tyres and aero count on asphalt, in Drift too (`driftGrip()` in `grip.js`), and do nothing on dirt, where only the mud-terrain counts; the SHOP says so on the part.
 
 ## Sources
 
