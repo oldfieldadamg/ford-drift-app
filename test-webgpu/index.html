@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="./assets/index-BHjhyPMc.js"></script>
+<link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Speed test: WebGL 2 and WebGPU</title>
+<style>:root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;color:#e9edf2;background:#0c0f13;font:17px/1.45 -apple-system,system-ui,sans-serif}*{box-sizing:border-box}body{min-height:100vh;min-height:100dvh;margin:0}main{max-width:34rem;padding:calc(env(safe-area-inset-top) + 1.6rem) max(1.1rem, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 1.6rem) max(1.1rem, env(safe-area-inset-left));margin:0 auto}h1{margin:0 0 .7rem;font-size:1.6rem;line-height:1.15}p{margin:0 0 .9rem}.quiet{color:#a3afbd;font-size:.92rem}button{font:inherit;color:#fff;background:#2f7df0;border:0;border-radius:10px;width:100%;min-height:50px;margin:.4rem 0;font-weight:650}button.second{background:#232b35}button:disabled{opacity:.55}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;margin:.4rem 0 1rem}th,td{text-align:right;vertical-align:top;border-bottom:1px solid #28313c;padding:.55rem .2rem}th:first-child,td:first-child{text-align:left}th{color:#a3afbd;font-size:.85rem;font-weight:500}#verdict{font-size:1.15rem;font-weight:650}iframe{border:0;width:100%;height:100%;position:fixed;inset:0}#sign{z-index:2;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 1rem);text-align:center;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none;white-space:pre-line;font-weight:650;position:fixed}[hidden]{display:none!important}</style>
+<main id="start">
+  <h1>Is WebGPU faster on this phone?</h1>
+  <p>This draws the same scene in two ways: with WebGL 2, as the game does today, and with WebGPU. It is a stretch of MotorLand SP with a car, trees, parked cars and smoke, without the game's own paint, water and dirt effects.</p>
+  <p>It takes about two minutes. Keep the page open and the phone still. Turn Low Power Mode off first, because it slows the phone down.</p>
+  <p id="warn" class="quiet" hidden></p>
+  <button id="go">START</button>
+</main>
+<main id="result" hidden>
+  <h1>Result</h1>
+  <p id="verdict"></p>
+  <table><thead><tr><th>Time for one picture</th><th>WebGL&nbsp;2</th><th>WebGPU</th><th>WebGPU is</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="quiet" id="notes"></p>
+  <button id="send">SEND RESULT</button>
+  <p class="quiet" id="sent">Sends these numbers, the kind of phone and the browser to the game's bug reports. Nothing else.</p>
+  <button id="again" class="second">RUN AGAIN</button>
+</main>
+<div id="sign" role="status" hidden></div>
+</html>
