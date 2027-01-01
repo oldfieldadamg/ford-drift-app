@@ -8,6 +8,7 @@
   ["Simpler", "Picture quality is one choice, Auto, High or Low, in place of 14 switches. Credits, nitrous and made-up sliders are gone, and so are Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car. Tuning is for parts and settings a real car has."],
   ["Drift where people drift", "Nine circuits made for racing are out of the Drift list. Practice still drifts on them. The F1 car is out of Drift too, and in every other game type."],
   ["Steady camera", "In slow, tight drifts the chase camera stays behind the car. It no longer swings to the side and back."],
+  ["Tighter drifts", "Counter-steer help no longer steers a tight drift open, so at 80 to 100% help a car holds a clearly smaller circle, on every track."],
   ["See the Ackermann", "The slider shows both front wheels from above, and the car in the shop turns its wheels along."]
  ],
  "7.1": [
