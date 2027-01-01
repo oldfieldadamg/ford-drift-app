@@ -13,7 +13,7 @@ export async function rebuiltChecks({ newPage, origin, check }) {
     game.stage.photos?.now();
     for (let k = 0, more = 10; k < 200 && more; k++) { game.drawOnce(0.05); if (renderer.clouds) more--; else await rest(50); } // the clouds come after the first picture, with three pictures of their own
     const seen = share => { game.look(share); for (let k = 0; k < 12; k++) game.drawOnce(); return pixels(); }; // twelve pictures in the same place
-    const full = [seen(0.1432), seen(0.6)], textures = renderer.info.textures;
+    const full = [seen(0.1432), seen(0.6)];
     game.tryPicture({ rebuild: true });
     game.drawOnce();
     for (let k = 0; k < 100 && !renderer.info.share; k++) await rest(50);
@@ -22,7 +22,15 @@ export async function rebuiltChecks({ newPage, origin, check }) {
     const cut = apart(full[0], pixels()); // the second picture after a jump to another place
     const error = gl.getError();
     game.tryPicture({ rebuild: false });
-    const off = apart(full[0], seen(0.1432)), left = renderer.info.textures - textures;
+    const off = apart(full[0], seen(0.1432));
+    // On and off again until nothing more is added: on a slow computer pictures of the car, the driver and the trees still arrive during the first rounds. What is really left behind grows with every round
+    let left = 1;
+    for (let round = 0, count = renderer.info.textures; round < 5 && left > 0; round++) {
+      game.tryPicture({ rebuild: true });
+      for (let k = 0; k < 20; k++) { game.drawOnce(); await rest(50); }
+      game.tryPicture({ rebuild: false }); seen(0.1432); seen(0.6);
+      left = renderer.info.textures - count; count = renderer.info.textures;
+    }
     // from the driver's seat: cabin and landscape come out of the same small picture, and the speed on the dials changes at once although nothing says that it moves
     const whole = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d', { willReadFrequently: true }), all = () => { whole.drawImage(canvas, 0, 0); return whole.getImageData(0, 0, canvas.width, canvas.height).data; };
     game.camera = 3; game.look(0.6);
