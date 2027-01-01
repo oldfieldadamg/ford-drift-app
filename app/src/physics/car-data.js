@@ -21,7 +21,7 @@ export const PARAM_DEFS=[
  {k:'front',label:'Front weight bias (%)',min:35,max:65,step:1,desc:'Share of weight on the front axle. Lower = rear-heavy, rotates and oversteers more'},
  {k:'awdF',label:'AWD torque split (front %)',min:20,max:60,step:1,desc:'All-wheel-drive cars only. Share of the drive sent to the front axle. Lower = rear-biased: more power oversteer and looser slides. Higher = pulls straight with more exit grip'},
  {k:'cgh',label:'Centre of gravity height (m)',min:0.3,max:1.2,step:0.05,desc:'Higher = more body roll and pitch'},
- {k:'ride',label:'Ride height (mm)',min:-40,max:100,step:5,unit:' mm',desc:'Raise or lower the car from stock. Higher clears bumps and jumps and grips better on dirt; it also rolls more and is a little slower to turn on tarmac. Lower is sharper on tarmac and worse off-road'},
+ {k:'ride',label:'Ride height (mm)',min:-75,max:100,step:5,unit:' mm',desc:'Raise or lower the car from stock. Higher clears bumps and jumps and grips better on dirt; it also rolls more and is a little slower to turn on tarmac. Lower is sharper on tarmac and worse off-road'},
  {k:'soft',label:'Suspension softness',min:0,max:1,step:0.01,f:100,dstep:1,unit:'%',desc:'Soft springs and dampers soak up bumps, landings and loose surfaces but let the body roll and pitch more and react slower on tarmac. Stiff is sharp and flat on smooth roads'},
 ];
 export const VKINDS={car:{n:'Car',k:1,z:0.55,off:0},suv:{n:'SUV / crossover',k:2,z:0.4,off:0.15},truck:{n:'Truck / pickup',k:2.7,z:0.32,off:0.25},open:{n:'Open-wheel / formula',k:0.6,z:0.7,off:0}};

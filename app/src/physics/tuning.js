@@ -1,7 +1,7 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { aidLevels, aidList, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
-import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune, trueAckermann } from './chassis.js';
+import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune, soldWith, trueAckermann } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
 import { angleCounts, angleIn, angleOn } from './drift-mode.js';
 import { retuned, unused } from './garage.js';
@@ -15,6 +15,10 @@ import { clamp } from './util.js';
 export const TUNE_FOR = { drift: 'Drift', offroad: 'Off-road park', dirt: 'Dirt tracks', ta: 'Time trial', race: 'Race', drag: 'Drag strip' };
 const NAMES = { drift: 'Drift', offroad: 'Off-road', dirt: 'Dirt', ta: 'Grip', race: 'Grip', drag: 'Grip' };
 const MOST = 8, LONGEST = 24, DEFS = Object.fromEntries(PARAM_DEFS.map(d => [d.k, d]));
+/** What has a button for the value that the car left the factory with: wheels and suspension. */
+export const SUSPENSION = ['psiF', 'psiR', 'camF', 'camR', 'cast', 'ack', 'sprF', 'sprR', 'arbF', 'arbR', 'dmpF', 'dmpR', 'ride'];
+/** mm: every part that sets the ride height goes this low (Adam, Jan 1), and back up to stock. */
+const LOW = -50;
 const tidy = name => String(name || '').trim().slice(0, LONGEST), same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const differs = (a, b) => Math.abs(a - b) > Math.abs(b) * 1e-4 + 1e-9;
 
@@ -37,19 +41,26 @@ export function createTuning(sim) {
   }
   const values = () => ({ ...stock(), ...counts() });
   const setup = tune => setupOf(sim, car(), tune, v27DriveOf(sim, car())); // springs, bars, pressures and differential
-  /** A slider within the limits of the part that opens it. */
-  const narrow = d => { const r = d && !isFree(sim, car()) && kitOf(sim, car()).range[d.k]; return r ? { ...d, min: r[0], max: r[1] } : d; };
+  /** A slider within the limits of the part that opens it. Ride height is counted from the car as it came, parts and limits from where the part puts it. */
+  const narrow = d => {
+    const kit = kitOf(sim, car()), r = d && !isFree(sim, car()) && kit.range[d.k];
+    if (!r) return d;
+    return d.k === 'ride' ? { ...d, min: clamp(d.step * Math.floor((kit.ride + r[0]) / d.step), d.min, LOW), max: clamp(d.step * Math.ceil((kit.ride + r[1]) / d.step), 0, d.max) } : { ...d, min: r[0], max: r[1] };
+  };
+  const lifted = k => (k === 'ride' ? kitOf(sim, car()).ride : 0); // mm that the parts alone make
+  /** Wheels and suspension as the car left the factory. */
+  const sold = () => ({ ...soldWith(sim, car(), v27DriveOf(sim, car())), ride: +stock().ride || 0 });
   const label = (k, p) => (k[0] === 'u' ? `${p.n} (custom)` : p.n);
 
   return {
-    /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, idle: why it changes nothing in this race type, or '' }] */
+    /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, sold: what the car left the factory with, soldText, asSold: it is there, all three only for SUSPENSION, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
-      const { list, where, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) };
+      const { list, where, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) }, first = sold();
       const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', soft: () => !road }; // each spring and bar has a slider of its own, except with the older tyres in Drift (Settings, Developer)
       return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(d => {
         const def = reads(d, sim.save.opts);
-        const value = clamp(+now[def.k], def.min, def.max), back = +ref[def.k];
-        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
+        const value = clamp(+now[def.k] + lifted(def.k), def.min, def.max), back = +ref[def.k] + lifted(def.k), was = first[def.k];
+        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), ...(SUSPENSION.includes(def.k) && { sold: was, soldText: paramText(def, was), asSold: !differs(value, was) }), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });
     },
     /** ABS, traction and stability control, as in aids.js, each with idle, why it changes nothing in this race type, or ''. Null for an old car, which has none. They stay with the car in every drive mode and tune. */
@@ -92,13 +103,21 @@ export function createTuning(sim) {
     set(k, v) {
       const d = narrow(DEFS[k]) || (SETUP_KEYS.includes(k) && setupDefs(sim, car(), v27DriveOf(sim, car())).find(s => s.k === k));
       if (!d || !Number.isFinite(+v) || !isOpen(sim, car(), k)) return;
-      tuneOf(sim, car().id)[k] = clamp(+v, d.min, d.max);
+      tuneOf(sim, car().id)[k] = clamp(+v, d.min, d.max) - lifted(k);
       retuned(sim);
     },
     revert(k) {
       const back = reference().values[k];
-      if (!SETUP_KEYS.includes(k) || back != null) { this.set(k, back); return; }
+      if (!SETUP_KEYS.includes(k) || back != null) { this.set(k, back + lifted(k)); return; }
       delete tuneOf(sim, car().id)[k]; // as the car comes, also after it got heavier
+      retuned(sim);
+    },
+    /** One setting of wheels or suspension as the car left the factory, whatever part or drive mode it has. */
+    toStock(k) {
+      if (!SUSPENSION.includes(k) || !isOpen(sim, car(), k)) return;
+      const tune = tuneOf(sim, car().id), was = sold()[k];
+      delete tune[k];
+      if (k === 'ride' || differs(setup(values())[k], was)) tune[k] = was - lifted(k); // else the car comes with it, also after it got heavier
       retuned(sim);
     },
     /** The differential in use, where it can be set: { value: a name from DIFFS or '', kinds: { name: text } }, or null. */

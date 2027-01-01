@@ -44,7 +44,7 @@
 .field p { font-size: 12.5px; }
 .field .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .values { display: flex; align-items: center; gap: 4px; min-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffc83d; white-space: nowrap; }
-.field .values .icon { margin: -8px 0; }
+.field .values :is(.icon, .stock) { margin: -8px 0; }
 .box { margin: 8px 0; padding: 10px 12px; border: 1px solid rgb(var(--rim)/.32); border-radius: 5px; background: rgb(var(--fill)/.6); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .box .buttons { margin-top: 8px; }

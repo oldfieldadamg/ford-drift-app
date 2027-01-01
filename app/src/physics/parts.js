@@ -72,10 +72,10 @@ export function tuneIn(sim, car, tune = tuneOf(sim, car.id) || {}, key) {
   const kit = kitOf(sim, car), open = k => isOpen(sim, car, k, kit), some = (t, want) => Object.entries(t).filter(([k]) => open(k) === want);
   return Object.fromEntries([...some(modeUnder(sim, car, key).t, false), ...some(tune, true)]);
 }
-/** A setting within what its part allows. bar: the stiffness of the car's own roll bar on that axle. */
-export function within(kit, k, v, bar) {
+/** A setting within what its part allows, or back to what the car left the factory with (sold), which every slider reaches. bar: the stiffness of the car's own roll bar on that axle. */
+export function within(kit, k, v, bar, sold) {
   const r = kit.range[k] || (kit.arbs && k.startsWith('arb') && kit.arbs[k === 'arbF' ? 0 : 1].map(x => x * bar));
-  return r ? clamp(v, ...r) : v;
+  return r ? clamp(v, Math.min(r[0], sold ?? r[0]), Math.max(r[1], sold ?? r[1])) : v;
 }
 
 /** Can these two not be on a car together? */

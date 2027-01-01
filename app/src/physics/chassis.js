@@ -156,12 +156,20 @@ const usualDamp = (s, now, tune, car) => CHASSIS.damp * (1 - 0.35 * softOf(tune,
 
 /** Every number of the set-up: what the tune says, or else what the car comes with there (place: from placeOf). tune: also with soft, mass and so on. kit: the parts that are fitted (parts.js). Springs in lb/in at the wheel, bars in lb-ft for each degree of lean, locks as shares, preload in Nm. */
 export function setupOf(sim, car, tune, drive, place = placeOf(sim), kit = kitOf(sim, car)) {
+  const all = numbers(sim, car, tune, drive, place, kit);
+  if (kit === NONE || isFree(sim, car)) return all;
+  const sold = soldWith(sim, car, drive);
+  for (const k in all) all[k] = within(kit, k, all[k], sold[k], sold[k]);
+  return all;
+}
+/** The same for the car as it left the factory: no parts, no tune, no angle kit, and its own differential. */
+export const soldWith = (sim, car, drive) => numbers(sim, car, {}, drive, { drift: false, dirt: false, kit: false }, NONE);
+function numbers(sim, car, tune, drive, place, kit) {
   const s = factory(sim, car, drive), set = setOf(car), d = DIFFS[kit.diff] || diffFor(car, place), soft = softer(s, softOf(tune, car)), now = { spring: soft.spring.map((k, i) => k * kit.spr[i]), bar: soft.bar.map((k, i) => k * kit.arb[i]) };
   const rate = now.spring.map(k => k * 2 / s.tw ** 2 / LBIN), bar = now.bar.map(k => k / DEG / LBFT);
   const usual = usualDamp(s, now, tune, car);
-  const all = { psiF: own(tune, 'psiF', set.psi[0]), psiR: own(tune, 'psiR', set.psi[1]), sprF: own(tune, 'sprF', rate[0]), sprR: own(tune, 'sprR', rate[1]), arbF: own(tune, 'arbF', bar[0]), arbR: own(tune, 'arbR', bar[1]), lockP: own(tune, 'lockP', d.power), lockC: own(tune, 'lockC', d.coast), preload: own(tune, 'preload', d.preload), camF: own(tune, 'camF', set.camber[0]), camR: set.beam ? 0 : own(tune, 'camR', set.camber[1]), cast: own(tune, 'cast', casterOf(set)), ack: place.kit ? own(tune, 'ack', 0) : gapOf(factoryShare(car, s.g), s.g.tw / s.g.L), dmpF: own(tune, 'dmpF', usual), dmpR: own(tune, 'dmpR', usual) };
-  if (!isFree(sim, car)) for (const k in all) all[k] = within(kit, k, all[k], s.bar[k === 'arbF' ? 0 : 1] / DEG / LBFT);
-  return all;
+  const ack = gapOf(factoryShare(car, s.g), s.g.tw / s.g.L); // the angle kit starts with it too (Adam, Jan 1)
+  return { psiF: own(tune, 'psiF', set.psi[0]), psiR: own(tune, 'psiR', set.psi[1]), sprF: own(tune, 'sprF', rate[0]), sprR: own(tune, 'sprR', rate[1]), arbF: own(tune, 'arbF', bar[0]), arbR: own(tune, 'arbR', bar[1]), lockP: own(tune, 'lockP', d.power), lockC: own(tune, 'lockC', d.coast), preload: own(tune, 'preload', d.preload), camF: own(tune, 'camF', set.camber[0]), camR: set.beam ? 0 : own(tune, 'camR', set.camber[1]), cast: own(tune, 'cast', casterOf(set)), ack: place.kit ? own(tune, 'ack', ack) : ack, dmpF: own(tune, 'dmpF', usual), dmpR: own(tune, 'dmpR', usual) };
 }
 
 /** How the wheels stand and what is in the tyres, for the picture: { camber: [front, rear], caster } in degrees, psi: [front, rear]. */
@@ -178,10 +186,10 @@ const round = (v, step) => Math.round(v / step) * step;
 export function setupDefs(sim, car, drive) {
   const { sprF, sprR, arbF, arbR } = setupOf(sim, car, {}, drive), { beam } = setOf(car), fine = Math.max(sprF, sprR) > 400 ? 10 : 5, most = round(2 * Math.max(arbF, arbR), 50);
   const air = { min: 6, max: 60, step: 0.5, unit: ' psi' }; // from what the strongest drift cars run behind to what slow ones do
-  const spring = v => ({ min: round(v * 0.5, fine), max: round(v * 2, fine), step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -10, max: 5, step: 0.1, unit: '\u00b0', easy: [-4, 1] }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
-  const { dirt, kit: angled } = placeOf(sim), kit = kitOf(sim, car), own = factory(sim, car, drive).bar.map(k => k / DEG / LBFT), free = isFree(sim, car);
+  const sold = soldWith(sim, car, drive), spring = (v, was) => ({ min: Math.floor(Math.min(v * 0.5, was) / fine) * fine, max: Math.ceil(Math.max(v * 2, was) / fine) * fine, step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -10, max: 5, step: 0.1, unit: '\u00b0', easy: [-4, 1] }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
+  const { dirt, kit: angled } = placeOf(sim), kit = kitOf(sim, car), free = isFree(sim, car);
   const allowed = d => { // the holes of a roll bar and the travel of a camber plate
-    const [min, max] = [-1e6, 1e6].map(v => within(kit, d.k, v, own[d.k === 'arbF' ? 0 : 1])), step = d.k.startsWith('arb') ? 5 : d.step;
+    const [min, max] = [-1e6, 1e6].map(v => within(kit, d.k, v, sold[d.k], sold[d.k])), step = d.k.startsWith('arb') ? 5 : d.step;
     return free || max === 1e6 ? d : { ...d, step, min: Math.floor(min / step + 1e-6) * step, max: Math.ceil(max / step - 1e-6) * step }; // so that the car's own value stays within
   };
   return [
@@ -191,8 +199,8 @@ export function setupDefs(sim, car, drive) {
     !beam && { k: 'camR', label: 'Camber, rear', ...tip },
     { k: 'cast', label: 'Caster', min: 0, max: 12, step: 0.1, unit: '\u00b0' },
   ].filter(d => d && !dirt).concat(angled ? { k: 'ack', label: 'Ackermann at full lock', min: -10, max: 24, step: 0.5, unit: '\u00b0' } : []).concat([ // the drift angle kit's own knuckles set it. Of loose ground no figures were found for pressure, camber and caster
-    { k: 'sprF', label: 'Front springs', ...spring(sprF) },
-    { k: 'sprR', label: 'Rear springs', ...spring(sprR) },
+    { k: 'sprF', label: 'Front springs', ...spring(sprF, sold.sprF) },
+    { k: 'sprR', label: 'Rear springs', ...spring(sprR, sold.sprR) },
     { k: 'arbF', label: 'Front roll bar', ...bar },
     { k: 'arbR', label: 'Rear roll bar', ...bar },
     { k: 'dmpF', label: 'Front shocks', ...shock },
@@ -236,7 +244,7 @@ function pair(ch, i, move, all, tilt) {
 export function chassisOf(sim, c, car, g) {
   const { P } = sim, now = c.chassis, front = g.b / g.L, m = clamp(+P.mass || 1500, 500, 4500), drift = driftOn(sim, c), angled = drift && angleOn(sim, c);
   if (now && now.car === car && now.m === m && now.front === front && now.h === g.h && now.soft === P.softD && now.drive === P.drive && now.kit === P.kit && now.size === P.size && now.drift === drift && now.angled === angled && now.track === c.track && SETUP_KEYS.every(k => now.tune[k] === P[k])) return now;
-  const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was, ...(c.second && { ack: null }) }, P.drive, place, P.kit), usual = setupOf(sim, car, was, P.drive, place, NONE);
+  const s = factory(sim, car, P.drive), set = setOf(car), soft = clamp(+P.softD || 0, -1, 1), place = placeOf(sim, c), was = { soft: soft + v48Soft(car) }, t = setupOf(sim, car, { ...P, ...was, ...(c.second && { ack: undefined }) }, P.drive, place, P.kit), usual = setupOf(sim, car, was, P.drive, place, NONE);
   const { wide } = P.size || AS_SOLD; // a wider tyre carries the same load as a usual one carries less: that much further it is from its limit
   const diff = { power: t.lockP, coast: t.lockC, preload: t.preload }, air = [t.psiF / set.psi[0], t.psiR / set.psi[1]];
   const made = {
