@@ -35,6 +35,7 @@ import { createConnecting } from './connecting.js';
 import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
 import { createCrawling } from './crawling.js';
+import { createFeelings } from './feeling.js';
 import { createShopping } from './shopping.js';
 import { liftButton } from './ui/lift-button.js';
 import { createSeating } from './seating.js';
@@ -91,7 +92,7 @@ async function start() {
     go(way) { pause(false); if (way === 'tune') press.tune(); },
   }, calm);
   const events = {
-    toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); controller.hit(pad, d); },
+    toast: hud.toast, note: hud.note, sound: sounds.burst, hit(d) { sounds.hit(d); feelings.hit(d); },
     save() { unsaved = true; },
     ghost: d => ghosts.store(d.key, d.ghost),
     struck: d => denting.struck(d),
@@ -100,6 +101,7 @@ async function start() {
   };
   for (const kind of ['mark', 'rut', 'clod']) events[kind] = d => { ground[kind](d); replay.mark(kind, d); };
   const controller = createController({ phone: isPhone(window), running: () => !paused && sim?.mode === 'play', pause: () => pause(true), relay: () => controls(), opts: () => sim.save.opts, hud, wake: sounds.wake });
+  const feelings = createFeelings({ game: { opts: () => sim.save.opts, pad: () => pad.pad, get on() { return controller.on; }, set(key, value) { game.set(key, value); menu.redraw(); } } });
   const crawling = createCrawling(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get pad() { return controller.on; }, get look() { return pad.look(); }, stage, touch, hud }, () => !paused);
   const seating = createSeating(document.querySelector('canvas'), { get sim() { return sim; }, get camera() { return camera; }, get waits() { return live?.open; }, touch, hud, cockpit() { take(CAMERAS.find(c => c.cockpit)); }, changed() { unsaved = true; if (paused) draw(1, 0, performance.now() / 1000); }, redraw: () => live.redraw() }, () => !paused || live.open);
   const denting = createDenting({ get sim() { return sim; }, stage, clock: () => clockOf(sim.state) });
@@ -298,6 +300,7 @@ async function start() {
       menu.busy = false;
     },
     resume() { tapped(); sim.back(); drive(); },
+    feel: () => feelings.show(),
     phoneTest: parts => testPhone(parts === true).catch(e => { console.error(e); ask({ title: 'The phone test could not start', detail: NOT_HERE, cancel: '' }); }),
     clearGhosts() { Object.assign(sim.save, { laps: {}, ownGhosts: 1 }); ghosts.clear(); unsaved = true; ask({ title: 'Ghosts and lap records deleted', cancel: '' }); },
     resetAll() { gone = true; file.reset({ seenVer: VERSION, from48: 1, custom: sim.save.custom }); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
@@ -417,7 +420,7 @@ async function start() {
     renderer.warm().catch(e => console.info(e)).then(() => { warmed = true; }); // behind the start screen, one shader after the other
   }
 
-  const { keys, pad } = createNavigation({ replay, bookends, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse: controller.used, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
+  const { keys, pad } = createNavigation({ nav: feelings.nav, replay, bookends, menu, menuBox: at('menu'), builder: building.builder, builderBox: at('builder'), panel, panelBox: at('shade'), live, liveBox: at('live'), does, truck: () => sim.hasLow, curve: () => sim.save.opts.padCurve ?? 1.3, onUse() { controller.used(); feelings.used(); }, onLost: controller.lost, always: { mute: sounds.keys.mute, music: sounds.keys.music, song: sounds.keys.song } });
   function advance(dt, input) {
     [before, after] = [after, before];
     sim.step(dt, input);
@@ -476,9 +479,9 @@ async function start() {
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
     reporting.frame(seconds);
-    if (coming) return; // nobody sees it, and a picture would make all its shaders at once
+    if (coming) { feelings.frame(null, seconds); return; } // nobody sees it, and a picture would make all its shaders at once
     rate.show(!menu.open && !replay.open && !building.builder.open);
-    pad.poll(); // also while paused, for the START button
+    pad.poll(); feelings.frame(!paused && !menu.open && !replay.open && !bookends.now && !building.builder.open && sim.mode === 'play' ? sim : null, seconds); // also while paused, for the START button
     if (replay.open) { replay.frame(Math.min(seconds, 0.05)); flush(); return; }
     if (menu.open || (paused && bookends.now !== 'before')) sounds.sound.rest(seconds); else sounds.sound.frame(sim.state, camera.cockpit);
     if (building.builder.open) { building.builder.frame(); loading.done(); flush(); return; }
@@ -503,7 +506,7 @@ async function start() {
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, denting, bookends, crawling, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      renderer, touch, hud, rivals, stage, denting, bookends, crawling, feelings, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });

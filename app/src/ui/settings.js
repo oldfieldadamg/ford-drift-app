@@ -16,6 +16,7 @@ export function settingsPage(game, redraw) {
   const act = (title, about, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), about && el('p', {}, about));
   const more = {
     drive: [act('Ghosts and lap records', 'Deletes every saved ghost and lap record of this game. v4.8 keeps its own.', 'CLEAR', async () => { if (await ask({ title: 'Delete every ghost and lap record?', ok: 'DELETE', danger: true })) game.clearGhosts(); })],
+    controls: [act('Controller feel', 'Connects the adaptive triggers of a PS5 DualSense and plays each effect by itself.', 'CONNECT AND TRY', game.feel)],
     sound: [
       act('Radio', 'Stations, songs and what is playing. During a run it is in the pause panel.', 'OPEN THE RADIO', () => game.sounds.keys.radio()),
       act('Engine test', 'The car in the garage: idle, full gas, lift, a blip.', '\u25b6 HEAR THE ENGINE', () => game.sounds.preview()),

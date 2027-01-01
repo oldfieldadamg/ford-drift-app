@@ -24,6 +24,8 @@ export const SETTINGS = [
   { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls' },
   { tab: 'controls', key: 'padCurve', or: 1.3, label: 'Controller steering', min: 1, max: 2.5, step: 0.1, show: curve },
   { tab: 'controls', key: 'rumble', or: true, label: 'Controller vibration' },
+  { tab: 'controls', key: 'rumbleBy', or: 1, label: 'Vibration strength', min: 0.2, max: 1.6, step: 0.1, show: percent },
+  { tab: 'controls', key: 'trigBy', or: 1, label: 'Adaptive trigger strength', min: 0, max: 1.4, step: 0.1, show: v => (v ? percent(v) : 'Off') },
   { tab: 'controls', key: 'touchMode', or: 'auto', label: 'On-screen touch controls', choices: [['auto', 'When you use them (default)'], ['on', 'Always show'], ['off', 'Off']], now: 'controls' },
   { tab: 'controls', key: 'steerMode', or: 'stick', label: 'Touch steering', choices: [['tilt', 'Tilt the phone'], ['stick', 'Drag your thumb'], ['buttons', 'Arrow buttons']], now: 'controls' },
   { tab: 'controls', key: 'tiltSens', or: 1, label: 'Tilt sensitivity', min: 0.5, max: 2, step: 0.05, show: times },

@@ -54,9 +54,7 @@ export function createGamepad(nav, onPress, { inMenu = () => false, onMenu = () 
     read: () => now,
     /** The right stick: [right, down]. */
     look: () => (pad?.mapping === 'standard' ? [stickSteer(pad.axes[2] || 0) || 0, stickSteer(pad.axes[3] || 0) || 0] : [0, 0]),
-    /** Shakes the gamepad, where the browser can. strength: 0 to 1. */
-    shake(strength, ms) {
-      try { pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 })?.catch?.(() => {}); } catch { /* cannot shake */ }
-    },
+    /** The one in use, as the browser gives it. */
+    get pad() { return pad; },
   };
 }

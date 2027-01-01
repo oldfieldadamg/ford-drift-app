@@ -212,6 +212,8 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 .ask strong { display: block; margin-bottom: 10px; font-size: 18px; }
 .ask p { color: var(--pale); line-height: 1.45; white-space: pre-line; }
 .ask .buttons { justify-content: flex-end; margin-top: 14px; }
+.feel .tries { justify-content: flex-start; margin: 0 0 14px; }
+.feel .tries [aria-pressed=true] { background: var(--a); border-color: var(--al); }
 .pick-list { width: min(360px, var(--free)); }
 .pick-list .list { display: grid; gap: 4px; }
 .pick-list .list button { min-width: 0; text-align: start; letter-spacing: 0; }

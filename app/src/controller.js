@@ -1,4 +1,4 @@
-// What the player drives with: the screen, the keys or a gamepad, whichever was used last. The phone controls make room for the others and come back at a touch. Also: the screen stays on, crashes are felt.
+// What the player drives with: the screen, the keys or a gamepad, whichever was used last. The phone controls make room for the others and come back at a touch. Also: the screen stays on.
 const KEYS = /^(Arrow|Key|Digit|Space|Enter|Tab|Escape|Shift)/; // not the volume keys of a phone
 
 /**
@@ -47,7 +47,5 @@ export function createController({ page = window, phone = false, running, pause,
     },
     /** Call when a run starts, stops or goes on. */
     driving(now) { wanted = now; if (now && laid !== by) lay(); if (now) awake(); else lock?.release().catch(() => {}); },
-    /** pad: from createGamepad(). hit: an event of the driving model. */
-    hit(pad, { impact, player }) { if (by === 'pad' && player && impact > 40 && opts().rumble !== false) pad.shake(Math.min(1, impact / 350), 90 + Math.min(200, impact * 0.6)); },
   };
 }

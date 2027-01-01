@@ -98,7 +98,6 @@ test('gamepad: the one that is touched drives, and losing it is noticed once', (
   odd.buttons[7] = { pressed: true, value: 1 };
   g.poll();
   assert.equal(g.read().throttle, 1);
-  g.shake(1, 100); // this one cannot
 });
 
 test('the combined pedal bar: 60% gas, a gap, then brake', () => {
