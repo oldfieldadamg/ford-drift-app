@@ -31,6 +31,8 @@ export const curCar=(sim)=>sim.CARS[sim.save.car]||sim.CARS.mustang;
 export function tuneOf(sim,id){if(id==='mustang')return sim.save.tune;return sim.save.tuneBy[id]||(sim.save.tuneBy[id]={});}
 export function setTune(sim,id,t){if(id==='mustang')sim.save.tune=t;else sim.save.tuneBy[id]=t;}
 export function colorOf(sim,car){car=car||curCar(sim);return car.id==='mustang'?sim.save.color:(sim.save.colorBy[car.id]||car.color||'#b3090b');}
+/** Millimetres that a car stands higher than it left the factory, less than 0: lower. The tune counts from where the fitted part puts it. */
+export function rideOf(sim,car,kit=kitOf(sim,car)){const{min,max}=PARAM_DEFS.find(d=>d.k==='ride'),v=tuneIn(sim,car).ride;return clamp((v!=null&&Number.isFinite(+v)?+v:+car.base?.ride||0)+kit.ride,min,max);}
 export function effParams(sim,car){
  car=car||curCar(sim);v47Base(car);
  const b=Object.assign({},CAR.base,car.base||{},tuneIn(sim,car)),kit=kitOf(sim,car);
@@ -38,7 +40,7 @@ export function effParams(sim,car){
  PARAM_DEFS.forEach(d=>{const v=+b[d.k];b[d.k]=isFinite(v)?clamp(v,d.min,d.max):CAR.base[d.k];});
  const size=b.size=sizeOn(sim,car),more=kit.kg+size.kg;if(more){const m=b.mass+more;b.front=clamp((b.mass*b.front+100*(kit.nose+size.nose))/m,30,70);b.mass=m;}
  if(kit.known)b.cgh+=(kit.tall-kit.known*b.cgh)/b.mass; // a tent on the roof lifts the centre of gravity, plates under the floor lower it
- b.ride+=kit.ride;b.kit=kit;b.air=kit.air;
+ b.ride=rideOf(sim,car,kit);b.kit=kit;b.air=kit.air;
  const vk=VKINDS[car.kind]||VKINDS.car;b.bodyK=vk.k;b.bodyZ=vk.z;
  const mR=1900/clamp(+b.mass||1900,300,6000),fb=((+b.front||53)-53)/10;
  b.power*=mR;b.brake*=Math.sqrt(mR);b.yawResp*=Math.pow(mR,0.35);b.grip*=Math.pow(mR,0.08);
@@ -59,7 +61,7 @@ export function effParams(sim,car){
  b.bbk=clamp(Math.min(ideal/bb,(1-ideal)/(1-bb)),0.55,1);b.bbOver=clamp((ideal-bb)/0.15,-1,1); // >0 rear-biased
  b.awdF=clamp((+b.awdF||50)/100,0.1,0.9);b.awdR=(1-b.awdF)/0.5;
  // ride height and softness
- const r=clamp(+b.ride||0,-40,100),d=clamp(+b.soft,0,1)-v48Soft(car);
+ const r=b.ride,d=clamp(+b.soft,0,1)-v48Soft(car);
  const cg=Math.max(+b.cgh||0.5,0.3);b.rollK*=clamp(1+r/1000/cg,0.7,1.5)*(1+0.9*d);b.cgh=cg+r/1000;
  if(!onRoad(sim)){b.grip*=r>0?1-0.0004*r:1-0.0003*r;b.grip*=1-0.04*d;b.yawResp*=(1-0.001*r)*(1-0.2*d);} // there the springs and the height of the weight say what it costs (chassis.js)
  b.bodyZ=clamp((b.bodyZ||0.55)*(1-0.3*d),0.2,0.9);b.dirtK=clamp((b.dirtK||0)+0.002*r+0.2*d,0,1);b.softD=d;

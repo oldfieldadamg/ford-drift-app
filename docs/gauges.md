@@ -14,7 +14,7 @@
 | F-150 Raptor R | 2023 Raptor R in Baja mode; the row of revs is from the 2024 F-150 | [The Drive](https://www.thedrive.com/wp-content/uploads/2023/05/26/2023FordF150RaptorR-0051.jpg), [F150gen14](https://cdn.f150gen14.com/attachments/112/112838-4829f52517511de4e066dacc86f6e327.webp) |
 | Porsche 911 Turbo S (`gauge-porsche.js`) | a real rev counter in the middle, two curved screens beside it: speed, assistance, car data, range and temperature | press photos of the 992 on [newsroom.porsche.com](https://newsroom.porsche.com) |
 | BMW 525i (`gauge-bmw.js`) | the four dials for the USA, places measured in pixels: 150 mph, 7,000 rpm with the MPG scale below it, fuel, coolant, the row with display and service lights | photo 13 of [this 1990 car](https://www.grautogallery.com/vehicles/12101/1990-bmw-525i) |
-| AE86 BEAMS coupe (`gauge-beams.js`) | round dials: 8,000 rpm with red from 7,500, 130 mph, fuel, water, oil, a row of lamps | the cluster of Adam's model, see `docs/ae86-beams.md` |
+| AE86 BEAMS coupe (`gauge-beams.js`) | round dials: 9,000 rpm with red from 8,200 (the model's: 8,000 and 7,500), 130 mph, fuel, water, oil, a row of lamps | the cluster of Adam's model, see `docs/ae86-beams.md` |
 | Nissan Silvia S13 (`gauge-silvia.js`) | the analog dials of the Japanese car, places measured in pixels: fuel, 180 km/h, 9,000 rpm with red from 7,500, coolant, odometers, clock, warning lights | [this 1992 car](https://www.japaneseclassics.com/vehicle/1992-nissan-silvia-yellowish-silver-s13/) |
 | AE86 Sprinter Trueno | the "electronic display" of 1983, green lamps on black | the dash printed on Martin Trafas's model (CC BY 4.0), see `tools/ae86.mjs` |
 

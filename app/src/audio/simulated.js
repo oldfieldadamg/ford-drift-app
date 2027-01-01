@@ -34,7 +34,7 @@ export const SIMULATED = {
   porsche_911_gt3rs_992_2023: { motor: 'flat6', idle: 900, red: 9000 },
   porsche_911_turbo_s_2021: { motor: 'turbos', idle: 700, red: 7200 },
   toyota_ae86_trueno: { motor: 'itb', idle: 850, red: 7600 },
-  toyota_ae86_trueno_coupe_beams: { motor: 'beams', idle: 900, red: 7700 },
+  toyota_ae86_trueno_coupe_beams: { motor: 'beams', idle: 900, red: 8200 },
   bmw_525i_e34_1990: { motor: 'm50', idle: 700, red: 6500 },
   nissan_silvia_s13_1992: { motor: 'sr20', idle: 850, red: 7500 },
   redbull_rb22_2026: { motor: 'f1', idle: 4000, red: 12000 },

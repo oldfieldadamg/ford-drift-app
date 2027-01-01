@@ -61,8 +61,9 @@ export class Pieces extends Mesh {
     this.frustumCulled = this.matrixAutoUpdate = false; // each block is checked on its own
     this.renderOrder = order;
   }
-  add(block) {
-    this._multiDrawStarts[this._multiDrawCount] = block.start * 4; // bytes
+  /** wide: bytes of a number in the index, 1 without an index. */
+  add(block, wide = 4) {
+    this._multiDrawStarts[this._multiDrawCount] = block.start * wide;
     this._multiDrawCounts[this._multiDrawCount++] = block.count;
   }
 }

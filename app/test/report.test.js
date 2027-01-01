@@ -85,7 +85,9 @@ test('the trail has the last seconds, also with broken numbers', () => {
   const { track, rows } = trail.data, last = Object.fromEntries(NAMES.map((n, i) => [n, rows.at(-1)[i]]));
   assert.deepEqual([track, rows.length, rows.every(r => r.length === NAMES.length)], ['fair', KEEP * RATE, true]);
   assert.ok(Math.abs(rows.at(-1)[0] - rows[0][0] - KEEP) < 0.3, 'twenty seconds');
-  assert.deepEqual([last.steer, last.gas, last.hand, last.mph > 5], [0.5, 1, 0, true]);
+  assert.deepEqual([last.steer, last.gas, last.hand], [0.5, 1, 0]);
+  const fastest = Math.max(...rows.map(r => r[NAMES.indexOf('mph')]));
+  assert.ok(Math.abs(last.mph - Math.hypot(sim.state.vx, sim.state.vy) * 0.22) < 3 && fastest > 15, `the car's own speed: ${last.mph}`); // it circles without a driver and may just have met a wall
   sim.state.x = NaN;
   for (let i = 0; i < 13; i++) trail.step(1 / 120, sim, gas);
   assert.equal(trail.data.rows.at(-1)[1], 'NaN');
