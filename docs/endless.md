@@ -14,6 +14,8 @@ Every height, soil, tree, rock and log is a formula of the place and of one whol
 | `physics/endless-rockies.js`, `endless-network.js`, `endless-mines.js`, `roam.js` | the Rockies: mountains and what grows, the trails, mines and cabins, what was found |
 | `physics/endless-kit.js` | chance and soft bumps from the seed |
 | `physics/trip.js` | what is counted |
+| `world/endless/tile.js`, `view.js` | one tile as points; how each place is drawn. Without a screen, for the game and the helper |
+| `world/endless/crew.js`, `helper.js` | the helper on a thread of its own, see "A second processor core" |
 | `world/endless/ground.js` | the picture: square tiles of 8 to 512 m, small near the truck |
 | `world/endless/look.js` | colours, grass, logs, stones, posts and the mile signs (every quarter of a mile, letters of small squares, `world/build/waymarks.js`). `mark` on a colour is the place across the trail, for its edges and wheel tracks (`world/trail-marks.js`) |
 | `world/endless/index.js` | trees, grass and shade that go along |
@@ -21,7 +23,7 @@ Every height, soil, tree, rock and log is a formula of the place and of one whol
 Both are loaded when opened; `physics/endless-door.js` and `world/endless-door.js` stand in for them. A script that starts one calls `openEndless()` first (`test/load.js` does).
 
 - **The run begins near the corner of the map**, not in its middle. A graphics card keeps about seven digits: at 6 km a point is right to half a millimetre, at 40 km to 4 mm, and photo textures and shadows start to shimmer.
-- **Tiles.** One set of points, 420 places of 33 x 33 points, written over again and again. A tile splits when the truck is nearer than 1.5 times its size. Skirts close the gaps between large and small tiles. New ones get 2.5 ms a picture. Measured in Node: 1 ms a picture on average, 8 ms at worst; the start takes 0.5 s.
+- **Tiles.** 420 places (460 in the Rockies) of 33 x 33 points, written over again and again. A tile splits when the truck is nearer than 1.5 times its size. Skirts close the gaps between large and small tiles. They are made by the helper, see "A second processor core". Measured in Node: 1 ms a picture on average, 8 ms at worst; the start takes 0.5 s.
 - The finest tiles (25 cm between points) only lie along the trail. Dunes need no more than 50 cm.
 - **In a browser:** 35 to 37 draws, 360,000 to 450,000 triangles (limit 520,000). Not measured on a phone.
 
@@ -123,3 +125,20 @@ What the camera no longer looks at pays for what is further ahead, so there are 
 Trail, 4 minutes at 14 mph between obstacles, four seeds, up to 6 km out: 8 to 11.5 mph on average, never stuck. Dunes, 150 s: 30 mph on average with 1 to 4 s of airtime by the easy way; straight at the crests at 50 mph 42 to 44 mph, 20 to 22 s of airtime, longest flight 1.8 s, one flip in two runs.
 
 After a change: `node --test app/test/endless.test.js app/test/endless-rockies.test.js app/test/endless-caves.test.js`, `node tools/track-cards.mjs`, `node tools/drive-next.mjs endlessdunes endlesstrail endlessrockies`.
+
+## A second processor core (Jan 2027)
+
+Adam, Jan 1, 2027: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Drawing the Rockies takes only 10 to 20% longer than the off-road park, which ran well on the same phone (software renderer, upright phone), so the cause was elsewhere. Two things were found:
+
+1. **Our own work.** One tile of the Rockies takes about 8 ms on a cloud computer, all trails around the truck 4.5 s, three quarters of it the search for the way (`findWay()`). The budgets for both were milliseconds in every picture, so a quick phone spent them as well, for the first minutes of each run and again with every valley.
+2. **Copies on an iPhone.** Safari draws with ANGLE on Metal. In its source (`VertexArrayMtl.mm`, `BufferMtl.mm`): a buffer that is changed while the graphics card still reads it is copied as a whole, and an attribute that does not start at a multiple of four bytes is written anew for every point of its buffer after each change. All of the endless ground was one buffer of 1.15 million points, and `phase` began at byte 3. Tracks that never change pay this once.
+
+What is done since:
+
+- `helper.js` has the same mountains from the same seed in a worker. The game asks for tiles (`ask()`, the most urgent first) and copies at most two in a picture. The helper also looks for the ways of the trails up to `NEXT` = 4,600 m and sends them with the boxes in which the ground has changed. The game only builds the trails up to `BUILT` = 1,400 m from those ways. Order in the helper: missing tiles, tiles near the truck with a new trail, trails, tiles further off with a new trail, so that these are made anew once and not for every trail.
+- Without a worker, or when it fails, `ground.js` and `index.js` do all of it themselves as before. After a jump (RECOVER far away) the game makes the ground at once, and the helper makes what is further off again.
+- The ground is in pages of 48 tiles (16-bit index, shared), what stands on it in pages of 28 cells. Small and large tiles have pages of their own, near pages are drawn first (`rank()`). `phase` has four bytes of its own.
+
+**Measured** on a cloud computer, drawing switched off, a Bronco along a trail at 13 mph, 1,600 pictures: our own work per picture 9.6 > 5.0 ms on average, 99 of 100 pictures below 25 > 9 ms; the Endless Trail 5.1 > 5.0. What an iPhone would copy per picture 11.1 > 1.9 MB, points written anew 473,000 > 0 (both worked out from the calls, not measured on one). Draws 67 > 80. Pictures at three places are the same. Put along a trail at 40 mph, the finest tile was under the truck in every picture. **Not measured on a phone.**
+
+Left out: leaving tiles away that lie behind a hill. They cost only their points, which a phone's graphics card does in a fraction of a millisecond.
