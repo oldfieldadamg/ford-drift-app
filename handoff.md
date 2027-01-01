@@ -2,13 +2,13 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Dec 31, 2026. **7.1 is live** (PR 35, main 6388e029, 2:19 PM ET). **7.2 is on `/test/`** from `claude/project-thread-ddwlg6` after Adam's "Yes and will do" (Dec 31) to "Should I join those four into one 7.2 test version?". That is a test version, not a go-ahead to release. Adam wants to try each version from one page, not many.
+**Updated:** Jan 1, 2027. **7.1 is live** (PR 35, main 6388e029, 2:19 PM ET). **7.2 is on `/test/`** from `claude/project-thread-ddwlg6` after Adam's "Yes and will do" (Dec 31) to "Should I join those four into one 7.2 test version?". That is a test version, not a go-ahead to release. Adam wants to try each version from one page, not many.
 
 ## In 7.2, on trial
 
 The four parts below: the simpler game with real grip, the prepped Drag Strip, USAIR and Grange, and the drawing of the Ackermann angles (`ui/ackermann-view.js`). Changes to them belong on `claude/project-thread-ddwlg6` now. `BOARDS` is 7.2: grip and drag times changed.
 
-- The banner over the start and the long signs of pit buildings, the Japanese tower and the American water tower say the game's name instead of Ford Racing (Adam, Dec 31: "remove ford racing logo from the big banner"). The small feather flags beside the older tracks still have the logo (`data/images/ford-racing.jpg`, `mFR` in `world/build/stands.js`).
+- Ford Racing is off everything (Adam, Dec 31 and Jan 1: "Just remove the ford racing specifically for now"): start banner, long signs, both towers, the flags beside the older tracks and the films of the start page's road car say the game's name. The Dark Horse billboards and the Go Like Hell signs stay.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.

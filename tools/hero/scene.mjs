@@ -40,6 +40,7 @@ export async function open(site) {
         for (const b of c.bots || []) { b.x += 1e5; }
         c.braking = false; c.parts.length = 0; c.sp = 0;
       }, job);
+      await page.waitForFunction(() => { const { people } = game.stage.track; return !people?.meshes.length || people.crowd; }, null, { timeout: 120000 }); // they come after the track
       for (let k = 0; k < 26; k++) { await page.evaluate(() => { game.drawOnce(0.1); }); await page.waitForTimeout(k < 5 ? 700 : 60); }
       return page;
     },

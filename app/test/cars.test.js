@@ -76,7 +76,7 @@ test('a surface that is in the file twice, back to back, is taken once and gets 
 
 test('broken car files are refused with a message', () => {
   const { file, buffer } = tiny();
-  for (const [bad, why] of [[null, /not a Ford/], [{ ...file, format: 'x' }, /not a Ford/], [{ ...file, bin: 5 }, /incomplete/], [{ ...file, mesh: { parts: [{ name: 'wheel0' }] } }, /no body/]]) assert.throws(() => readCarFile(bad), why);
+  for (const [bad, why] of [[null, /not a car package/], [{ ...file, format: 'x' }, /not a car package/], [{ ...file, bin: 5 }, /incomplete/], [{ ...file, mesh: { parts: [{ name: 'wheel0' }] } }, /no body/]]) assert.throws(() => readCarFile(bad), why);
   const [body] = file.mesh.parts;
   for (const more of [{ v: 1e6 }, { t: 0 }, { pos: 1 }, { pos: -2 }, { sc: 'x' }, { c: null }, { idx: 1e9 }]) {
     assert.throws(() => carFileModel(readCarFile({ ...file, mesh: { ...file.mesh, parts: [{ ...body, ...more }] } }), buffer), /Corrupt/, JSON.stringify(more));

@@ -2,7 +2,6 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
 import { NAME } from '../core/version.js';
 import billboard from '../../data/images/dark-horse.jpg?url';
-import flag from '../../data/images/ford-racing.jpg?url';
 import roadside from '../../data/images/go-like-hell.jpg?url';
 
 async function picture(url) {
@@ -34,6 +33,14 @@ function banner() {
   g.fillStyle = '#bcd7ff'; g.font = '700 40px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', 512, 196);
   return c;
 }
+/** The feather flags beside the older tracks, with the game's name as well (Adam, Jan 1). */
+function flag() {
+  const [c, g] = canvas(320, 400);
+  g.fillStyle = '#0131fd'; g.fillRect(0, 0, 320, 400);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = 'italic 900 84px "Segoe UI",Arial,sans-serif';
+  NAME.toUpperCase().replace(/ (?=\S+ \S+$)| (?=\S+$)/g, '\n').split('\n').forEach((t, i, all) => g.fillText(t, 160, 200 + (i - (all.length - 1) / 2) * 92, 260));
+  return c;
+}
 /** The lettering inside a wider blue margin, its edges feathered so no seam shows. */
 function framed(im) {
   const [c, g] = canvas(1024, Math.round(1024 * im.height / im.width)), W = c.width, H = c.height, w = W * 0.72, h = H * 0.72, x = (W - w) / 2, y = (H - h) / 2, F = 48;
@@ -50,8 +57,8 @@ function framed(im) {
 
 /** Keys are the texture names used by world/build. */
 export async function loadSigns() {
-  const [fr, dh, glh] = await Promise.all([flag, billboard, roadside].map(picture));
-  return { fr: texture(fr), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner()) };
+  const [dh, glh] = await Promise.all([billboard, roadside].map(picture));
+  return { fr: texture(flag()), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner()) };
 }
 
 const ROW = 128, ROWS = 32; // pixels for each board, 512 wide; so many below each other, then a new column: 8192 pixels are the most that every graphics card can take

@@ -26,7 +26,7 @@ export function buildStands(X){
   main.box(c[0],57,c[1],164,2,40,[.9,.9,.93],0,yawOf(i0));
   [-78,78].forEach(s=>{const q=at(i0,70+s,side*(hw+152));main.box(q[0],28,q[1],3,56,3,[.3,.3,.35],0,yawOf(i0));});
  }}
- // feather flags (Ford Racing logo) + billboards (Dark Horse SC logo)
+ // feather flags (the game's name) + billboards (Dark Horse SC logo)
  let acc=0,flagI=0,bbI=0,bbAcc=500;
  for(let i=0;i<(TG?0:n);i++){
   const d=Math.hypot(T.pts[(i+1)%n][0]-T.pts[i][0],T.pts[(i+1)%n][1]-T.pts[i][1]);acc+=d;bbAcc+=d;
