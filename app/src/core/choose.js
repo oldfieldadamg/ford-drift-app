@@ -1,6 +1,6 @@
 // What to drive, from the page address: ?car=ford_gt_2017&track=haruna&mode=ta&sky=rain&tod=night. Without an address, the save says what was driven last.
 import { v39Ok } from '../modes/tandem.js';
-import { v48HasOffMode } from '../physics/cars.js';
+import { v48HasOffMode, v48NoKit } from '../physics/cars.js';
 import { CRAWLERS } from '../physics/crawler.js';
 import { ENDLESS, isEndless } from '../physics/endless-door.js';
 import { genTrack } from '../physics/track-gen.js';
@@ -104,7 +104,7 @@ export function choose(search, save, saved = {}) {
   if (isDirt(track, own) && !Object.hasOwn(CRAWLERS, car) && (ONLY_LOW.includes(track) || !Object.hasOwn(saved, car) || !v48HasOffMode(saved[car]))) {
     if (namesRun(search)) car = Object.keys(CRAWLERS)[0]; else track = HOME; // no other car can go there. A save from before 6.0 may have a road car on dirt: the car stays
   }
-  const modes = modesFor(track, own), usual = [before, before === 'tandem' && 'drift'].find(m => modes.includes(m)), mode = pick('mode', modes, (!namesRun(search) && usual) || modes[0]);
+  const modes = modesFor(track, own).filter(m => !['drift', 'tandem'].includes(m) || !v48NoKit(saved[car] || { name: CARS[car] })), usual = [before, before === 'tandem' && 'drift'].find(m => modes.includes(m)), mode = pick('mode', modes, (!namesRun(search) && usual) || modes[0]);
   return {
     car,
     track,

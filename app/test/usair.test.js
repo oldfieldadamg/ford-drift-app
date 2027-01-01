@@ -40,7 +40,7 @@ test('nothing stands on the road of any layout, and what closes the other roads 
   for (const id of IDS) {
     const T = runs[id].track, hw = T.width / 2, { b } = data.colliders[id];
     for (const [x, z, a, c, turn] of b) for (let u = -a; u <= a; u += Math.max(4, a / 4)) { const px = x + Math.cos(turn) * u, pz = z - Math.sin(turn) * u; assert.ok(roadQuery(null, T, px, pz, 400).d > hw + Math.min(c, 3) - 1, `${id}: a box at ${px.toFixed(0)}, ${pz.toFixed(0)}`); }
-    if (id !== 'usairpad') assert.ok(T.circuit.shut.length >= 5, id);
+    if (id !== 'usairpad') assert.ok(T.circuit.shut.length >= 4, id);
   }
 });
 

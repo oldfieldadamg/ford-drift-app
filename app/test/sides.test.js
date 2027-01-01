@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARS, MOVED, PAIRS, TRACKS, cardFor, choose, isDirt, modesFor, oneCard } from '../src/core/choose.js';
-import { TYPES, carFits, listedFor, newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
+import { TYPES, carFits, drifter, listedFor, newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, suited, tidy, trackAfter, typeName, typeOf, withTrack, withType } from '../src/core/sides.js';
 import { cleanSave } from '../src/core/clean-save.js';
 import { PLACES } from '../src/physics/park-door.js';
 import { createSim } from '../src/physics/sim.js';
@@ -185,6 +185,26 @@ test('a car that may not stay goes back on the road', () => {
   const sim = newSim();
   remember(sim, { car: 'mustang', track: 'depot', mode: 'tandem' });
   assert.deepEqual(placeFor(sim, { car: TRUCKS[0], track: 'offroad', mode: 'race' }, 'ford_gt_2017'), { track: 'depot', mode: 'tandem', practice: false });
+});
+
+test('the F1 car does not drift, and has every other game type', () => {
+  const f1 = 'redbull_rb22_2026', sim = newSim({ recentC: [f1, 'f150_raptor_r', 'ford_gt_2017'] }), { garage } = sim;
+  assert.deepEqual(Object.keys(CARS).filter(c => !garage.drifts(c)), [f1]);
+  const now = (track, mode, practice = false) => ({ car: f1, track, mode, practice });
+  for (const mode of ['drift', 'tandem']) assert.deepEqual(suited(garage, now('depot', mode)), now('depot', 'ta'), mode);
+  for (const track of ['suzuka', 'skid']) assert.deepEqual(suited(garage, now(track, 'drift', true)), now(track, 'ta', true), 'Practice goes on with grip');
+  for (const c of [now('spa', 'race'), now('depot', 'ta'), now('drag', 'drag'), now('woodward', 'ta', true), { ...now('depot', 'tandem'), car: 'mustang' }]) assert.equal(suited(garage, c), c);
+  assert.equal(drifter(sim), 'ford_gt_2017', 'who picks Drift with it gets the last road car that drifts');
+  assert.equal(drifter(newSim()), 'mustang');
+  assert.deepEqual(pickOf(sim, now('depot', 'tandem'), 'on'), now('depot', 'ta'));
+  sim.save.sides = { on: now('motorland', 'drift') }; // from before it was so
+  const truck = { car: TRUCKS[0], track: 'offroad', mode: 'race', practice: false };
+  assert.deepEqual(pickOf(sim, truck, 'on'), now('motorland', 'ta'));
+  sim.save.sides = { on: { ...now('motorland', 'drift'), car: 'mustang' } };
+  assert.deepEqual(placeFor(sim, truck, f1), { track: 'motorland', mode: 'ta', practice: false });
+  for (const gm of [{ mode: 'drift' }, { mode: 'drift', tandem: true }]) assert.deepEqual([opening('', { car: f1, track: 'depot', gm }, {})].map(o => [o.car, o.track, o.mode, o.practice]), [[f1, 'depot', 'ta', false]]);
+  for (const mode of ['drift', 'tandem']) assert.equal(choose(`?car=${f1}&track=depot&mode=${mode}`, {}).mode, 'ta', 'nor by its address');
+  for (const track of Object.keys(TRACKS)) assert.ok(isDirt(track) || choose(`?car=${f1}&track=${track}`, {}).mode, track);
 });
 
 test('own dirt tracks are for trucks and SUVs as well', () => {

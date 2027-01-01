@@ -2,7 +2,7 @@
 import cards from '../../data/track-cards.json';
 import { CARS, HOME, PAIRS, cardFor, modesFor, oneCard } from '../core/choose.js';
 import { courseOf, isReversed, turned } from '../core/layouts.js';
-import { TYPES, carFits, listedFor, sideOf, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
+import { TYPES, carFits, drifter, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
@@ -179,16 +179,16 @@ export function drivePage(game, redraw, view) {
   ];
 
   const carPicker = () => [
-    el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own, side }).filter(c => garage.allowed(now.track, c.id) === 'yes').map(({ id, name, line }) => el('div.track', {},
+    el('div.tracks.cars-row', { role: 'group', 'aria-label': 'Cars' }, listCars({ garage, view: { q: '', filter: 'all' }, own: game.own, side }).filter(c => garage.allowed(now.track, c.id) === 'yes' && (type !== 'drift' || garage.drifts(c.id))).map(({ id, name, line }) => el('div.track', {},
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, portrait(id), el('b', {}, name), el('span', {}, line))))),
-    el('p.note', {}, type === 'roam' ? 'Free roam needs a truck with a low range.' : side === 'off' ? 'Trucks and SUVs. Road cars are in On-road.' : 'Road cars. Trucks and SUVs are in Off-road.'),
+    el('p.note', {}, type === 'roam' ? 'Free roam needs a truck with a low range.' : side === 'off' ? 'Trucks and SUVs. Road cars are in On-road.' : `Road cars. ${type === 'drift' ? 'The F1 car is in all other game types. ' : ''}Trucks and SUVs are in Off-road.`),
     el('p.about', {}, garage.car.desc),
     el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') }), button('PARTS', { key: 'to-shop', onclick: () => game.show('shop') })),
   ];
   const tile = (id, label, name) => el('button', { key: `show-${id}`, 'aria-pressed': view.pick === id, onclick: () => { view.pick = id; redraw(); } }, el('small', {}, label), el('b', {}, name));
 
   return [
-    el('div.types', { role: 'group', 'aria-label': 'Game type', style: `--n:${Object.keys(TYPES[side]).length}` }, Object.entries(TYPES[side]).map(([id, name], i) => el('button.chip', { key: `mode-${id}`, 'aria-pressed': id === type, ...(i ? {} : { id: 'firstchip' }), onclick: () => { game.pick(withType({ ...now }, id, garage.recent('t'), own)); redraw(); } }, name))),
+    el('div.types', { role: 'group', 'aria-label': 'Game type', style: `--n:${Object.keys(TYPES[side]).length}` }, Object.entries(TYPES[side]).map(([id, name], i) => el('button.chip', { key: `mode-${id}`, 'aria-pressed': id === type, ...(i ? {} : { id: 'firstchip' }), onclick: () => { game.pick(withType({ ...now }, id, garage.recent('t'), own)); if (suited(garage, now, own) !== now) game.pickCar(drifter(sim)); redraw(); } }, name))),
     el('div.tiles', { role: 'group', 'aria-label': 'What to pick', style: '--n:2' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name)),
     ...(view.pick === 'car' ? carPicker : trackPicker)(),
     el('h2', {}, `${typeName(now, own)} rules`),

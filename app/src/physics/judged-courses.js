@@ -10,7 +10,7 @@ export const PUBLISHED = {
   // Formula Drift, finals of 2015: outside all round the big bank, inside in front of the stands, outside along the wall of the inner oval, inside where the course curls into the infield, where it ends. The second run is the infield of the course of 2011, whose drawing has no zones: these are ours (docs/irwindale.md)
   irwindale: { from: 0, to: 1783, gates: [['o', 1, 192, 552], ['i', 1, 690, 696], ['o', 1, 840, 1000], ['i', -1, 1058, 1064], ['i', 1, 1226, 1232, true], ['o', -1, 1336, 1492]] },
   // MotorLand SP: the circuit's own staff draw a clip at the inside where the south hairpin ends. The rest of their line goes where ours does
-  motorland: { from: 130, to: 335, gates: [['o', 1, 145, 225], ['i', -1, 243, 248], ['o', -1, 270, 321]] },
+  motorland: { from: 125, to: 315, gates: [['o', 1, 137, 205], ['i', -1, 223, 228], ['o', -1, 250, 301]] },
 };
 
 /** Where real drift cars go: the middle of the darkest rubber on the road, read off the aerial photo of Japan's mapping agency every 2 m and evened out over 14 m. [x, y] in game units, a closed way in the direction of the lap. docs/tandem.md, "MotorLand SP". */

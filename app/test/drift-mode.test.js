@@ -42,11 +42,11 @@ test('the Drift game type is drift with every drive mode and tune', () => {
   assert.deepEqual(seen(run({ mode: 'drift', own: 's:Grip' })), { drift: true, lock: 65 });
 });
 
-test('a formula car has no Drift drive mode: in Drift it keeps its own lock until the player turns the kit on', () => {
+test('a formula car does not drift: no angle kit either, also where an older tune has it', () => {
   const f1 = { car: 'redbull_rb22_2026', key: 's:Grip' };
   const own = seen(run({ mode: 'drift', ...f1 }));
   assert.ok(own.drift && own.lock < 30, `${own.lock}`);
-  assert.deepEqual(seen(run({ mode: 'drift', ...f1, angle: 1 })), { drift: true, lock: 65 });
+  for (const mode of ['ta', 'race']) assert.equal(seen(run({ mode, ...f1, angle: 1 })).drift, false, mode);
 });
 
 test('elsewhere the Drift drive mode and a tune made from it are, the others are not', () => {

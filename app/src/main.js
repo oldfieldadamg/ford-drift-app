@@ -21,7 +21,7 @@ import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
 import { pace } from './core/pieces.js';
 import { grain } from './world/grain.js';
-import { newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
+import { newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, suited, trackAfter, typeName, withTrack } from './core/sides.js';
 import { CAMERAS, cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
@@ -259,7 +259,11 @@ async function start() {
         console.info(e);
         ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : NOT_HERE, cancel: '' });
       }
-      if (mine === picking) { menu.busy = ''; menu.redraw(); }
+      if (mine !== picking) return;
+      const fits = suited(sim.garage, choice, sim.tracks.good);
+      if (fits !== choice) game.pick(fits); // the F1 car does not drift
+      menu.busy = '';
+      menu.redraw();
     },
     /** What was picked last on this side, 'on' or 'off' the road. now: drive it at once. */
     async take(side, now) {

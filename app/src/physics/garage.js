@@ -150,6 +150,8 @@ export function createGarage(sim) {
     wears: parts => kitOf(trial(sim, cur(), { parts }), cur()).on,
     /** How a truck stands over the ground with these parts, or with those on it now: { in, out, over: angles in degrees, cg: m }. Nothing for a car without a low range. */
     stands(parts) { const c = cur(), truck = Object.hasOwn(CRAWLERS, c.id) && CRAWLERS[c.id], kit = kitOf(trial(sim, c, { parts }), c); return truck && gear.stands ? gear.stands(shod(truck, sizeOn(sim, c), kit), c.id, kit) : null; },
+    /** Is it a car for Drift? Formula cars are not (Adam, Jan 1): they have every other game type. */
+    drifts(id) { const c = id ? sim.CARS[id] : cur(); return !c || !v48NoKit(c); },
     /** May the car in use, or the one with this id, drive this track? See mayDrive in cars.js. */
     allowed(track, id) { return !id || sim.CARS[id] ? mayDrive(sim, id ? sim.CARS[id] : cur(), track) : 'never'; },
 

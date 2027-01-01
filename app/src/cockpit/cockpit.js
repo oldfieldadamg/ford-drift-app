@@ -2,6 +2,7 @@
 // It is drawn over the finished picture, with its own depth, so that it never sticks into walls.
 import { Box3, BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
+import { glance } from '../render/camera.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
@@ -46,7 +47,7 @@ export function boxOf(thing, out = new Box3(), inner = new Matrix4()) {
 /** The eyes look a little to where the car slides. cam.head is kept between frames. */
 export function driverView(cam, pose, eye, cabin, dt) {
   const e = cabin.elements, along = pose.vx * e[0] + pose.vy * e[2], across = pose.vx * e[8] + pose.vy * e[10];
-  const want = Math.hypot(pose.vx, pose.vy) > 60 && along > -20 ? clamp(Math.atan2(across, Math.max(along, 1)), -1.1, 1.1) * 0.5 : 0, head = cam.head = (cam.head || 0) + (want - (cam.head || 0)) * Math.min(1, 4 * dt);
+  const want = along > -20 ? clamp(Math.atan2(across, Math.max(along, 1)), -1.1, 1.1) * 0.5 * glance(Math.hypot(pose.vx, pose.vy)) : 0, head = cam.head = (cam.head || 0) + (want - (cam.head || 0)) * Math.min(1, 4 * dt);
   const out = p => new Vector3(...p).applyMatrix4(cabin).toArray();
   return { eye: out(eye), target: out([eye[0] + 100 * Math.cos(head), eye[1] - 6, eye[2] + 100 * Math.sin(head)]), up: [e[4], e[5], e[6]] };
 }

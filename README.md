@@ -55,6 +55,9 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Real grip outside Drift:** corners and stops as in the road tests. One drive mode for asphalt, Grip, in place of Sport / Track, Stock and Drag; only tires and parts change the grip. Lap and stage times on asphalt and the online boards start over.
 - **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
 - **Ackermann:** both front wheels from above under the slider.
+- **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.
+- **Tighter drifts:** the counter-steer help no longer steers a tight drift open. At 80 and 90% help the AE86 BEAMS holds a circle of 3.1 to 3.5 m instead of 6.2 to 6.7 ("Tight drifts" in `docs/suspension.md`).
+- **The F1 car** is out of Drift and tandem. It keeps Race, Time trial, Cruise, Practice and the Drag Strip.
 - The banner over the start, the long signs on pit buildings, towers and grandstands, and the flags beside the tracks carry the game's name in place of Ford Racing. The road car on the start page is filmed again, with the new banner, spectators and a driver.
 
 ### v7.1: Tandem and the driver

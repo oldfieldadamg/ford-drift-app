@@ -64,6 +64,14 @@ export function withType(choice, type, recent = [], own = {}) {
   return tidy({ ...choice, track, mode, practice: type === 'practice' }, own);
 }
 
+const slides = mode => mode === 'drift' || mode === 'tandem';
+/** Formula cars do not drift (garage.drifts()). What the choice becomes when such a car is in Drift: a time trial on the same track, and Practice goes on with grip. The same choice if there is nothing to change. */
+export function suited(garage, choice, own = {}) {
+  return !slides(choice.mode) || garage.drifts(choice.car) ? choice : tidy({ ...choice, mode: 'ta', practice: typeOf(choice, own) === 'practice' }, own);
+}
+/** The car for Drift when the one that is picked does not drift: the last road car that does. */
+export const drifter = ({ save, garage }) => [...(save.recentC || []), FIRST.on.car].find(c => carFits(garage, c, 'on') && garage.allowed('depot', c) === 'yes' && garage.drifts(c));
+
 /** Cars of a side: trucks and SUVs off-road, all others on the road. A car the player made with a Dirt mode of its own is on both. */
 export const carFits = (garage, car, side) => (side === 'off' ? garage.allowed('offroad', car) === 'yes' : !Object.hasOwn(CRAWLERS, car));
 
@@ -71,14 +79,14 @@ export const carFits = (garage, car, side) => (side === 'off' ? garage.allowed('
 export function pickOf(sim, choice, side) {
   const { save, garage, tracks: { good: own } } = sim, there = t => modesFor(t, own).length > 0 && sideOf(t, own) === side, fits = (c, t) => !!c && carFits(garage, c, side) && garage.allowed(t, c) === 'yes';
   const { car, track, mode, practice } = choice;
-  if (there(track) && fits(car, track)) return tidy({ car, track, mode, practice }, own);
+  if (there(track) && fits(car, track)) return suited(garage, tidy({ car, track, mode, practice }, own), own);
   const last = save.sides?.[side] || {}, to = there(track) ? track : [last.track, ...(save.recentT || []), FIRST[side].track].find(there);
-  return tidy({ track: to, mode: to === track ? mode : last.mode, practice: to === track ? practice : !!last.practice, car: [last.car, car, ...(save.recentC || []), FIRST[side].car].find(c => fits(c, to)) || FIRST[side].car }, own);
+  return suited(garage, tidy({ track: to, mode: to === track ? mode : last.mode, practice: to === track ? practice : !!last.practice, car: [last.car, car, ...(save.recentC || []), FIRST[side].car].find(c => fits(c, to)) || FIRST[side].car }, own), own);
 }
 /** Where a car goes that may not drive the track that is picked: { track, mode, practice }. A truck without a low range stays off-road, any other car goes back on the road. */
 export function placeFor(sim, choice, car) {
   if (sideOf(choice.track, sim.tracks.good) === 'off' && sim.garage.allowed('offroad', car) === 'yes') return { track: 'offroad', mode: 'race', practice: false };
-  const { track, mode, practice } = pickOf(sim, choice, 'on');
+  const own = sim.tracks.good, { track, mode, practice } = suited(sim.garage, { ...pickOf(sim, choice, 'on'), car }, own);
   return { track, mode, practice };
 }
 /** Keeps what is picked, for its side. */

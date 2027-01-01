@@ -27,7 +27,7 @@ Score, zones, readouts, music, camera, opponents and records keep following the 
 
 The switch is `angle` in the tune, 1 or 0, missing until the player touches it and gone again once it says what is usual there. Off in the Drift game type only takes the 65 degrees and the slider for Ackermann away ("Ackermann" in `docs/suspension.md`): the front wheels then turn as far as the car's published turning circle says (33 to 37 degrees, `factoryLock()` in `tyres.js`).
 
-Formula cars have no Drift drive mode, so in the Drift game type they start without the kit: drift tires, but the 24 degrees of their own.
+Formula cars do not drift (Adam, Jan 1, 2027: "Remove f1 from drift just in case"): no Drift game type or tandem, no Drift drive mode, no angle kit; Practice goes on with grip. `garage.drifts()` says so, `suited()` in `core/sides.js` turns Drift into Time trial for such a car, and who picks Drift with it gets the last road car that does (`drifter()`). Opponents and the drag rival are not affected.
 
 It counts for nothing (`angleCounts()`) on the Drag Strip, where trucks crawl or tow a trailer, and with the older tires (Settings, Developer) outside the Drift game type. The other car of a tandem run always has its kit.
 

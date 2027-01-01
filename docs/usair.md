@@ -29,7 +29,7 @@ How exact: edges of the asphalt to about 0.5 m, heights to about 10 cm. The road
 ## Our own choices
 
 - State of 2026, with the wrapped bales of tires in the colors of the photos from 2015 to 2023 (blue, white and orange, yellow). No names of sponsors.
-- Rows of white and orange bales close the roads that a layout leaves out (`T` and `SHUT` in `usair.py`).
+- Rows of white and orange bales close the roads that a layout leaves out (`T` and `SHUT` in `usair.py`), 3 m or more from the lane, where the closed road has narrowed. Whatever stands closer than 2.4 m to the lane of the layout that is driven is left out (`CLEAR` in `raceway.js`). People and things are the same for all layouts, so a place beside one road can be in the middle of another: look at all of them (`app/test/beside-the-lane.test.js`).
 - The woods in the north were bushes in the scan and are drawn at 0.62 of what the tree heights say: they look lower on the photos than the old wood in the west.
 - Tents, drift cars, tow trucks and people stand in the pits as on an event day. A clear summer day; many photos are from October, with red maples.
 - Heights of the buildings from the scan, their windows and doors from a few photos, the rest guessed.
