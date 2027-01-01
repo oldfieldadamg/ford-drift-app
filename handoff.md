@@ -11,9 +11,14 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Ford Racing is off everything (Adam, Dec 31 and Jan 1: "Just remove the ford racing specifically for now"): start banner, long signs, both towers, the flags beside the older tracks and the films of the start page's road car say the game's name. The Dark Horse billboards and the Go Like Hell signs stay.
 - The F1 car is out of Drift, tandem and the angle kit (Adam, Jan 1: "Remove f1 from drift just in case"): `garage.drifts()`, `suited()` in `core/sides.js`, `drive-next.mjs menu --only=formula`.
 - Joined on Jan 1: clear lanes at USAIR and MotorLand SP (`trbno4`), steady camera in tight drifts (`sdbngk`). The counter-steer help no longer steers tight drifts open (`DEEP` in `tyres-sim.js`, 1876d16b of the same branch; Adam picked "Add it to the test version", for the test version only). Not driven by Adam yet.
+- The AE86 BEAMS coupe revs to 8,200 (Adam, Jan 1; b55eb026 of `vxa0g8`), and the Endless Rockies' frame rate fix is joined (fa10fc4f of `rvdlqy`). Neither read or driven on a phone.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+
+## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
+
+Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
 
