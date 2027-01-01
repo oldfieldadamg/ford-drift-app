@@ -1,0 +1,1 @@
+var e=new URL(`toyota_ae86_trueno_coupe_beams-BISP54Dh.bin`,import.meta.url).href;export{e as default};
