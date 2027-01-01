@@ -57,6 +57,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Ackermann:** both front wheels from above under the slider.
 - **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.
 - **Tighter drifts:** the counter-steer help no longer steers a tight drift open. At 80 and 90% help the AE86 BEAMS holds a circle of 3.1 to 3.5 m instead of 6.2 to 6.7 ("Tight drifts" in `docs/suspension.md`).
+- **AE86 BEAMS:** redline at 8,200 rpm.
+- **Endless modes:** ground and trails come from a worker, and the ground is in small buffers, for the frame rate in the Rockies (`docs/endless.md`).
 - **The F1 car** is out of Drift and tandem. It keeps Race, Time trial, Cruise, Practice and the Drag Strip.
 - The banner over the start, the long signs on pit buildings, towers and grandstands, and the flags beside the tracks carry the game's name in place of Ford Racing. The road car on the start page is filmed again, with the new banner, spectators and a driver.
 
