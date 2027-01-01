@@ -10,6 +10,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 - Ford Racing is off everything (Adam, Dec 31 and Jan 1: "Just remove the ford racing specifically for now"): start banner, long signs, both towers, the flags beside the older tracks and the films of the start page's road car say the game's name. The Dark Horse billboards and the Go Like Hell signs stay.
 - The F1 car is out of Drift, tandem and the angle kit (Adam, Jan 1: "Remove f1 from drift just in case"): `garage.drifts()`, `suited()` in `core/sides.js`, `drive-next.mjs menu --only=formula`.
+- Joined on Jan 1: clear lanes at USAIR and MotorLand SP (`trbno4`), steady camera in tight drifts (`sdbngk`). That thread's change to the counter-steer help in tight drifts is only a proposal and waits for Adam.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
