@@ -103,6 +103,7 @@ Most wrapped: `startSession` (11 layers), `step` (10), `refreshMenu` (6), `effPa
     node tools/export-cars.mjs         # 3D models from cars/ and v4.8 into app/data/models/ and models-small/ (for rivals and ghosts), about 20 s; not the AE86, the F1 car, the GTD, the Mach 1 and the Bronco
     node tools/car-shade.mjs [id]     # the shade in the gaps of the cars, into app/data/models-shade/ and models-small/, 1 min a car, all in 3 min; after either of the two export scripts
     npx vite build --config tools/crash-lab/vite.config.js # the crash lab, a page of its own, into test-crash/, 1 s
+    node tools/webgpu-test/make.mjs && npx vite build --config tools/webgpu-test/vite.config.js # the speed test of WebGL 2 against WebGPU, a page of its own, into test-webgpu/, 10 s (only to main); `src/run.js` says how it measures past 60 FPS. Results come as bug reports (version "... webgpu"). The cloud's software renderer runs it, its times say nothing about a phone
     node tools/damage.mjs [id]         # the four cars that bend while driving, cut into panels, into app/data/damage/, 20 s for all; then squeeze.py for them
     node tools/lamps.mjs [id]          # what shines on the cars, into their files, from tools/lamps/cars.mjs, 6 s for all; car-shade.mjs does it by itself. --list shows what each line finds
     node tools/lamp-shots.mjs <folder> [id] # pictures of the cars' lamps by day, at night and braking, of a build (--next=test-<name>), 20 s a car
