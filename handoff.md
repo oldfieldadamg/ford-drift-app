@@ -27,6 +27,7 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 
 ## USAIR and Grange
 
+- Nobody and nothing on the road (Adam, Jan 1: "some are in the track on some layouts and there are other objects encroaching on the track as well"; `claude/project-thread-trbno4`, source only): a marshal stood in the road of USAIR's Intermediate and Full Course, rows of tires 0.6 m from the lane, MotorLand SP had cones and its pit wall in the lane. Moved, with `beside-the-lane.test.js`. MotorLand's lap runs up to 2.6 m further from the pit wall now (`docs/motorland.md`). Not judged by Adam.
 - USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`; `docs/usair.md`, `docs/grange.md`). Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
 
 ## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
