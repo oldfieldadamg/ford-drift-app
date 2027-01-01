@@ -147,3 +147,26 @@ The limit is 520,000 triangles. The heaviest case is a Bronco with every accesso
 - Two grades are not equally high at the edge where they meet, on the cliffs of the Rockies up to 30 m apart, and the sky came through as white triangles, seen from a height more than from the seat. So the higher edge of a block has a skirt (the end of `buildMeasured()` in `measured.js`), down to the lowest edge of the neighbouring grades, only where they differ by more than `SLACK`. About 1% more triangles near the truck, 4 to 15% in the grades for far away, 37% in the smallest one (27,000 in the whole park). `ground-levels.test.js` measures every such edge.
 - The ground has four grades: small squares up to 100 m, squares of 2 m and more up to 300 m, 4 m and more up to 900 m (`DISTANT` in `world/build/measured.js`, up to half a metre off, less than two pixels there), and 16 m beyond. All copies of one piece change over at the same distance (`place` in `world/land.js`), so exactly one is drawn (`test/ground-levels.test.js`). This saves about 70,000, also for a truck as it comes.
 - Shadow shapes of cars get no triangles in the picture itself (`casts` in `render/car.js`): about 10,000 less for every car. Accessories have a simple shadow shape of their own.
+
+## Built beside the game
+
+Building the park's scenery used to stop the page for 6 to 10 seconds in one go, 8 of them for the ground. Since Jan 1 (on trial at `/test-background/`) two helpers do it, each on a thread (a Web Worker) and so on a processor core of its own.
+
+- `world/helper.js` is a helper: it makes the park from the same file as the game and builds pieces of the scenery. `world/crew.js` is the game's side: it hands out the pieces and gets the result.
+- The ground comes in 24 pieces of 32,000 squares (`PIECE` in `world/build/measured.js`), everything that stands on it is one more. `world/join.js` puts them together, also in a helper.
+- The result is the same as without helpers, to the last bit. For that each piece has to know how large the first square is that touches a corner, because the direction of the light there depends on it (`stepOf`).
+- It begins as soon as the park is picked in the menu (`buildAhead()` in `core/load.js`), so it is often done before START. Another track stops it. One result is for one run.
+- Without threads, or when a helper fails, the game builds the park itself as before.
+
+Measured on a cloud computer (`tools/load-times.mjs tracks park`, `--ahead=10` for picked 10 s before START), 7.2 and this version:
+
+| | 7.2 | With helpers |
+|---|---|---|
+| START at once, to the first picture | 17.9 s | 15.7 s |
+| Picked 10 s before START | 12.0 s | 4.9 s |
+| Longest stop of the page | 10.2 s | 0.6 s |
+| Most memory for a moment, with the software renderer | 1,170 MB | about 1,310 MB |
+
+A third helper saved only 4% of the time and took 200 MB more, so there are two (`MOST`). Not measured on a phone.
+
+Another track needs: what `helper.js` opens for it, and nothing in its world that is a function (the park has none), because only data can be sent from a thread. Its largest part has to come in pieces to get quicker.

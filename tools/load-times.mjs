@@ -3,14 +3,14 @@
 //   node tools/load-times.mjs tracks [track ...]   each track on a page of its own, as after opening the game: from START to the first picture, then 12 s of driving
 //   node tools/load-times.mjs quick [track ...]    all on one page, one right after the other, twice
 //   node tools/load-times.mjs cars [car ...]       the same with the cars in the garage, each tapped as soon as the one before stands there
-// [--why] what each stop was spent on (names need a build that keeps them: LIGHT=1 npx vite build --mode test-lag --config app/vite.config.js --minify false, then --game=test-lag) [--game=next] [--root=folder] [--mbit=20] [--delay=60] [--secs=12] [--least=50: ms] [--cpu=1] [--car=mustang] [--mode=drift] [--shots: with the camera shots before a run] [--jobs=1]
+// [--why] what each stop was spent on (names need a build that keeps them: LIGHT=1 npx vite build --mode test-lag --config app/vite.config.js --minify false, then --game=test-lag) [--ahead=10: the track was picked so many seconds before START] [--game=next] [--root=folder] [--mbit=20] [--delay=60] [--secs=12] [--least=50: ms] [--cpu=1] [--car=mustang] [--mode=drift] [--shots: with the camera shots before a run] [--jobs=1]
 // Nothing is painted: the draws of the graphics card are left out, because the processor would do them here. What stays is what stops a phone as well: scripts, new shaders (made: how many while loading, then while driving), pictures for the graphics card (MB).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { CARS, TRACKS, modesFor } from '../app/src/core/choose.js';
+import { CARS, TRACKS, isDirt, modesFor } from '../app/src/core/choose.js';
 
 const args = process.argv.slice(2), opt = (name, or) => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? or, on = name => args.includes(`--${name}`);
 const root = path.resolve(opt('root', fileURLToPath(new URL('../', import.meta.url)))), [what = 'tracks', ...named] = args.filter(a => !a.startsWith('--')), least = +opt('least', 50), secs = +opt('secs', 12);
@@ -78,6 +78,11 @@ const sum = list => list.reduce((n, s) => n + s.ms, 0);
 const modeOf = track => { const all = modesFor(track); return [opt('mode', 'drift'), 'ta', 'drag'].find(m => all.includes(m)) || all[0]; }, dirt = 'f150_raptor_r';
 /** Opens a run as START does. Resolves with the first picture. */
 const start = async ({ page, cdp }, track, car = opt('car', 'mustang'), after = secs) => {
+  if (+opt('ahead', 0)) { // as a thumb does it: the half of the start screen, then the track
+    for (const key of [`open-${isDirt(track) ? 'off' : 'on'}`, 'show-track', `track-${track}`]) { await page.evaluate(k => document.querySelector(`[data-key="${k}"]`)?.click(), key); await page.waitForTimeout(300); }
+    if (await page.evaluate(() => game.choice.track) !== track) throw new Error('not in the list of tracks');
+    await page.waitForTimeout(opt('ahead') * 1000);
+  }
   await cdp.send('Profiler.start');
   const r = await page.evaluate(async ({ track, car, mode, dirt }) => {
     const from = performance.now(), before = { ...did };

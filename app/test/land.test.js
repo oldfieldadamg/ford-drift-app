@@ -8,7 +8,8 @@ import { terrainAt } from '../src/physics/terrain.js';
 import { mulberry } from '../src/physics/util.js';
 import { buildWorld } from '../src/world/build/scene.js';
 import { triangles } from '../src/world/build/touge.js';
-import { createLand, joinPoints } from '../src/world/land.js';
+import { joinPoints } from '../src/world/join.js';
+import { createLand } from '../src/world/land.js';
 
 const sim = createSim({ ...data, anyCar: true }), start = key => { sim.start({ car: ['proving', 'park'].includes(key) ? 'f150_raptor_r' : 'mustang', track: key, mode: 'ta' }); return sim.track; };
 

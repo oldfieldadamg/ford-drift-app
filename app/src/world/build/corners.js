@@ -13,6 +13,8 @@ export class Corners {
   }
   get(k) { return this.values[this.find(k)]; }
   has(k) { const v = this.values[this.find(k)]; return v === v; }
+  /** As set(), but what is there already stays. */
+  first(k, value) { if (!this.has(k)) this.set(k, value); }
   /** value: any number, but not NaN. */
   set(k, value) {
     let p = this.find(k);

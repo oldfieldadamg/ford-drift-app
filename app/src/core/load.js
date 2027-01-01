@@ -8,7 +8,7 @@ import { loadGrowth } from './growth.js';
 import { setFor } from '../world/grown.js';
 import { loadSavedCar } from './saved-cars.js';
 import { joinSolid } from './join-solid.js';
-import { loadScenery, loadVenue } from './venue-files.js';
+import { loadScenery, loadVenue, venueOf } from './venue-files.js';
 import { openTandem } from '../modes/tandem-door.js';
 import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
@@ -136,8 +136,20 @@ async function loadEndless(track, roam) {
   return { colliders: { [track]: {} }, tracks: { real: { [track]: { seed, ...(stay && { at: roam.at }) } } } };
 }
 
-/** The part of createSim's options that depends on the track: { colliders, tracks }. For a track that the player drew (own: { spec, lush }) also its scenery, { world }. */
+let ahead; // { crew: resolves to the helpers that build the park's scenery, or have built it for the next run there; over }
+/** Begins with it, as soon as the files are there. A phone builds it while the player still picks a truck. */
+function buildAhead(file) {
+  if (ahead || typeof Worker === 'undefined') return;
+  const mine = ahead = {}, files = venueOf('park');
+  mine.crew = import('../world/crew.js').then(({ createCrew }) => (mine.over ? undefined : createCrew({ file, dressed: files?.venue, guests: files?.kit.guestsOf(files) }))).catch(() => undefined);
+}
+function dropAhead() { if (!ahead) return; ahead.over = true; ahead.crew.then(c => c?.stop()); ahead = undefined; }
+/** The scenery that the helpers build, for one run. told(share): how far they are. Resolves to nothing where there are none: then the stage builds it. */
+async function takeWorld(told) { const mine = ahead, crew = await mine?.crew; if (!crew) { if (ahead === mine) ahead = undefined; return undefined; } crew.told = told; const world = await crew.done; if (ahead === mine) ahead = undefined; return world; }
+
+/** The part of createSim's options that depends on the track: { colliders, tracks }, and for the park takeWorld(). For a track that the player drew (own: { spec, lush }) also its scenery, { world }. */
 export async function loadTrack(track, own, roam) {
+  if (track !== 'park' || own?.spec) dropAhead();
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
     await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
@@ -146,15 +158,17 @@ export async function loadTrack(track, own, roam) {
   }
   if (isEndless(track)) return loadEndless(track, roam);
   const need = filesFor(track), file = name => trackFiles[`../../data/tracks/${name}.json`]();
+  const measured = need.survey && file(`survey-${placeOf(track)}`), pieces = loadVenue(track, bytes), helped = track === 'park' && Promise.all([measured, pieces]).then(([survey]) => buildAhead(survey)).catch(() => {}); // they need not wait for the trees
   const [solid, touge, survey, venue] = await Promise.all([
     colliderFiles[`../../data/colliders/${courseOf(track)}.json`](),
-    need.touge && file(`touge-${need.touge}`), need.survey && file(`survey-${placeOf(track)}`), loadVenue(track, bytes), need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
+    need.touge && file(`touge-${need.touge}`), measured, pieces, need.growth && loadGrowth(bytes, need.growth), ...need.also.map(set => loadGrowth(bytes, set)),
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc|usair.*|grange.*)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
     !/^(skid|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
   ]);
-  return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: layoutFrom(survey, track) } }), ...(touge && { touge }) } };
+  await helped;
+  return { ...(track === 'park' && { takeWorld }), colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: layoutFrom(survey, track) } }), ...(touge && { touge }) } };
 }
 
 /** The same for a run. want: { track, mode, draft }; draft: the sketch of a test drive. save: with the player's tracks. */

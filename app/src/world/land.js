@@ -1,5 +1,6 @@
 // The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
+import { joinPoints } from './join.js';
 import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, LOW, MARKS, MID, NEAR, PLAIN, ROUGH, SMALL, TINY, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
@@ -13,38 +14,6 @@ const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with s
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const EDGE = 0.4, BELOW = [11, 12, 15, 16], GROUND_COPIES = [ROUGH, DISTANT, HORIZON]; // for take(): units, and what is ground whatever lies on it
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
-
-/** Points that are the same in everything are stored once. chunks: from buildWorld. Returns { position, normal, tint, index, blocks: [{ name, start, count }] }. */
-export function joinPoints(chunks) {
-  const list = Object.entries(chunks), total = list.reduce((n, [, c]) => n + c.position.length / 3, 0);
-  const position = new Float32Array(total * 3), normal = new Int8Array(total * 4), tint = new Uint8Array(total * 4), index = new Uint32Array(total), blocks = [];
-  const place = new Uint32Array(position.buffer), facing = new Uint32Array(normal.buffer), look = new Uint32Array(tint.buffer);
-  let made = 0, at = 0, table = new Int32Array(0);
-  for (const [name, c] of list) {
-    const n = c.position.length / 3, p = new Uint32Array(c.position.buffer, c.position.byteOffset, n * 3), f = new Uint32Array(c.normal.buffer, c.normal.byteOffset, n), t = new Uint32Array(c.tint.buffer, c.tint.byteOffset, n), start = at;
-    const size = 2 ** Math.ceil(Math.log2(n * 2 + 2)), mask = size - 1;
-    if (table.length < size) table = new Int32Array(size);
-    table.fill(-1, 0, size);
-    for (let i = 0; i < n; i++) {
-      const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], a = f[i], b = t[i];
-      let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(a, 1540483477) ^ Math.imul(b, 668265263);
-      h = Math.imul(h ^ (h >>> 15), 2246822519);
-      h ^= h >>> 13;
-      for (let k = h & mask; ; k = (k + 1) & mask) {
-        const j = table[k];
-        if (j < 0) {
-          table[k] = made;
-          place[made * 3] = x; place[made * 3 + 1] = y; place[made * 3 + 2] = z; facing[made] = a; look[made] = b;
-          index[at++] = made++;
-          break;
-        }
-        if (place[j * 3] === x && place[j * 3 + 1] === y && place[j * 3 + 2] === z && facing[j] === a && look[j] === b) { index[at++] = j; break; }
-      }
-    }
-    blocks.push({ name, start, count: n });
-  }
-  return { position: position.slice(0, made * 3), normal: normal.slice(0, made * 4), tint: tint.slice(0, made * 4), index, blocks };
-}
 
 /** Draws the listed pieces of its geometry in one call, the way three.js draws a BatchedMesh, but without a place for each piece: the points already are where they belong. */
 export class Pieces extends Mesh {
@@ -68,23 +37,18 @@ export class Pieces extends Mesh {
   }
 }
 
-/** chunks: from buildWorld. materials: { land, holes }: the same look, holes for what can be seen through. mountain: hillsides between the camera and the car turn to mesh. small: up to here the ground has its small squares. */
+/** chunks: from buildWorld, or joined already (joinPoints() in join.js). materials: { land, holes }: the same look, holes for what can be seen through. mountain: hillsides between the camera and the car turn to mesh. small: up to here the ground has its small squares. */
 export function createLand(chunks, materials, mountain, small) {
   const fine = small || GROUND_NEAR;
-  const { position, normal, tint, index, blocks } = joinPoints(chunks), four = new InterleavedBuffer(normal, 4);
+  const { position, normal, tint, index, blocks } = Array.isArray(chunks.blocks) ? chunks : joinPoints(chunks), four = new InterleavedBuffer(normal, 4);
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new InterleavedBufferAttribute(four, 3, 0, true))
     .setAttribute('phase', new InterleavedBufferAttribute(four, 1, 3, true)).setAttribute('tint', new BufferAttribute(tint, 4)).setIndex(new BufferAttribute(index, 1));
   const distant = blocks.some(b => b.name.startsWith(DISTANT));
   const point = new Vector3();
   for (const b of blocks) {
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, far = 0; // plain numbers: a park has five million corners
-    for (let i = b.start, e = i + b.count; i < e; i++) { const p = index[i] * 3, x = position[p], y = position[p + 1], z = position[p + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    const center = new Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), { x: cx, y: cy, z: cz } = center;
-    for (let i = b.start, e = i + b.count; i < e; i++) { const p = index[i] * 3, dx = position[p] - cx, dy = position[p + 1] - cy, dz = position[p + 2] - cz, d = dx * dx + dy * dy + dz * dz; if (d > far) far = d; }
-    const { name } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL), leaves = LEAVES_SEEN[[TINY, LOW].find(k => name.startsWith(k))];
+    const { name, middle, reach } = b, trees = name.startsWith(TREES), small = name.startsWith(SMALL), leaves = LEAVES_SEEN[[TINY, LOW].find(k => name.startsWith(k))];
     Object.assign(b, {
-      flat: [x0, z0, x1, z1],
-      sphere: new Sphere(center, Math.sqrt(far) + 20), trees, shown: true, // 20: trees sway
+      sphere: new Sphere(new Vector3(...middle), reach + 20), trees, shown: true, // 20: trees sway
       range: name.startsWith(CLOSE) ? [-Infinity, fine] : name.startsWith(ROUGH) ? [fine, distant ? DISTANT_FROM : Infinity] : name.startsWith(DISTANT) ? [DISTANT_FROM, HORIZON_FROM] : name.startsWith(HORIZON) ? [HORIZON_FROM, Infinity] : trees ? [-Infinity, FOREST_NEAR] : name.startsWith(FAR_TREES) ? [FOREST_NEAR, Infinity] : small ? [-Infinity, SMALL_SEEN] : leaves ? [-Infinity, leaves] : name.startsWith(NEAR) ? [-Infinity, NEAR_SEEN] : name.startsWith(MID) ? [-Infinity, MID_SEEN] : name.startsWith(MARKS) ? [-Infinity, MARKS_SEEN] : distant && name !== FAR && !name.startsWith(PLAIN) ? [-Infinity, HORIZON_FROM] : [-Infinity, Infinity], // logs, posts and tents are less than a pixel wide out there
       mirror: name === FAR ? Infinity : trees || name.startsWith(ROUGH) || name.startsWith(DISTANT) || name.startsWith(HORIZON) || leaves ? -Infinity : small ? MIRROR_SMALL : MIRROR_SEEN,
     });

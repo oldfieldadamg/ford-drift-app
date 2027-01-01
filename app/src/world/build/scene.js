@@ -28,6 +28,7 @@ import { addUrban } from './urban.js';
  * countryside  the module countryside.js, if the track's file has a country: it is not in the start download
  * woods  true: the trees of a mountain road go into trees instead of chunks, and more grows under them, see woods.js
  * groves the set of trees (world/grown.js) for the simple trees of the plain and whole woods, which go into trees then, see groves.js
+ * only   for the park on several threads (world/helper.js): 'ground' returns { many, make(k): the chunks of a piece of the ground }, 'rest' all of it but the ground
  * Returns { chunks, arch, shapes, objects, solid, cones, walls, trunks, crowd, people }:
  *   chunks   see chunks.js
  *   arch     12-number vertices of the banner over the start
@@ -47,7 +48,7 @@ import { addUrban } from './urban.js';
  *   city     which of the solid things are the city's that `country` leaves out, woods: [[x, y, r]] the trees it brings; both for tools/venues.mjs
  *   crowd    [[x, y]] where there are people, for the sound; people: each of them, see people.js
  */
-export function buildWorld({ key, track: T, pad, woods = false, groves = false, dressed = false, guests = [], countryside, asked, block = T.dem ? 2000 : T.circuit ? 960 : T.survey ? 900 : 1300 }) {
+export function buildWorld({ key, track: T, pad, woods = false, groves = false, dressed = false, guests = [], countryside, asked, only, block = T.dem ? 2000 : T.circuit ? 960 : T.survey ? 900 : 1300 }) {
  const place=dressed&&dressed.country,look=place&&countryside.LOOK[place],E=look?{...THEMES[T.theme],...look}:THEMES[T.theme],n=T.pts.length,hw=T.width/2,rnd=mulberry(key.length*9973+n);
  const areaK=clamp(T.ww*T.wh/(3600*2600),1,4),mk=Math.max(1,Math.hypot(T.ww,T.wh)/2/4300);
  const rec={b:[],c:[],concrete:[],off:0},main=new MeshB(rec),mFR=new MeshB(),mDH=new MeshB(),mArch=new MeshB(),mGLH=new MeshB(),mLow=new MeshB();
@@ -76,7 +77,8 @@ export function buildWorld({ key, track: T, pad, woods = false, groves = false, 
  if(T.circuit){countryside.buildCircuit(X);return {...done(),parked:X.parked,...(X.boards&&{boards:X.boards}),...(X.art&&{art:X.art}),...(X.lit&&{lit:X.lit}),...(T.cruise&&{signals:X.signals})};}
  if(T.survey){ // a measured track has its own ground and its own things on it
   if(T.venue?.site)X.site=siteOf(X);
-  buildMeasured(X);flushWide();
+  if(only==='ground'){X.apart=true;const pieces=buildMeasured(X);return {many:pieces.length,make(k){pieces[k]();const made=chunks.done();chunks.clear();return made;}};}
+  if(only!=='rest'){buildMeasured(X);flushWide();}
   paintVenue(X);wallVenue(X);if(X.site)paintSite(X);chunks.add(main.a,lift,m=>m===METAL?SMALL:'');main.a.length=0;
   if(T.course){ // the proving ground and the park: things on uneven ground, then what stands in the plain
    X.flat=new MeshB();X.small=new MeshB();(T.park?buildPark:buildProvingGround)(X);flush();chunks.add(X.flat.a,null);chunks.add(X.small.a,null,()=>SMALL);buildNature(X);flush();if(gaps)plantGroves(X,gaps);

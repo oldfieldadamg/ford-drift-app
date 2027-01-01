@@ -18,7 +18,8 @@ const DISTANT_CELLS = 16, HORIZON_CELLS = 64; // and beyond 300 and 900 m
 const ROUGH_CELLS = 8; // the smallest squares of the park's ground when it is far away: 2 m
 const SLACK = [0.7, 1.2, 3, 3]; // edges of two grades that differ by less than this need no skirt: less than a pixel where they meet
 const TOP = 14, PARK_TOP = 15; // the whole square is 2 ** TOP cells wide, about 15 km; the park has cells of 25 cm and is 4 km long
-const FULL = 36 * 6000; // so many numbers of finished triangles are kept before they go to their blocks: all of the park's would take 400 MB
+const FULL = 36 * 400; // so many numbers of finished triangles are kept before they go to their blocks: all of the park's would take 400 MB, and longer lists pile up as garbage in the memory faster than a browser clears it
+const PIECE = 32000; // squares in one piece of the park's ground
 const UP = 0.3; // as high above the measured ground as the asphalt of the other tracks
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
@@ -35,11 +36,12 @@ export function coverOf(T) {
   };
 }
 
+/** X.apart: only for the park. Draws nothing yet, but returns the pieces that the ground can be made in, each a function: on several threads at once (world/helper.js), and in this order on one they come to the same as without it, to the last bit. */
 export function buildMeasured(X) {
   const { T, E, main, sim } = X, height = T.survey.drawn || ((x, z) => elevAt(T, x, z)), U = T.survey.edge.G, top = T.park ? PARK_TOP : TOP, half = 2 ** (top - 1);
   const fromX = T.survey.edge.x0 + U * Math.round(T.survey.edge.nx / 2 - half), fromZ = T.survey.edge.z0 + U * Math.round(T.survey.edge.nz / 2 - half); // on the points of the map of the asphalt
-  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U, heights = new Corners();
-  let leaves = [], corners = new Corners(), least = 1; // least: the smallest square, in cells
+  const X_ = i => fromX + i * U, Z_ = j => fromZ + j * U;
+  let heights = new Corners(), leaves = [], corners = new Corners(), least = 1, stepOf; // leaves: i, j and size of one square after the other. corners: each with the number of the first leaf that has it. least: the smallest square, in cells. stepOf: only for pieces
   const high = (i, j) => { const k = key(i, j); let h = heights.get(k); if (h !== h) heights.set(k, h = height(X_(i), Z_(j))); return h; };
   const road = [T.pts, ...(T.br || []).map(b => b.pts)].flatMap(l => l.filter((_, i) => i % 6 === 0)), SIDE = 320, candidates = new Map();
   const nearOnes = (x, z) => { // the points of the road that can be the nearest one somewhere in this square of the map: millions of questions, a few points each
@@ -79,15 +81,14 @@ export function buildMeasured(X) {
   const told = T.park && !X.asked && readBits(parkSquares()), decide = (i, j, s) => { if (s <= least) return false; if (s > 256) return true; if (told) return told(); const yes = split(i, j, s); X.asked?.push(+yes); return yes; };
   const visit = (i, j, s) => {
     if (decide(i, j, s)) { const h = s / 2; visit(i, j, h); visit(i + h, j, h); visit(i, j + h, h); visit(i + h, j + h, h); return; }
-    leaves.push([i, j, s]);
-    corners.set(key(i, j), 1); corners.set(key(i + s, j), 1); corners.set(key(i, j + s), 1); corners.set(key(i + s, j + s), 1);
+    const n = leaves.length / 3; leaves.push(i, j, s); corners.first(key(i, j), n); corners.first(key(i + s, j), n); corners.first(key(i, j + s), n); corners.first(key(i + s, j + s), n);
   };
   visit(0, 0, 2 ** top);
 
   const cover = coverOf(T), rock = [0.36, 0.34, 0.3], soil = [0.4, 0.37, 0.31], floor = mix(E.ground, [0.1, 0.17, 0.08], 0.75);
-  const looks = createKept(), look = (x, z, asphalt, step) => { // normal, colour and material of a point
+  let looks = createKept(); const look = (x, z, asphalt, step) => { // normal, colour and material of a point
     const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U);
-    return Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01 ? looks.of(i, j, T.park ? 0 : +asphalt, () => lookAt(x, z, asphalt, step)) : lookAt(x, z, asphalt, step);
+    return Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01 ? looks.of(i, j, T.park ? 0 : +asphalt, () => lookAt(x, z, asphalt, stepOf?.(key(i, j)) || step)) : lookAt(x, z, asphalt, step);
   };
   const lookAt = (x, z, asphalt, step) => {
     const i = Math.round((x - fromX) / U), j = Math.round((z - fromZ) / U), known = T.park && Math.abs(X_(i) - x) + Math.abs(Z_(j) - z) < 0.01; // on a corner: the heights around it are mostly known already
@@ -119,9 +120,10 @@ export function buildMeasured(X) {
     if (Math.abs(i1 - i0) + Math.abs(j1 - j0) < 2 || !corners.has(key(i, j))) return;
     between(i0, j0, i, j, out); out.push([i, j]); between(i, j, i1, j1, out);
   };
-  const draw = flush => { for (const [i, j, s] of leaves) {
+  const around = (i, j, s) => { const round = [[i, j]], k = i + s, l = j + s; between(i, j, k, j, round); round.push([k, j]); between(k, j, k, l, round); round.push([k, l]); between(k, l, i, l, round); round.push([i, l]); between(i, l, i, j, round); return round; };
+  const draw = (flush, from = 0, to = leaves.length / 3) => { for (let n = from; n < to; n++) {
     if (main.a.length > FULL) flush();
-    const round = [[i, j]], k = i + s, l = j + s; between(i, j, k, j, round); round.push([k, j]); between(k, j, k, l, round); round.push([k, l]); between(k, l, i, l, round); round.push([i, l]); between(i, l, i, j, round);
+    const i = leaves[n * 3], j = leaves[n * 3 + 1], s = leaves[n * 3 + 2], round = around(i, j, s);
     const x = X_(i + s / 2), z = Z_(j + s / 2), e = !T.park && away(x, z) < 1200 ? edgeAt(T, x, z) : Infinity;
     const p = round.map(([a, b]) => P(X_(a), Z_(b), high(a, b), s === 1 && !T.park ? edgeAt(T, X_(a), Z_(b)) : e)); // larger squares are all on one side
     if (s === 1 && p.some(q => q.e < 0) && p.some(q => q.e >= 0)) { cut(p[0], p[1], p[2], s); cut(p[0], p[2], p[3], s); continue; }
@@ -129,26 +131,33 @@ export function buildMeasured(X) {
     const c = P(x, z, s > 1 ? high(i + s / 2, j + s / 2) : height(x, z));
     p.forEach((a, q) => tri(a, p[(q + 1) % p.length], c, e < 0, s));
   } };
-  X.measured = { leaves: leaves.length };
+  X.measured = { leaves: leaves.length / 3 };
   if (!T.park) { draw(X.flushWide); return; }
   const fine = new Set(), blockOf = (x, z) => `${Math.floor(x / X.block)},${Math.floor(z / X.block)}`; // blocks with small squares get a second, rough ground, to be seen from afar
   const WHOLE = 256 * U, snap = (x, z) => [fromX + (Math.floor((x - fromX) / WHOLE) + 0.5) * WHOLE, fromZ + (Math.floor((z - fromZ) / WHOLE) + 0.5) * WHOLE]; // the largest square and all that is in its place belong to one block, in every grade: else there are holes where one grade ends and the next begins
-  for (const [i, j, s] of leaves) if (s < 256) fine.add(blockOf(...snap(X_(i + s / 2), Z_(j + s / 2))));
+  for (let n = 0; n < leaves.length; n += 3) { const h = leaves[n + 2] / 2; if (h < 128) fine.add(blockOf(...snap(X_(leaves[n] + h), Z_(leaves[n + 1] + h)))); }
   const near = () => X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? CLOSE : PLAIN), snap);
-  draw(near); near();
-  const grades = [{ corners, name: CLOSE, slack: SLACK[0] }];
+  const grades = [{ leaves, corners, least, name: CLOSE, slack: SLACK[0], flush: near }], use = g => { ({ leaves, corners, least } = grades[g]); };
   for (const [cells, name] of [[ROUGH_CELLS, ROUGH], [DISTANT_CELLS, DISTANT], [HORIZON_CELLS, HORIZON]]) {
     leaves = []; corners = new Corners(); least = cells;
     visit(0, 0, 2 ** top);
-    const coarse = () => X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap);
-    draw(coarse); coarse();
-    grades.push({ corners, name, slack: SLACK[grades.length] });
+    grades.push({ leaves, corners, least, name, slack: SLACK[grades.length], flush: () => X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : null), snap) });
   }
+  if (X.apart) { // which way a corner faces depends on the size of the square that asks first, in this piece or in one before it
+    const beside = (i0, j0, i1, j1, n) => { // the corners of smaller neighbours on a side belong to this square too
+      if (Math.abs(i1 - i0) + Math.abs(j1 - j0) < 2) return;
+      const i = (i0 + i1) / 2, j = (j0 + j1) / 2, k = key(i, j), v = corners.get(k); if (v !== v) return;
+      if (n < v) corners.set(k, n); beside(i0, j0, i, j, n); beside(i, j, i1, j1, n);
+    };
+    grades.forEach((_, g) => { use(g); for (let n = 0; n * 3 < leaves.length; n++) { const i = leaves[n * 3], j = leaves[n * 3 + 1], s = leaves[n * 3 + 2]; if (s < 2) continue; const k = i + s, l = j + s; beside(i, j, k, j, n); beside(k, j, k, l, n); beside(k, l, i, l, n); beside(i, l, i, j, n); } });
+    stepOf = k => { for (const { leaves, corners } of grades) { const n = corners.get(k); if (n === n) return leaves[n * 3 + 2]; } return 0; }; // none: the middle of a square
+  }
+  const pieces = grades.flatMap((grade, g) => { const all = grade.leaves.length / 3, many = X.apart ? Math.ceil(all / PIECE) : 1, at = k => Math.round(all * k / many); return Array.from({ length: many }, (_, k) => () => { use(g); draw(grade.flush, at(k), at(k + 1)); grade.flush(); }); });
   // Where two grades meet, their edges are not equally high, up to several metres on a cliff, and the sky came through. So the higher edge has a skirt that hangs down to the lower one.
   const tiles = 2 ** top / 256, own = (i, j) => blockOf(...snap(X_(i * 256 + 128), Z_(j * 256 + 128)));
-  const edgeOf = (g, i0, j0, i1, j1) => { corners = grades[g].corners; const out = [[i0, j0]]; between(i0, j0, i1, j1, out); out.push([i1, j1]); return out.map(([i, j]) => [i - i0 + j - j0, high(i, j)]); }; // [along, height] of its corners
+  const edgeOf = (g, i0, j0, i1, j1) => { use(g); const out = [[i0, j0]]; between(i0, j0, i1, j1, out); out.push([i1, j1]); return out.map(([i, j]) => [i - i0 + j - j0, high(i, j)]); }; // [along, height] of its corners
   const heightOn = (line, at) => { let q = 1; while (line[q][0] < at) q++; const [a, h] = line[q - 1], [b, k] = line[q]; return h + (k - h) * (at - a) / (b - a); };
-  for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) grades.forEach(({ name, slack }, g) => {
+  const skirts = (di, dj) => grades.forEach(({ name, slack }, g) => {
     for (let i = 0; i < tiles; i++) for (let j = 0; j < tiles; j++) {
       if (Math.min(i + di, j + dj) < 0 || Math.max(i + di, j + dj) >= tiles) continue;
       const mine = own(i, j), other = own(i + di, j + dj), plain = !fine.has(mine);
@@ -167,4 +176,7 @@ export function buildMeasured(X) {
     }
     X.flushWide((_, x, z) => (fine.has(blockOf(x, z)) ? name : PLAIN), (x, z) => snap(x - di * U, z - dj * U)); // to the block that it hangs from
   });
+  pieces.push(() => { for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) skirts(di, dj); });
+  if (X.apart) return pieces.map(make => () => { make(); heights = new Corners(); looks = createKept(); }); // hardly anything of one piece is of use to the next, and three helpers that keep it all need more memory than a phone has
+  for (const make of pieces) make();
 }

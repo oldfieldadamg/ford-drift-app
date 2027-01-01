@@ -129,7 +129,7 @@ async function start() {
     [sim, run] = [next, { ...want, weather: { ...want.weather }, counts: !free }]; // counts: a run of an address does not go online
     if (!want.draft) Object.assign(choice, want);
     drawn = trackLook(save.opts);
-    light(stage.setTrack(sim, want.track, want.weather, data.world));
+    light(stage.setTrack(sim, want.track, want.weather, data.world || await data.takeWorld?.(share => loading.step(0.65 + share * 0.19))));
     await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
     if (savedCamera(save.opts, sim.state.gm).cockpit) await stage.sit(sim);
     warmed = true;

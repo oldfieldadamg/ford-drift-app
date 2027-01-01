@@ -35,6 +35,8 @@ export function createChunks(size, wide = size) {
   };
   let was = {};
   return {
+    /** Starts again with nothing. */
+    clear() { blocks.clear(); was = {}; },
     /** Takes 12-number vertices from MeshB. T: lift them onto this track's hills. layer(material, x, z): start of the block's name, to keep some pieces in blocks of their own; null leaves a piece out. snap(x, z): the place that says which block a piece belongs to. */
     add(a, T, layer = () => '', snap) {
       for (let i = 0; i < a.length; i += 36) {
