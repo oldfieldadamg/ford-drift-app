@@ -69,6 +69,8 @@ const CATCH={from:15,band:35,most:1.3,look:0.3,sure:15};
 // Up to 6.9 the game itself slowed a car's turning in Drift. Now only the tyres do, so a swing from one side to the other has to be caught by the wheels, ahead of time as a driver does it: whatever the slide changes faster than `free` degrees a second is met by where it will be in `ahead` seconds.
 // Slower swings are left to the caster above. Both numbers are chosen so that a side change takes as long as on a real Supra and swings no further ("From one side to the other" in docs/drift-evidence.md).
 const SWING={free:30,ahead:0.25,most:60};
+// In a slide the front wheels are pulled to where the front axle goes. Seen from behind, the turning of the car counts as more slide, the more the tighter the circle (wheelbase / radius: 26 degrees at 6 m, 5 at 30 m), and the help steered tight drifts open.
+const DEEP={from:15,band:15,share:0.5};
 const DIN=V60.dHi*Math.PI/180; // rad that full steering turns the wheels at speed
 /** Where the counter-steer help looks for a slide, in m ahead of the middle of the car: at the front axle, when slow at the rear one. A car that only rolls round a bend moves at the front axle just as its wheels point, so the help followed the player's own steering and made it larger, up to 10 times at walking pace and 3 times at 25 mph. The same pull sideways bends the way of a fast car less, with the square of its speed, so there it hardly matters. */
 const eyeAt=(v,g)=>lerp(g.a,-g.b,1-(1-clamp((FAR-v)/(FAR-3),0,1))**EASE);
@@ -84,9 +86,10 @@ export function wheelAngle(steer,bf,bl,av,ay,help,lock,g,v=Math.hypot(bf,bl)){
  if(!(bf>0.5))return clamp(ownPart(steer,v,0,lock),-lock,lock);
  const swing=bf>3?-(av-ay/bf)*57.3:0,bs=Math.abs(Math.atan2(bl,bf))*57.3,rate=swing*Math.sign(bl); // degrees a second that the slide changes, to one side or the other; degrees that the car stands across its way, and how fast they grow
  const soon=clamp(Math.sign(swing)*Math.max(0,Math.abs(swing)-SWING.free)*SWING.ahead,-SWING.most,SWING.most); // what is to be met of the swing, degrees
+ const near=eyeAt(v,g),eye=bl*av<0?near+(g.a-near)*DEEP.share*clamp((bs-DEEP.from)/DEEP.band,0,1):near;
  const own=Math.min(1,help/VSIM.help); // the setting at 90% and above does all of it
  const back=own*clamp((bs+rate*CATCH.look*clamp((bs-CATCH.sure)/10,0,1)-CATCH.from)/CATCH.band,0,1);
- return clamp((help+(CATCH.most-help)*back)*clamp(Math.atan2(bl+av*eyeAt(v,g),bf),-lock,lock)*clamp((bf-0.5)/3,0,1)+ownPart(steer,v,bs+Math.max(0,rate)*CATCH.look,lock,swing)+own*soon/57.3*clamp((Math.max(bs,Math.abs(soon))-10)/10,0,1),-lock,lock);
+ return clamp((help+(CATCH.most-help)*back)*clamp(Math.atan2(bl+av*eye,bf),-lock,lock)*clamp((bf-0.5)/3,0,1)+ownPart(steer,v,bs+Math.max(0,rate)*CATCH.look,lock,swing)+own*soon/57.3*clamp((Math.max(bs,Math.abs(soon))-10)/10,0,1),-lock,lock);
 }
 export const forDrift=dirt=>dirt?V51:V70;
 /** For the other car of a tandem run, which has the player's tires. slideGrip: what they hold in a slide, as a share of the weight on them; gS: P.grip times the weather, v: units/s. pushShare: how much more or less they hold along the road while the car goes straight. FRONT: how much more the front tires have. */

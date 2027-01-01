@@ -276,7 +276,7 @@ Adam, on 6.9 at 80 and 90% help: "the beams car seems to constantly spin out ins
 **The whole rule** is `wheelAngle()` in `physics/tyres-sim.js`, a function that changes nothing, so that a simulated driver can think ahead with the same one:
 
     wheels = share x F + steering x reach + ahead
-    F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle
+    F      = atan((vy + r x e) / vx)                  where the car goes, seen from e m ahead of its middle; e: "Tight drifts" below
     share  = h + (1.3 - h) x c                        h: the setting, with the car's caster (follows())
     c      = (|b| + 0.3 s x growth of |b| - 15) / 35  from 0 to 1. b: degrees that the car stands across its way
     reach  = 15 degrees, up to the full 65 below 27 mph while b, 0.3 s from now, is below 10 to 30 degrees;
@@ -292,7 +292,7 @@ The first part is the self-steering, the second the player's error. `c` is a con
 1. The share was the same however deep the slide. With the front wheels at 80 or 90% of it the rest pushes the car further round, and nothing grew against it. So every tilt beyond a third ended at the same 48 degrees, and at low speed the car went on round. That was there before; 6.5, 6.6 and 6.9 made it plain, because the help then followed the rear axle at low speed.
 2. Below 27 mph the player's steering opened to the full 65 degrees, meant for tight turns, also in the middle of a slide.
 
-Looking at the front axle at every speed, as caster does by the book, was tried and is worse: it takes the turning of the car for less of a slide, and the coupe swings to 85 degrees again. It also brings back the oversensitive steering when leaving the line. So `e` stays as it was (front axle when fast, rear axle when slow), and what was missing is in the share.
+Looking at the front axle at every speed, as caster does by the book, was tried and is worse: it takes the turning of the car for less of a slide, and the coupe swings to 85 degrees again. It also brings back the oversensitive steering when leaving the line. So `e` stayed as it was (front axle when fast, rear axle when slow), and what was missing is in the share. Since Jan 1 it moves forward in a deep slide: "Tight drifts" below.
 
 **Measured** with the BEAMS coupe on the real grip, floored (this morning's build; what changed since is in `docs/drift-evidence.md`):
 
@@ -325,6 +325,28 @@ How far a made-up phone player (0.25 s late, 4% shake; the best of 6 ways of ste
 | Mach 1 | 12.3 / 4.8 | 10.0 / 3.4 | 0.3 / 0.9 | 1.0 / 1.4 |
 
 More tilt now means a deeper slide nearly all the way: the BEAMS coupe takes 35, 30, 43 and 78% for these four, before 68, 38, 33 and 68. At 45 mph the Mach 1 still loses 15 degrees (missed by 10), and 10 stays out of reach for all. Full steering at full gas holds 45 degrees as before (80% help), and swings out to 47 to 49.
+
+### Tight drifts (Jan 1)
+
+Adam, on the Burn Yard and then on every track: "it's basically impossible to do really tight drifts, like around the big electrical cable spools", "see what's going on with the CS help".
+
+**Cause.** Below about 60 mph the help looks for the slide at or near the rear axle. Seen from there, the car's own turning counts as more slide than the front axle has. The difference is about wheelbase / radius: 26 degrees in a circle of 6 m, 5 in one of 30 m. So only tight drifts got far too much counter-steer, and were steered open. Real caster goes by the front axle.
+
+**Now** the place where the help looks moves forward in a slide, for a car that turns into it:
+
+    e = e0 + (a - e0) x 0.5 x clamp((|b| - 15) / 15, 0, 1)     e0: as before, by speed. a: the front axle
+
+Below 15 degrees nothing changes, so leaving the line and gentle bends are as they were. Going all the way to the front axle is what caster does by the book, but spins slow cars to 109 to 123 degrees; halfway they stay at 54 at most, as before.
+
+Tightest circle held with steering and gas kept still, entered at 15 mph with the handbrake (`drift-tyres.test.js`):
+
+| 80 / 90% help | Before | Now |
+|---|---|---|
+| AE86 BEAMS | 6.2 / 6.7 m | 3.1 / 3.5 m |
+| Silvia S13 | 6.6 / 6.7 | 4.1 / 4.5 |
+| Dark Horse SC | none within 9 | 7.2 / 8.2 |
+
+A slide at 45 mph stays within 1 degree of before. Simulated players with a slow hand (0.25 s) gained only in a circle of 4 m and only with good hands; at 6 m, and on average, they did as well as before. The other car of a tandem run drives with the same rule: no touches or walls more, but it copies the player's angle a little less closely (10.5 instead of 9.0 degrees apart, mean of 24 runs on Dearborn Depot). Own choice, not from a source: 15, 15 and the half (`DEEP`).
 
 ### When the driver lets go (Dec 30)
 

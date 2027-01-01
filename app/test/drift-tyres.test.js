@@ -166,6 +166,18 @@ for (const help of [0.799, 0.9]) {
   });
 }
 
+test('a tight drift stays tight, and the help does not steer it open', () => { // Adam, Jan 1: "basically impossible to do really tight drifts, like around the big electrical cable spools", "It's not just the burnyard"
+  for (const help of [0.799, 0.9]) for (const car of ['toyota_ae86_trueno_coupe_beams', 'nissan_silvia_s13_1992', 'mustang']) {
+    let tight = Infinity;
+    for (const steer of [0.75, 1]) for (const throttle of [0.25, 0.35, 0.45, 0.55]) { // pulled round by the handbrake, then steering and gas stay where they are
+      let n = 0, radius = 0, b = 0, low = 90, high = 0;
+      drive({ car, mph: 15, seconds: 6, help, input: t => ({ throttle, steer, hand: t > 0.2 && t < 0.6 }), see(c, t) { if (t > 4) { n++; radius += c.sp * UNIT / Math.max(0.05, Math.abs(c.av)); b += slip(c); low = Math.min(low, slip(c)); high = Math.max(high, slip(c)); } } });
+      if (low > 15 && high < 60) tight = Math.min(tight, radius / n);
+    }
+    assert.ok(tight < (car === 'mustang' ? 8.8 : 5.2), `${car} at ${help}: ${tight} m`); // 6.2 to 6.7 m for the light ones up to the first 7.2 on /test/, and the Mustang held none within 9
+  }
+});
+
 test('a little steering holds a shallow slide', () => { // Adam, Dec 30: "it's very difficult to get below 15* of slip ... it basically just snaps back"
   for (const car of ['toyota_ae86_trueno_coupe_beams', 'nissan_silvia_s13_1992']) {
     const b = slip(drive({ car, mph: 45, seconds: 6, help: 0.799, input: t => ({ throttle: 1, steer: 0.2, hand: t < 0.35 }) }));
