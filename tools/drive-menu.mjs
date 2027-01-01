@@ -487,6 +487,37 @@ async function thumb({ newPage, origin, check, shots }) {
   }));
 }
 
+/** The F1 car does not drift (Adam, Jan 1): an old save with it in tandem, Drift picked with it, and it picked in Drift. */
+async function formula({ newPage, origin, check, shots }) {
+  const { page, problems } = await newPage(393, 852, { hasTouch: true, isMobile: true }), F1 = 'redbull_rb22_2026', trail = [];
+  await page.addInitScript(v => { if (!localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', v); }, JSON.stringify({ seenVer: '7.2', home: 'motorland', car: F1, track: 'depot', gm: { mode: 'drift', tandem: true }, recentC: [F1, 'ford_gt_2017'] }));
+  await page.goto(`${origin()}#test`);
+  await inMenu(page);
+  const go = key => page.evaluate(k => document.querySelector(`#menu [data-key="${k}"]`).click(), key), settled = () => page.waitForFunction(() => !document.querySelector('#menu.busy'), null, WAIT);
+  const now = async () => { await settled(); trail.push(await page.evaluate(() => [game.choice.car, game.choice.track, game.choice.mode].join())); };
+  await page.evaluate(() => game.menu.show('drive'));
+  await now();
+  await go('mode-drift');
+  await now();
+  await go('show-car');
+  trail.push(await page.evaluate(() => [...document.querySelectorAll('#menu [data-key^="pick-"]')].filter(e => e.dataset.key.includes('redbull')).length));
+  if (shots) await page.screenshot({ path: `${shots}/formula-drift.png` });
+  await page.evaluate(() => game.menu.show('garage'));
+  await page.waitForSelector('#menu [data-key^="car-"]');
+  if (shots) await page.screenshot({ path: `${shots}/formula-garage.png` });
+  await go(`car-${F1}`);
+  await now();
+  await page.evaluate(() => game.menu.setup('mode'));
+  await page.waitForSelector('#menu [data-key="free"]', { state: 'attached', timeout: 20000 });
+  trail.push(await page.locator('#menu [data-key="angle"]').count());
+  await page.evaluate(() => { game.menu.show('drive'); });
+  await go('mode-practice');
+  await now();
+  const want = [`${F1},depot,ta`, 'ford_gt_2017,depot,drift', 0, `${F1},depot,ta`, 0, `${F1},depot,ta`].join('|');
+  check('the F1 car is in every game type but Drift', trail.join('|') === want && !problems.length, problems[0] || trail.join('|'));
+  await page.close();
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
@@ -495,4 +526,5 @@ export async function menuChecks(tools) {
   await part(thumb);
   await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
+  await part(formula);
 }

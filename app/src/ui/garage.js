@@ -1,6 +1,6 @@
 // The GARAGE page in four parts: cars, paint with stripes, wheels, and the driver's outfit (wardrobe.js). Parts that change how a car drives are in shop.js. The rules are in physics/garage.js.
 // On a phone it is only a strip of pictures along the bottom edge, so that the car fills the screen (.strip in garage.css, STRIP in menu.js).
-import { sideOf } from '../core/sides.js';
+import { sideOf, typeOf } from '../core/sides.js';
 import { LIVERIES, REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { STRIPE_COLS } from '../physics/garage.js';
 import { changed, fits, limits, onRim, rimName, sizeName, tall } from '../physics/tyre-size.js';
@@ -63,7 +63,7 @@ export function garagePage(game, redraw, view) {
   const cars = () => [
     el('div.tools', {}, search('Search cars', 'car-q', view.q, v => { view.q = v; fill(); }),
       el('select', { key: 'car-filter', 'aria-label': 'Show', onchange: e => { view.filter = e.target.value; fill(); } }, FILTERS.map(([v, t]) => el('option', { value: v, selected: v === view.filter }, t)))),
-    list, none, el('p.note.other', {}, side === 'off' ? 'Road cars are in the on-road half of the game.' : 'Trucks and SUVs are in the off-road half of the game.'), game.broken.length > 0 && el('p.warn', {}, `Could not be read from v4.8: ${game.broken.join(', ')}.`),
+    list, none, el('p.note.other', {}, side === 'off' ? 'Road cars are in the on-road half of the game.' : `Trucks and SUVs are in the off-road half of the game.${typeOf(game.choice, game.sim.tracks.good) === 'drift' ? ' The F1 car does not drift: with it, Drift becomes Time trial.' : ''}`), game.broken.length > 0 && el('p.warn', {}, `Could not be read from v4.8: ${game.broken.join(', ')}.`),
     el('div.box', {}, el('p', {}, garage.car.desc), garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` })))), el('div.buttons', {}, button('\u25b6 HEAR THE ENGINE', { key: 'engine', onclick: () => game.sounds.preview() }), game.own.includes(now) && button('CHANGE IT IN THE WORKSHOP', { key: 'craft', onclick: () => { game.show('workshop'); game.workshop.edit(now); } }), button('CAR WORKSHOP', { key: 'workshop', title: 'Make cars from 3D models, import and share them', onclick: () => game.show('workshop') }))),
   ];
   const paint = () => [

@@ -17,7 +17,8 @@ export function angleOn(sim, c = running(sim)) {
   const drift = gameType(sim, c) === 'drift';
   if (c?.second) return drift;
   const car = c?.car || curCar(sim), { angle } = angleIn(tuneOf(sim, car.id));
-  return angle === undefined ? (drift && !v48NoKit(car)) || fromDrift(sim, car) : !!angle;
+  if (v48NoKit(car)) return false; // they do not drift at all: garage.drifts()
+  return angle === undefined ? drift || fromDrift(sim, car) : !!angle;
 }
 /** Can the angle kit make a drift car of it here? Not on the Drag Strip, not where trucks crawl or tow, and not on v4.8's older tires. */
 export function angleCounts(sim, c = running(sim)) {

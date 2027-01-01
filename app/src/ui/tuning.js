@@ -121,7 +121,7 @@ function tuningPart(game, redraw, group, menu) {
     if (group === 'power' && kinds) boxes.unshift(kinds);
     const shut = tuning.shut().filter(p => p.opens.some(k => groupOf(k) === group)).map(p => locked([...new Set(p.opens.filter(k => groupOf(k) === group).map(k => PAIRS[k.slice(0, -1)] || OTHERS[k]))].join(', '), p));
     const kit = group === 'grip' && tuning.angle();
-    if (kit && kit.counts && !kit.on) boxes.push(el('p.note', {}, `Ackermann: ${stock()} at ${AT}\u00b0 of steering, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
+    if (kit && kit.counts && !kit.on && garage.drifts()) boxes.push(el('p.note', {}, `Ackermann: ${stock()} at ${AT}\u00b0 of steering, as the car left the factory. The angle kit (${GROUPS.mode}) opens it.`));
     return [el('div.lane', {}, el('div.rows', {}, boxes, shut, !boxes.length && !shut.length && el('p.note', {}, 'There is nothing to set here on this car.'))), readout(tuning, group, game.sim.save.opts)].filter(Boolean);
   }
   const kit = tuning.angle(), kitHelp = !kit.counts ? 'Changes nothing here.' : kit.drift ? '65\u00b0 of steering angle and adjustable Ackermann (Tyres). Off: the angle the car left the factory with, and it spins sooner. The rest of Drift stays either way.' : 'Makes a drift car of it in this game type too: 65\u00b0 of steering angle and adjustable Ackermann, with the tires, steering and locked differential of Drift. It grips less in corners then, and has no ABS, traction or stability control.';
@@ -142,7 +142,7 @@ function tuningPart(game, redraw, group, menu) {
       el('h2', {}, 'Set-up'),
       el('div.rows', {},
         el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed) && !kit.changed, onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
-        check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: on => { tuning.setAngle(on); again(); } }),
+        garage.drifts() && check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: on => { tuning.setAngle(on); again(); } }),
         choice({ label: 'Units', key: 'units', options: { metric: 'Metric: N/mm, Nm, kg', us: 'US: lb/in, lb-ft, lb' }, value: game.sim.save.opts.units === 'us' ? 'us' : 'metric', help: 'Tire pressure stays in psi. SETTINGS, Game has it in bar too.', onchange: v => { game.set('units', v); redraw(); } }),
         check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, any tyres and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),
         free && choice({ label: 'Tyres', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
