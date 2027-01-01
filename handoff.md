@@ -12,7 +12,8 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - The F1 car is out of Drift, tandem and the angle kit (Adam, Jan 1: "Remove f1 from drift just in case"): `garage.drifts()`, `suited()` in `core/sides.js`, `drive-next.mjs menu --only=formula`.
 - Joined on Jan 1: clear lanes at USAIR and MotorLand SP (`trbno4`), steady camera in tight drifts (`sdbngk`). The counter-steer help no longer steers tight drifts open (`DEEP` in `tyres-sim.js`, 1876d16b of the same branch; Adam picked "Add it to the test version", for the test version only). Not driven by Adam yet.
 - The AE86 BEAMS coupe revs to 8,200 (Adam, Jan 1; b55eb026 of `vxa0g8`), and the Endless Rockies' frame rate fix is joined (fa10fc4f of `rvdlqy`). Neither read or driven on a phone.
-- STOCK buttons, ride height to -50 mm or lower, the Ackermann slider below its drawing and starting at stock are joined (d2873bfe of `l0id4v`; Adam, Jan 1). Drift changes a little with stock Ackermann. Wheels (Work, SSR, lips, sizes front and rear, caliper room) are being made in their own thread, and Adam wants pictures of them before they go on a test page.
+- STOCK buttons, ride height to -50 mm or lower, the Ackermann slider below its drawing and starting at stock are joined (d2873bfe of `l0id4v`; Adam, Jan 1). Drift changes a little with stock Ackermann.
+- Wheels (73b969b0 of `ow7lh2`; Adam, Jan 1, on the pictures of all changes: "Looks great"): calipers clear of every wheel, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished ones as mirrors. Not tried on a phone. `docs/wheels.md`.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
@@ -20,10 +21,6 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 ## Film look (`claude/project-thread-t6jc3l`, source only, on top of 7.2)
 
 Adam asked on Jan 1 which of twelve picture techniques we can use, then "Implement on high for the actual lift". On trial at `/test-film/`, in no release, not measured on a phone; pictures shown to Adam, whose "Looks great" (Jan 1) answered them and the wheels together: softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. `docs/film-look.md`.
-
-## Wheels (`claude/project-thread-ow7lh2`, source only, on top of 7.2)
-
-Adam, Jan 1: no clipped calipers, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished lips as mirrors. "Send pictures of all wheel changes before publish": not on `/test/` before Adam has answered them. `docs/wheels.md`.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 

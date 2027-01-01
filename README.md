@@ -56,6 +56,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
 - **Ackermann:** both front wheels from above over the slider, which starts at the car's stock value.
 - **Stock buttons and lower cars:** every tire and suspension slider goes back to stock with one tap, ride height goes to -50 mm or lower, and parts that lower a car show on it.
+- **Wheels:** Work Equip 01, 03 and 40 and SSR Longchamp XR-4, different wheels front and rear, lips in their real finishes with polished ones as mirrors, no wheel smaller than stock and none through the brakes (`docs/wheels.md`).
 - **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.
 - **Tighter drifts:** the counter-steer help no longer steers a tight drift open. At 80 and 90% help the AE86 BEAMS holds a circle of 3.1 to 3.5 m instead of 6.2 to 6.7 ("Tight drifts" in `docs/suspension.md`).
 - **AE86 BEAMS:** redline at 8,200 rpm.
