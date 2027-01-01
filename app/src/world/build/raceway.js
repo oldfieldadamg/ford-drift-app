@@ -14,6 +14,7 @@ import { growUsair, layUsair, raiseUsair } from './usair.js';
 import { groundGrange, growGrange, layGrange, raiseGrange } from './grange.js';
 import { hash, patches } from './woods.js';
 
+const CLEAR = 2.4 * M; // what stands beside the lap that is driven keeps this far from its lane, also where only another layout has it beside the road
 const ASPHALT = 12, PAINT = 8, CONCRETE = 7, PLAIN = 0, PLACES = { usair: [layUsair, raiseUsair, growUsair], grange: [layGrange, raiseGrange, growGrange] };
 /** The colors of the tarps that the bales of tires are wrapped in. The last is the mix of white and orange from the photos. */
 const TARPS = [[[0.05, 0.2, 0.68], [0.08, 0.25, 0.75], [0.04, 0.16, 0.56]], [[0.84, 0.85, 0.85], [0.8, 0.81, 0.82]], [[0.86, 0.62, 0.06], [0.82, 0.57, 0.05]], null, [[0.84, 0.85, 0.85], [0.84, 0.22, 0.05], [0.82, 0.83, 0.84], [0.8, 0.19, 0.05]]];
@@ -46,7 +47,7 @@ function bale(mesh, x, y, z, turn, c, luck) {
 /** Rows of bales beside each other, one layer on top of the other. */
 function bales(X, colours, rows, layers, line) {
   const { main, rec } = X, step = BALE.long * M * 1.02, deep = BALE.deep * M;
-  for (const [a, b] of offRoad(X, line, step * 5, rows * deep / 2 + 5)) {
+  for (const [a, b] of offRoad(X, line, step * 5, rows * deep / 2 + CLEAR)) {
     const [turn, l, x, z] = run(a, b), n = Math.max(1, Math.round(l / step)), c = Math.cos(turn), s = Math.sin(turn), wide = rows * deep / 2;
     rec.b.push([x, z, l / 2, wide, turn]); looseWall(X, 'tyrewall', n, 0, wide, layers * BALE.high * M);
     for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) for (let h = 0; h < layers; h++) {
@@ -56,13 +57,13 @@ function bales(X, colours, rows, layers, line) {
     }
   }
 }
-const row = (X, [color, rows, layers, flat]) => { const line = pairs(flat); if (TARPS[color]) bales(X, TARPS[color], rows, layers, line); else for (const piece of offRoad(X, line, 80, rows * 3.2 + 5)) heap(X, piece, rows, layers); };
+const row = (X, [color, rows, layers, flat]) => { const line = pairs(flat); if (TARPS[color]) bales(X, TARPS[color], rows, layers, line); else for (const piece of offRoad(X, line, 80, rows * 3.2 + CLEAR)) heap(X, piece, rows, layers); };
 
 /** Long walls of old tires in the desert: single tires near the car, and a dark, dusty bank inside them, which is all one sees from afar. */
 const DUST = [0.52, 0.41, 0.28];
 function dustyRows(X) {
   const { main, T, site } = X, banks = [];
-  for (const [, rows, layers, flat] of site.rows) for (const piece of offRoad(X, pairs(flat), 80, rows * 3.2 + 5)) { heap(X, piece, rows, layers, true); banks.push([piece, rows, layers]); }
+  for (const [, rows, layers, flat] of site.rows) for (const piece of offRoad(X, pairs(flat), 80, rows * 3.2 + CLEAR)) { heap(X, piece, rows, layers, true); banks.push([piece, rows, layers]); }
   for (let i = 0; i < main.a.length; i += 12) { const k = 0.1 + 0.3 * hash(Math.round(main.a[i] / 6), Math.round(main.a[i + 2] / 6), 12) + (main.a[i + 4] > 0.6 ? 0.16 : 0); for (let c = 0; c < 3; c++) main.a[i + 6 + c] = main.a[i + 6 + c] * (1 - k) + DUST[c] * k; }
   X.chunks.add(main.a, T, (kind, x, z) => `${LOW}${Math.floor(x / 350)},${Math.floor(z / 350)} `); main.a.length = 0; // in small blocks: only the walls close to the car are drawn tire by tire
   for (const [[a, b], rows, layers] of banks) {
@@ -82,7 +83,7 @@ function curb(X, line) {
 }
 /** Blocks of concrete at the rims of the lots, 1.2 m long, with gaps. */
 function blocks(X, line) {
-  const { main, rec } = X; for (const [a, b] of offRoad(X, line, 2.6 * M, 8)) { const [turn, l, x, z] = run(a, b); if (l < 1.3 * M) continue; const w = 0.88 + 0.12 * hash(x, z, 2), c = [0.72 * w, 0.72 * w, 0.69 * w]; main.box(x, 2.6, z, 1.25 * M, 6.4, 0.6 * M, c, CONCRETE, turn); rec.concrete.push(rec.b.length); rec.b.push([x, z, 0.62 * M, 0.3 * M, turn]); }
+  const { main, rec } = X; for (const [a, b] of offRoad(X, line, 2.6 * M, 3 + CLEAR)) { const [turn, l, x, z] = run(a, b); if (l < 1.3 * M) continue; const w = 0.88 + 0.12 * hash(x, z, 2), c = [0.72 * w, 0.72 * w, 0.69 * w]; main.box(x, 2.6, z, 1.25 * M, 6.4, 0.6 * M, c, CONCRETE, turn); rec.concrete.push(rec.b.length); rec.b.push([x, z, 0.62 * M, 0.3 * M, turn]); }
 }
 
 /** Black lines that sliding cars left, mostly where they drift: two for each car, closer together the more it stood across. */
