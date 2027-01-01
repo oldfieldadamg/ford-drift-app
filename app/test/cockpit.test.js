@@ -11,7 +11,7 @@ import { LOWER, mirrorsOf, seatFor, sideOf } from '../src/cockpit/seat.js';
 import { cockpitShapes, dialShapes } from '../src/cockpit/shapes.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { carFromPkg } from '../src/physics/cars.js';
-import { CAMERAS, moveCamera } from '../src/render/camera.js';
+import { CAMERAS, glance, moveCamera } from '../src/render/camera.js';
 import { readPose } from '../src/render/pose.js';
 import { DRIVE } from './cockpit-drive.js';
 import { data, live } from './load.js';
@@ -49,20 +49,22 @@ for (const [id, was] of Object.entries(live.cockpit.cars).filter(([id]) => id ==
 });
 
 test('the driver looks where v4.8 looks, and the dice swing the same', () => {
-  const dice = createDice(), cam = {}, state = {};
+  const dice = createDice(), cam = {}, state = {}; let same = Infinity, compared = 0;
   DRIVE.forEach((c, i) => {
     Object.assign(state, c);
     const pose = readPose({ ...state, gr: -state.gr }), cabin = cabinMatrix(pose, 5), e = cabin.elements;
     // -gr: v4.8 leaned the wrong way on side slopes
     dice.step(1 / 120, state, [e[0], e[1], e[2]], [e[8], e[9], e[10]]);
     const { ex, ey, ez } = seatFor(MUSTANG), v = driverView(cam, pose, [ex, ey, ez], cabin, 1 / 120);
+    const sp = Math.hypot(c.vx, c.vy); same = [0, 1].includes(glance(sp)) && glance(sp) === +(sp > 60) ? same + 1 / 120 : 0; // since 7.2 the look into a slide comes in between 7 and 26 mph, v4.8 had all of it from 13 mph on
     if (i % 20 !== 19) return;
     const [hang, eye, target, up] = live.cockpit.drive[(i - 19) / 20];
     near(dice.dice.flatMap(d => [d.f, d.s, d.sp]), hang, 2e-3, `dice at step ${i}`);
     near(v.eye, eye, 2e-3, 'eye');
-    near(v.target, target, 0.02, 'target');
+    if (same > 2.5) { near(v.target, target, 0.02, 'target'); compared++; }
     near(v.up, up, 1e-3, 'up');
   });
+  assert.ok(compared > 5, `${compared} looks compared`);
 });
 
 test('a hit shakes the driver a quarter as much', () => {

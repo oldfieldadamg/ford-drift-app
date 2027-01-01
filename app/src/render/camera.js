@@ -16,6 +16,18 @@ const UPRIGHT = 1.6; // an upright picture is narrow: the close camera stands th
 const DEFAULTS = { camDr: 0, camGr: 4 };
 /** Drift and the other modes each remember their own camera, under the live game's names. */
 export const cameraKey = mode => (mode === 'drift' ? 'camDr' : 'camGr');
+const SLIDE = { slow: 30, fast: 120, share: 0.55, from: 22 * RAD, more: 8 * RAD }, LATE = { from: 20 * RAD, by: 12 * RAD };
+/** 0 to 1: how much of a slide a view follows at this speed. It comes in between 7 and 26 mph. Up to 7.1 it was there from 15.4 mph on, all at once: tight drifts are just that fast, and the camera swung from behind the car to its side and back. */
+export const glance = sp => { const f = clamp((sp - SLIDE.slow) / (SLIDE.fast - SLIDE.slow), 0, 1); return f * f * (3 - 2 * f); };
+/**
+ * How far the camera turns from where the car points to where it goes, rad. slip: the angle between the two, rad. sp: units a second.
+ * In a slide of up to 40 degrees it is 55% of it, and never more than 30 degrees, or a deep slide is seen from the side. LATE: a car that turns quickly leaves the camera behind, so beyond 20 degrees that one hurries.
+ */
+export function towards(slip, sp) {
+  const x = Math.abs(slip) * SLIDE.share;
+  const far = x < SLIDE.from ? x : SLIDE.from + SLIDE.more * (1 - Math.exp((SLIDE.from - x) / SLIDE.more));
+  return Math.sign(slip) * far * Math.min(1, (Math.PI - Math.abs(slip)) / 1.05) * glance(sp); // backwards there is no side to look to
+}
 /** The saved camera. */
 export function savedCamera(opts, mode) {
   const key = cameraKey(mode), byId = id => CAMERAS.find(c => c.id === id && !c.around);
@@ -37,9 +49,8 @@ export function nextCamera(camera, low) { const all = CAMERAS.filter(c => low ||
 export function moveCamera(cam, car, view, dt) {
   const { time = 0, random = Math.random } = view, cave = view.hills?.cave?.(car.x, car.y), low = cave ? cave.low : 0, { camera } = view, close = !!camera.close, under = (open, inside) => open + (inside - open) * low; // under a roof every camera stays low and close
   const zoom = (view.zoom || 1) / clamp((car.len || 52) / 52, 0.8, 2.2);
-  let want = car.a; // look partly where the car is going, not only where it points
-  if (car.sp > 70) want += wrapPi(Math.atan2(car.vy, car.vx) - car.a) * 0.55;
-  cam.yaw += wrapPi(want - cam.yaw) * Math.min(1, 3.4 * dt);
+  const want = car.a + towards(wrapPi(Math.atan2(car.vy, car.vx) - car.a), car.sp), late = wrapPi(want - cam.yaw);
+  cam.yaw += late * Math.min(1, 3.4 * (1 + Math.max(0, Math.abs(late) - LATE.from) / LATE.by) * dt);
   const fov = (camera.fov + clamp(car.sp / car.maxSpeed, 0, 1.2) * 9) * RAD;
   if (!cam.fov) cam.fov = camera.fov * RAD;
   cam.fov += (fov - cam.fov) * Math.min(1, 4 * dt);
