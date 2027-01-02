@@ -79,8 +79,9 @@ export function moveCamera(cam, car, view, dt) {
   const ground = car.gh + (car.z - car.gh) * FOLLOW;
   const eye = [car.x - cos * dist, height + ground, car.y - sin * dist];
   const target = [car.x + cos * camera.look, (close ? Math.max(7, roof * 0.75) : 7) + ground, car.y + sin * camera.look];
-  if (view.hills) pullIn(cam, car, eye, ground + 12, view.hills, dt);
+  if (view.hills) { if (close && !view.upright) rise(cam, car, eye, ground + 12, view.hills, dt); else pullIn(cam, car, eye, ground + 12, view.hills, dt); }
   cave?.keep(eye);
+  if (close && !view.upright) showTail(cam, car, eye, target, back, view.hills, dt);
   shake(cam, eye, car, time, random, dt);
   return { eye, target, fov: cam.fov / RAD, near: view.hills && nearOf(eye, view.hills) };
 }
@@ -94,6 +95,33 @@ function nearOf(eye, { height, cave }) {
 
 function shake(cam, eye, car, time, random, dt, share = 1) {
   if (cam.shake > 0.01) { eye[1] -= cam.shake * 6 * share * Math.sin(time * 50); cam.shake *= Math.exp(-dt * 7); }
+}
+
+const SIDES = [-12, 0, 12], TAIL = { edge: 0.94, over: 14, free: 10, most: 80 }; // edge: the nearest end of the car is never lower in the picture than this share of the way from its middle to its bottom edge. over, free: how far the close camera and its line of sight, also 1.2 m to its sides, stay above the ground (world/surface.js dissolves what is less than 7 under that line). most: how far it rises over a bank
+/** For the close camera: what pullIn() does for the others would push it in over the trunk, and lift it to 3 m on every track with hills. It rises over a bank instead, and only a wall still brings it nearer. */
+function rise(cam, car, eye, from, { height, wall }, dt) {
+  const dx = eye[0] - car.x, dy = eye[2] - car.y, far = Math.hypot(dx, dy) || 1, cos = dx / far, sin = dy / far;
+  let want = 1, top = eye[1];
+  for (let k = 1; k <= 8; k++) {
+    const f = k / 8, x = car.x + (eye[0] - car.x) * f, y = car.y + (eye[2] - car.y) * f;
+    if (wall(x, from + (eye[1] - from) * f, y)) { want = Math.max(0.3, (k - 1) / 8); break; }
+    if (k > 2) for (const o of SIDES) top = Math.max(top, from + (height(x + o * sin, y - o * cos) + TAIL.free - from) / f); // nearer than that is the car itself
+  }
+  const pull = cam.pull || 1, up = Math.min(TAIL.most, top - eye[1]), was = cam.up || 0;
+  cam.pull = pull + (want - pull) * Math.min(1, (want < pull ? 10 : 2.5) * dt);
+  cam.up = was + (up - was) * Math.min(1, (up > was ? 10 : 2.5) * dt);
+  eye[0] = car.x + (eye[0] - car.x) * cam.pull;
+  eye[1] = from + (eye[1] - from) * cam.pull + (1 - cam.pull) * 40 + cam.up;
+  eye[2] = car.y + (eye[2] - car.y) * cam.pull;
+  eye[1] = Math.max(eye[1], height(eye[0], eye[2]) + TAIL.over, ...BESIDE.map(([x, y]) => height(eye[0] + x * 6, eye[2] + y * 6) + 4));
+}
+/** Tilts the camera down as far as it takes to have the end of the car that is nearest in the picture. back: how far behind the truck the middle of its trailer is. */
+function showTail(cam, car, eye, target, back, hills, dt) {
+  const dx = eye[0] - car.x, dy = eye[2] - car.y, far = Math.hypot(dx, dy) || 1, turn = (dx * Math.cos(car.a) + dy * Math.sin(car.a)) / far, end = Math.abs(turn) * (car.len || 52) / 2 + Math.sqrt(Math.max(0, 1 - turn * turn)) * 10 + (back && back + 20) * Math.max(0, -turn);
+  const hangs = hills ? Math.min(end * 0.6, Math.max(0, car.z - hills.height(car.x + dx / far * end, car.y + dy / far * end))) : 0; // on a slope that end is lower than the middle
+  cam.hangs = (cam.hangs || 0) + (hangs - (cam.hangs || 0)) * Math.min(1, 6 * dt);
+  const down = Math.atan2(eye[1] - car.z + cam.hangs - 1.5, Math.max(4, far - end)) - Math.atan(TAIL.edge * Math.tan(cam.fov / 2)), flat = Math.hypot(target[0] - eye[0], target[2] - eye[2]);
+  target[1] = Math.min(target[1], eye[1] - Math.tan(Math.min(down, 1.3)) * flat);
 }
 
 /** Keeps the car in view: if a hillside or wall is between the car and the camera, the camera moves closer. free, over: how far the line of sight and the camera stay above the ground, here and close beside it. */

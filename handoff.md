@@ -19,6 +19,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Separate brake slider works in Drift too (Adam, Jan 1: "was unable to separate the gas and brake sliders"; up to 7.1 `pedalLayout()` kept one bar there on purpose). `drive-next.mjs screens --part=layouts` checks two bars on every size.
 - Ghost of the best run: off in Drift and Tandem by default (Adam, Jan 1), switch on DRIVE and in the pause menu (`ghostDr`, `ghost`; CLAUDE.md, "Ghost of the best run").
 - Rows that go on sideways follow the mouse (`input/grab.js`; Adam, Jan 1: "allow the mouse to grab the track panes to scroll"). `drive-next.mjs menu --only=grab`.
+- Close Chase keeps the tail in the picture whenever it is wider than high (`rise()` and `showTail()` in `render/camera.js`; Adam picked "Add it to /test/", Jan 1).
 - Eurobeat 12 dB below the other music, with the switch `euroQuiet` (`BEHIND` in `audio/music.js`). The music switch for runs with friends (`friendsMusic`) is there but does nothing until `createSounds()` gets `friends()`.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.

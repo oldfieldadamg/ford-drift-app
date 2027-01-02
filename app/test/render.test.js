@@ -47,11 +47,24 @@ test('with the phone upright a car that slides by 60 degrees is in the picture f
   }
 });
 
+// Adam, Jan 2, on a computer: "the close chase cuts off the car starting at the trunk". On every track with hills the camera was lifted to 3 m, and beside a bank pushed in over the trunk.
+test('the close camera shows the tail of every car on level ground, slopes and beside a bank, and stays low', () => {
+  const ground = { level: () => 0, down: x => (1000 - x) * 0.15, up: x => (x - 1000) * 0.15, across: (x, y) => (y - 500) * 0.15, bank: x => Math.max(0, 975 - x) * 0.9 };
+  for (const [name, height] of Object.entries(ground)) for (const [len, h] of [[42, 10.4], [43, 13.6], [52, 14], [48, 19.7], [64, 23.7]]) for (const slip of [0, 0.6, -0.6]) for (const sp of [0, 200]) {
+    const cam = { yaw: 0, shake: 0 }, car = at({ a: 0, len, h, sp, vx: Math.cos(slip) * sp, vy: Math.sin(slip) * sp }); let v;
+    for (let i = 0; i < 200; i++) v = moveCamera(cam, car, { camera: CLOSE, hills: { height, wall: () => false } }, 1 / 60);
+    const eye = new PerspectiveCamera(v.fov, 16 / 9, 1, 5000); eye.position.set(...v.eye); eye.lookAt(...v.target); eye.updateMatrixWorld();
+    for (const y of [-8, 8]) { const x = 1000 - len / 2, p = new Vector3(x, Math.min(height(x, 500 + y), 0) + 3, 500 + y).project(eye); assert.ok(p.z < 1 && p.y > -1, `${name}, ${len} long, slide ${slip}, ${sp}: ${p.y.toFixed(2)}`); }
+    assert.ok(v.eye[1] > height(v.eye[0], v.eye[2]) + 8, `${name}: above the ground`);
+    if (name === 'level') assert.ok(v.eye[1] < Math.max(22, h * 1.45) * Math.sqrt(len / 52) + 2, `${len} long: ${v.eye[1].toFixed(0)} high`);
+  }
+});
+
 test('the close camera stays above the roof, and follows the slide by 55%', () => {
   const cam = { yaw: 0, shake: 0 };
   const v = moveCamera(cam, at({ h: 20 }), { camera: CLOSE }, 1 / 60);
   close(v.eye, [942, 29, 500]);
-  close([v.target[1]], [15]);
+  assert.ok(v.target[1] < 15 && v.target[1] > 11, 'a little lower than usual for a car this short and high, so that its tail is in the picture');
   for (let i = 0; i < 600; i++) moveCamera(cam, sliding(35, 200), { camera: CLOSE }, 1 / 60);
   close([cam.yaw], [35 * RAD * 0.55]);
 });
