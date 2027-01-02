@@ -1,5 +1,6 @@
-// The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them.
+// The scenery of a track: one set of points in blocks. Each picture draws only the blocks it can see, the near ones first, in two draws for all of them, three on dirt.
 import { BufferAttribute, BufferGeometry, Frustum, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from 'three';
+import { REACHES } from '../physics/earth-map.js';
 import { CLOSE, DISTANT, FAR, FAR_TREES, HORIZON, LOW, MARKS, MID, NEAR, PLAIN, ROUGH, SMALL, TINY, TREES } from './build/chunks.js';
 
 const FOREST_NEAR = 1100; // forest blocks closer than this are drawn in full
@@ -12,6 +13,7 @@ const NEAR_SEEN = 3900, MID_SEEN = 7000; // of a town: small things, and what is
 const MIRROR_SEEN = 2600, MIRROR_SMALL = 900; // a mirror shows this far, with simple trees, and rails only near the car
 const CELL = 24, CELLS = 600, GROUND = [7, 8, 9, 11, 12, 15, 16]; // for under(): squares of the map, how many are kept, and the materials one can drive on
 const EDGE = 0.4, BELOW = [11, 12, 15, 16], GROUND_COPIES = [ROUGH, DISTANT, HORIZON]; // for take(): units, and what is ground whatever lies on it
+const DUG = REACHES + 20; // units from the car up to which wheels can have dug
 const BESIDE = 24; // the see-through hole around the car in surface.js is this wide
 
 /** Points that are the same in everything are stored once. chunks: from buildWorld. Returns { position, normal, tint, index, blocks: [{ name, start, count }] }. */
@@ -45,6 +47,9 @@ export function joinPoints(chunks) {
   }
   return { position: position.slice(0, made * 3), normal: normal.slice(0, made * 4), tint: tint.slice(0, made * 4), index, blocks };
 }
+
+/** Can wheels have dug in what lies within this ball? car: where it is. Only that ground is drawn with the shader that leaves holes in it (HOLLOW_CUT): a phone's graphics chip does not work out what other ground hides, but it has to for a shader that may leave points out. */
+export const nearSoft = ({ center, radius }, car) => Math.max(Math.abs(center.x - car.x), Math.abs(center.z - car.z)) < radius + DUG;
 
 /** Draws the listed pieces of its geometry in one call, the way three.js draws a BatchedMesh, but without a place for each piece: the points already are where they belong. */
 export class Pieces extends Mesh {
@@ -94,18 +99,20 @@ export function createLand(chunks, materials, mountain, small) {
   for (const b of blocks) { const copy = [ROUGH, DISTANT, HORIZON].find(k => b.name.startsWith(k)); b.place = copy && close.get(b.name.slice(copy.length)) || b.sphere; }
   geometry.boundingSphere = new Sphere(new Vector3(), Infinity);
   // After the car and the objects, which hide some of it. What has holes comes last: the graphics card cannot sort it out as early.
-  const land = new Pieces(geometry, materials.land, blocks.length, 2), holes = new Pieces(geometry, materials.holes, blocks.length, 2.1);
+  const land = new Pieces(geometry, materials.land, blocks.length, 2), holes = new Pieces(geometry, materials.holes, blocks.length, 2.1), soft = new Pieces(geometry, materials.land, blocks.length, 1.95); soft.visible = false; // soft: dirt around the car
+  let picture;
   const frustum = new Frustum(), view = new Matrix4(), eye = new Vector3(), way = new Vector3(), car = new Vector3(), seen = [], away = new Float64Array(blocks.length), near = new Int32Array(blocks.length), nearer = (a, b) => near[a] - near[b];
   let thin = false;
   const between = ({ center, radius }) => { // is any of it near the line from the camera to the car?
     const along = way.lengthSq() ? Math.max(0, Math.min(1, point.copy(center).sub(eye).dot(way) / way.lengthSq())) : 0;
     return point.copy(way).multiplyScalar(along).add(eye).distanceTo(center) < radius + BESIDE;
   };
-  land.onBeforeRender = (_, __, camera) => { // for both; land is always drawn first
+  land.onBeforeRender = soft.onBeforeRender = (gl, _, camera) => { // for all of them, before the first
+    if (gl && picture === gl.info.render.frame) return; picture = gl?.info.render.frame;
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     eye.setFromMatrixPosition(camera.matrixWorld);
     way.copy(car).sub(eye);
-    seen.length = land._multiDrawCount = holes._multiDrawCount = 0;
+    seen.length = land._multiDrawCount = holes._multiDrawCount = soft._multiDrawCount = 0;
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i], wide = b.name === FAR;
       if (!(thin ? away[i] < b.mirror : b.shown) || !wide && !frustum.intersectsSphere(b.sphere)) continue;
@@ -115,7 +122,7 @@ export function createLand(chunks, materials, mountain, small) {
     seen.sort(nearer);
     for (let k = 0; k < seen.length; k++) {
       const b = blocks[seen[k]];
-      (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : land).add(b);
+      (b.trees || mountain && b.name !== FAR && between(b.sphere) ? holes : soft.visible && b.flat[0] < car.x + DUG && b.flat[2] > car.x - DUG && b.flat[1] < car.z + DUG && b.flat[3] > car.z - DUG ? soft : land).add(b);
     }
   };
   let cuts = 0;
@@ -135,9 +142,9 @@ export function createLand(chunks, materials, mountain, small) {
     return list;
   }
   return {
-    meshes: [land, holes], blocks, soft: false,
+    meshes: [land, holes, soft], blocks, soft: false,
     /** On dirt tracks: ground that can have holes in it (render/hollows.js), or not. */
-    soften(on) { this.soft = !!on; land.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; },
+    soften(on) { this.soft = !!on; soft.visible = this.soft; soft.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; },
     /** A mesh of the ground in a square of the map, for a picture from above. */
     above(material, x, y, wide) {
       plan ||= new Pieces(geometry, material, blocks.length, 0);
@@ -193,7 +200,7 @@ export function createLand(chunks, materials, mountain, small) {
     /** Counts up when something was taken or put back, for the shadows. */
     get cuts() { return cuts; },
     /** Number of blocks in the last picture. */
-    get drawn() { return land._multiDrawCount + holes._multiDrawCount; },
+    get drawn() { return land._multiDrawCount + holes._multiDrawCount + soft._multiDrawCount; },
     /** state: sim.state. */
     update({ x, y, z }) {
       car.set(x, (z || 0) + 12, y);

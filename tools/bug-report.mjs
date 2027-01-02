@@ -15,7 +15,8 @@ if (!r) { console.error(`There is no report ${spoken(code)}.`); process.exit(1);
 const parse = text => { try { return JSON.parse(text); } catch { return text; } }, plain = text => String(text).replace(/[\p{Cc}\p{Cf}]+/gu, m => (m.includes('\n') ? '\n' : ' ')); // nothing that moves the cursor of a terminal
 console.log(`Report ${spoken(code)}, version ${plain(r.ver)}, ${new Date(r.at).toISOString()}\n\n--- written by the player ---\n${plain(r.text)}\n--- end ---\n`);
 const { phoneTest, ...facts } = parse(r.facts) || {};
-if (phoneTest) console.table(phoneTest.map(({ by, parts, ...row }) => row)); // the phone test: app/src/phone-test/
+if (phoneTest) console.table(phoneTest.map(({ by, parts, along, ...row }) => row)); // the phone test: app/src/phone-test/
+for (const { scene, along } of phoneTest || []) if (along) console.log(plain(`${scene}, every 5 seconds: FPS, slowest picture, sharpness in %, thousand triangles, trail\n`) + along.map(plain).join('\n'));
 for (const { scene, parts } of phoneTest || []) if (parts) { console.log(plain(`${scene}, milliseconds for a picture:`)); console.table(Object.fromEntries(Object.entries(parts).map(([name, [ms, script]]) => [plain(name), { ms, script }]))); }
 console.log(plain(JSON.stringify(facts, null, 1)));
 const { track, names, rows } = parse(r.trail) || {};

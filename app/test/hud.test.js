@@ -96,6 +96,17 @@ test('fewer pixels on a slow device, more again when there is room', () => {
   assert.deepEqual([mostSharp(3, 1), mostSharp(2, 0.5), mostSharp(undefined, undefined)], [2, 1, 1]);
 });
 
+test('between 45 and 54 pictures a second it gives up one step of sharpness, and only if that helps', () => {
+  const s = createSharpness(2), run = (seconds, cost) => { for (let t = 0; t < seconds;) { const dt = cost(s.ratio); s.frame(dt); t += dt; } };
+  run(3, r => 0.0052 * r * r + 0.0008); // 46 a second at full sharpness
+  assert.ok(Math.abs(s.ratio - 1.64) < 0.01, `${s.ratio}`);
+  run(3, () => 1 / 48); // still not fast: no further
+  assert.ok(Math.abs(s.ratio - 1.64) < 0.01, `${s.ratio}`);
+  const other = createSharpness(2); let least = 2;
+  for (let t = 0; t < 25; t += 1 / 48) least = Math.min(least, other.frame(1 / 48)); // what is slow has nothing to do with pixels
+  assert.ok(Math.abs(least - 1.64) < 0.01 && other.ratio === 2, `${least} ${other.ratio}`);
+});
+
 test('the picture does not go up and down all the time', () => {
   const s = createSharpness(2), seen = [];
   for (let t = 0; t < 120;) { const dt = s.ratio > 1.7 ? 0.025 : 0.012; const was = s.ratio; if (s.frame(dt) !== was) seen.push(t); t += dt; }

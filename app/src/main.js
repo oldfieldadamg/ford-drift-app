@@ -298,7 +298,7 @@ async function start() {
       menu.busy = false;
     },
     resume() { tapped(); sim.back(); drive(); },
-    phoneTest: parts => testPhone(parts === true).catch(e => { console.error(e); ask({ title: 'The phone test could not start', detail: NOT_HERE, cancel: '' }); }),
+    phoneTest: only => testPhone(typeof only === 'string' ? only : '').catch(e => { console.error(e); ask({ title: 'The phone test could not start', detail: NOT_HERE, cancel: '' }); }),
     clearGhosts() { Object.assign(sim.save, { laps: {}, ownGhosts: 1 }); ghosts.clear(); unsaved = true; ask({ title: 'Ghosts and lap records deleted', cancel: '' }); },
     resetAll() { gone = true; file.reset({ seenVer: VERSION, from48: 1, custom: sim.save.custom }); history.replaceState(null, '', location.pathname + location.hash); location.reload(); },
   };
@@ -351,14 +351,14 @@ async function start() {
   }
   let robot; // drives in place of the player: phone-test/
   /** Its runs change nothing that is saved, and the page starts afresh afterwards. */
-  async function testPhone(parts) {
+  async function testPhone(only) {
     const { phoneTest } = await import('./phone-test/index.js');
     await phoneTest({
       get sim() { return sim; }, get sharp() { return sharp; }, get info() { return renderer.info; }, canvas: screen, renderer, set camera(c) { camera = c; }, get robot() { return robot; }, set robot(r) { robot = r; },
       quick: location.hash === '#test',
       async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window); await open({ practice: false, ...want }); }, redraw(dt = 0) { draw(1, dt, performance.now() / 1000); }, send: reporting.send,
       leave() { location.replace(location.pathname + (location.hash === '#test' ? '#test' : '')); if (location.search === '') location.reload(); },
-    }, parts);
+    }, only);
   }
   function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, pictureOf(sim.save.opts, isPhone(window)).res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
@@ -524,7 +524,7 @@ async function start() {
   requestAnimationFrame(frame);
   if (direct) return;
   const testing = new URLSearchParams(location.search).get('phonetest');
-  if (testing !== null) { game.phoneTest(testing === 'parts'); return; } // ?phonetest=parts: only what takes the time
+  if (testing !== null) { game.phoneTest(testing); return; } // =parts: only what takes the time, =rockies: along the trails there
   const news = file.data && sim.save.seenVer !== VERSION; // not for new players: everything is new to them
   sim.save.seenVer = VERSION;
   unsaved = true;

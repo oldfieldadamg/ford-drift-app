@@ -12,7 +12,7 @@ function drawn() {
   const all = t => { for (let k = 0; k < card.length; k++) card[k] = t.image.data[k * 4]; };
   const gl = {
     extensions: { has: () => true }, shadowMap: {}, setRenderTarget() {}, setClearColor() {}, clear() {}, render() {}, initTexture: all,
-    copyTextureToTexture(from, to, box, at) { for (let j = 0; j < box.max.y - box.min.y; j++) for (let i = 0; i < box.max.x - box.min.x; i++) card[(at.y + j) * SIDE + at.x + i] = from.image.data[((box.min.y + j) * SIDE + box.min.x + i) * 4]; },
+    copyTextureToTexture(from, to, box, at) { const { data, width, height } = from.image; assert.equal(data.length, width * height * 4, 'only the piece itself is handed over'); for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) card[(at.y + j) * SIDE + at.x + i] = data[(j * width + i) * 4]; },
   };
   const hollows = createHollows(surfaces, [[1, 1, 1, 1]], n => n - 1), camera = new PerspectiveCamera(60, 2, 1, 5000);
   hollows.ground({ soft: true, above: () => undefined });

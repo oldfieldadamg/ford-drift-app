@@ -1,6 +1,6 @@
 // The real shape of soft ground: holes, heaps and ruts around the player's car. physics/earth-map.js has the heights; this gives them to the graphics card and lays a fine net over the squares where something changed.
 // The net takes height, light and colour of the untouched ground from a picture of it, seen from straight above, so it fits on hills and roads too. Shaders: world/hollow-shader.js.
-import { Box2, BufferAttribute, DataTexture, DataUtils, DoubleSide, DynamicDrawUsage, Frustum, GLSL3, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Matrix4, Mesh, RGBAFormat, RepeatWrapping, Scene, ShaderMaterial, Sphere, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three';
+import { BufferAttribute, DataTexture, DataUtils, DoubleSide, DynamicDrawUsage, Frustum, GLSL3, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Matrix4, Mesh, RGBAFormat, RepeatWrapping, Scene, ShaderMaterial, Sphere, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import { BLOCK, REACHES, SIDE, CELL } from '../physics/earth-map.js';
 
 const SQUARE = 16, WIDE = SQUARE * CELL, ACROSS = SIDE / SQUARE, NET = 10; // cells and units of a square of net, squares across the map, steps of the net in it
@@ -35,7 +35,7 @@ export function createHollows(surfaces, colours, soilOf) {
   Object.assign(mesh, { frustumCulled: false, visible: false, receiveShadow: true, matrixAutoUpdate: false, renderOrder: 2.2 }); // after the ground
   colours.forEach((c, i) => u.uEarths.value[i].set(...c));
   const used = new Uint8Array(ACROSS * ACROSS), high = new Float32Array(ACROSS * ACROSS), which = new Float64Array(ACROSS * ACROSS); // per square of the map: 0 or 1 + its soil; height of the ground there, and for which square that is: the same place in the list serves another one a window further on
-  let half, copy, soft, target, from, land, last, ready, corner = null, rects = [], shown = false, able, all = 0;
+  let half, lent, piece, soft, target, from, land, last, ready, corner = null, rects = [], shown = false, able, all = 0;
   const top = new ShaderMaterial({
     glslVersion: GLSL3, side: DoubleSide, uniforms: { uTopAt: u.uTopAt, uTopPlane: u.uTopPlane },
     vertexShader: `in vec4 tint; in float phase; uniform vec3 uTopAt, uTopPlane; out float vOver; out vec3 vUp; out vec4 vLook; out float vMark;
@@ -44,14 +44,14 @@ void main() { vec2 at = position.xz - uTopAt.xy; vOver = position.y - uTopPlane.
 bool is(float k) { return abs(vLook.w - k) < 0.5; }
 void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n = normalize(vUp); if (n.y < 0.0) n = -n; shape = vec4(vOver, n.x, n.z, vMark); look = vec4(vLook.rgb, floor(vLook.w + 0.5)) / 255.0; }`,
   }), above = new Scene();
-  const frustum = new Frustum(), view = new Matrix4(), ball = new Sphere(new Vector3(), WIDE), box = new Box2(), to = new Vector2();
+  const frustum = new Frustum(), view = new Matrix4(), ball = new Sphere(new Vector3(), WIDE), to = new Vector2();
 
   function open(gl) { // only when there is something to draw
     able = gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float');
     if (!able) return;
     half = new Uint16Array(SIDE * SIDE * 4);
-    const picture = () => Object.assign(new DataTexture(half, SIDE, SIDE, RGBAFormat, HalfFloatType), { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearFilter, generateMipmaps: false });
-    soft = picture(); copy = picture(); // two wrappers of the same numbers: one goes to the graphics card whole, the other lends pieces
+    soft = Object.assign(new DataTexture(half, SIDE, SIDE, RGBAFormat, HalfFloatType), { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearFilter, generateMipmaps: false });
+    lent = new Uint16Array(SIDE * BLOCK * 4); piece = new DataTexture(lent, 1, 1, RGBAFormat, HalfFloatType); // new numbers go in pieces of their own size
     soft.needsUpdate = true;
     target = new WebGLRenderTarget(TOP, TOP, { count: 2, type: HalfFloatType, magFilter: LinearFilter, minFilter: LinearFilter, generateMipmaps: false });
     target.textures[1].type = UnsignedByteType;
@@ -77,13 +77,17 @@ void main() { if (!(is(8.0) || is(9.0) || is(11.0) || is(12.0))) discard; vec3 n
       used[s] = any ? soil + 1 : 0;
     }
   }
-  function send(gl, [i0, j0, i1, j1]) { // in pieces where it goes over the edge of the picture
+  /** Only the numbers that are new, close together: handed over as a part of the whole picture, a browser that draws in another process (Safari) may send all 8 MB of it each time. In pieces where it goes over the edge of the picture. */
+  function send(gl, [i0, j0, i1, j1]) {
     for (let j = j0; j <= j1;) {
-      const y = j & M, tall = Math.min(j1 - j + 1, SIDE - y);
+      const y = j & M;
+      const tall = Math.min(j1 - j + 1, SIDE - y);
       for (let i = i0; i <= i1;) {
-        const x = i & M, wide = Math.min(i1 - i + 1, SIDE - x);
-        box.min.set(x, y); box.max.set(x + wide, y + tall);
-        gl.copyTextureToTexture(copy, soft, box, to.set(x, y));
+        const x = i & M, wide = Math.min(i1 - i + 1, SIDE - x), size = wide * tall * 4;
+        if (lent.length < size) lent = new Uint16Array(size);
+        for (let r = 0; r < tall; r++) { const from = ((y + r) * SIDE + x) * 4; lent.set(half.subarray(from, from + wide * 4), r * wide * 4); }
+        piece.image = { data: lent.subarray(0, size), width: wide, height: tall };
+        gl.copyTextureToTexture(piece, soft, null, to.set(x, y));
         i += wide;
       }
       j += tall;

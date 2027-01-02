@@ -20,9 +20,9 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
 
-## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
+## Frame rate in the Endless Rockies, second round (`claude/project-thread-rvdlqy`, source only, on top of dcd2a5da of 7.2)
 
-Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
+Adam, Jan 1, after the first fix (joined in 7.2): "felt like it averaged mid 40s with less drops into the mid 30s". Now: new ruts go to the graphics card alone and not with the whole map of them, only ground near the truck has the shader with holes (both on all dirt tracks), and sharpness goes down one step between 45 and 54 FPS (all tracks). "Second round" in `docs/endless.md`. On trial at `/test-rockies/`, not in `/test/`. Not measured on a phone: `/test-rockies/?phonetest=rockies&seed=1` does it, its report says what takes the time at the slowest place. If it still drops, look at the photos on steep rock next.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
 

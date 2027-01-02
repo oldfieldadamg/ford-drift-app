@@ -2,7 +2,7 @@
 // The tiles are worked out by the helper on a thread of its own (crew.js, helper.js) and only copied here, or by the game itself where there is none.
 // The same functions as world/land.js, so that ruts, tyres and mirrors do not know the difference. How it works and what it costs: docs/endless.md.
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Frustum, Group, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Sphere, Vector3 } from 'three';
-import { Pieces } from '../land.js';
+import { nearSoft, Pieces } from '../land.js';
 import { ABOUT, createTiles, EDGE, METRE, N, POINTS, rim, SIDE, SMALLEST, UP } from './tile.js';
 
 const CORNERS = N * N * 6 + EDGE * 6; // of a tile. top: how many times larger the largest is than SMALLEST (2 to this power, at most 7). reach: how far the ground goes, where the haze has swallowed it
@@ -22,17 +22,17 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
     for (let e = 0; e < EDGE; e++) { const a = from + rim(e), b = from + rim((e + 1) % EDGE), c = from + SIDE * SIDE + e, d = from + SIDE * SIDE + (e + 1) % EDGE; index[k++] = a; index[k++] = b; index[k++] = c; index[k++] = b; index[k++] = d; index[k++] = c; }
   }
   const order = new BufferAttribute(index, 1);
-  /** A set of points with its own draws: solid, with holes (what lies between the camera and the car) and with the mouths of caves. */
+  /** A set of points with its own draws: solid, with holes (what lies between the camera and the car), with what wheels have dug (dirt around the truck, see land.js) and with the mouths of caves. */
   function createPage(points, most, indexed) {
     const position = new Float32Array(points * 3), about = new Int8Array(points * ABOUT), tint = new Uint8Array(points * 4);
     const places = new BufferAttribute(position, 3).setUsage(DynamicDrawUsage), turned = new InterleavedBuffer(about, ABOUT).setUsage(DynamicDrawUsage), tints = new BufferAttribute(tint, 4).setUsage(DynamicDrawUsage);
     const geometry = new BufferGeometry().setAttribute('position', places).setAttribute('normal', new InterleavedBufferAttribute(turned, 3, 0, true)).setAttribute('phase', new InterleavedBufferAttribute(turned, 1, 4, true)).setAttribute('tint', tints);
     if (indexed) geometry.setIndex(order);
     geometry.boundingSphere = new Sphere(new Vector3(), Infinity);
-    const draws = [new Pieces(geometry, materials.land, most, 2), new Pieces(geometry, materials.holes, most, 2.1), ...(hill && indexed ? [new Pieces(geometry, hill, most, 2.05)] : [])];
-    for (const m of draws) { m.wide = indexed ? 2 : 1; m.onBeforeRender = sort; }
+    const solid = new Pieces(geometry, materials.land, most, 2), holes = new Pieces(geometry, materials.holes, most, 2.1), soft = new Pieces(geometry, materials.land, most, 1.95), dug = hill && indexed ? new Pieces(geometry, hill, most, 2.05) : undefined, draws = [solid, holes, soft, ...(dug ? [dug] : [])];
+    for (const m of draws) { m.wide = indexed ? 2 : 1; m.first = m.renderOrder; m.onBeforeRender = sort; }
     return {
-      geometry, draws, position, near: Infinity,
+      geometry, draws, solid, holes, soft, dug, position, near: Infinity,
       write(from, n, p, a, t) { position.set(p, from * 3); about.set(a, from * ABOUT); tint.set(t, from * 4); places.addUpdateRange(from * 3, n * 3); turned.addUpdateRange(from * ABOUT, n * ABOUT); tints.addUpdateRange(from * 4, n * 4); places.needsUpdate = turned.needsUpdate = tints.needsUpdate = true; },
     };
   }
@@ -115,7 +115,7 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
   const frustum = new Frustum(), view = new Matrix4(), eye = new Vector3(), way = new Vector3(), point = new Vector3(), truck = new Vector3(), seen = [];
   const between = ({ center, radius }) => { const along = way.lengthSq() ? Math.max(0, Math.min(1, point.copy(center).sub(eye).dot(way) / way.lengthSq())) : 0; return point.copy(way).multiplyScalar(along).add(eye).distanceTo(center) < radius + BESIDE; };
   const open = ({ center: c, radius }) => mouths.some(m => Math.hypot(c.x - m.x * METRE, c.y - m.h * METRE, c.z - m.z * METRE) < radius + 130);
-  let thin = false, plan, mouths = [], picture, drawn = 0;
+  let thin = false, dirt = false, plan, mouths = [], picture, drawn = 0;
   /** Before the first of the draws of each picture: what goes into which of them. One that is not shown now (rank()) gives its tiles to the solid one. */
   function sort(gl, _, camera) {
     if (picture === gl.info.render.frame) return; picture = gl.info.render.frame;
@@ -125,14 +125,19 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
     const take = b => { b.near = b.sphere.center.distanceTo(eye) - b.sphere.radius; if (!(thin && b.near > (b.small ? MIRROR_SMALL : MIRROR_SEEN)) && frustum.intersectsSphere(b.sphere)) seen.push(b); };
     shown.forEach(take); for (const c of cells.values()) if (c.count) take(c);
     seen.sort((a, b) => a.near - b.near); drawn = seen.length;
-    for (const b of seen) { const { draws: [solid, holes, dug] } = b.page; (dug?.visible && open(b.sphere) ? dug : holes.visible && between(b.sphere) ? holes : solid).add(b, holes.wide); }
+    for (const b of seen) { const { solid, holes, soft, dug } = b.page; (dug?.visible && open(b.sphere) ? dug : holes.visible && between(b.sphere) ? holes : soft.visible && nearSoft(b.sphere, truck) ? soft : solid).add(b, holes.wide); }
   }
   /** Which draws there are in the next picture, the near ones first, so that they hide what is behind them: a draw without a tile would cost as much as one with many. None deep in a cave (index.js). from: where the camera is. */
   function rank(from) {
     eye.fromArray(from); way.copy(truck).sub(eye); for (const p of sets) { p.near = Infinity; p.draws.forEach(m => { m.visible = false; }); }
-    const take = b => { const { page: p } = b; p.near = Math.min(p.near, b.sphere.center.distanceTo(eye) - b.sphere.radius); p.draws[0].visible = !p.draws[0].userData.inCave; if (!p.draws[1].visible && between(b.sphere)) p.draws[1].visible = p.draws[0].visible; if (p.draws[2] && mouths.length && !p.draws[2].visible && open(b.sphere)) p.draws[2].visible = p.draws[0].visible; };
+    const take = b => {
+      const { page: p } = b, there = !p.solid.userData.inCave; p.near = Math.min(p.near, b.sphere.center.distanceTo(eye) - b.sphere.radius);
+      if (dirt && nearSoft(b.sphere, truck)) p.soft.visible = there; else p.solid.visible = there;
+      if (!p.holes.visible && between(b.sphere)) p.holes.visible = there;
+      if (p.dug && mouths.length && !p.dug.visible && open(b.sphere)) p.dug.visible = there;
+    };
     shown.forEach(take); for (const c of cells.values()) if (c.count) take(c);
-    [...sets].sort((a, b) => a.near - b.near).forEach((p, k) => p.draws.forEach((m, q) => { m.renderOrder = [2, 2.1, 2.05][q] + k * 0.002; }));
+    [...sets].sort((a, b) => a.near - b.near).forEach((p, k) => p.draws.forEach(m => { m.renderOrder = m.first + k * 0.002; }));
   }
 
   /** ms: time for new tiles. Returns whether something is still to do. */
@@ -151,7 +156,7 @@ export function createGround({ height, look, fine, props, top: TOP = 6, reach: R
     /** The holes of caves that are open now: their mouths, from physics/endless-caves.js. */
     set mouths(list) { mouths = list; },
     meshes: sets.flatMap(p => p.draws), blocks: [], soft: false, work, tiles, cells,
-    soften(on) { this.soft = !!on; for (const { draws: [solid, holes] } of sets) { solid.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; } },
+    soften(on) { this.soft = dirt = !!on; for (const { soft, holes } of sets) { soft.material = on ? materials.softLand : materials.land; holes.material = on ? materials.softHoles : materials.holes; } },
     above(material, x, y, wide) {
       if (!plan) { plan = new Group(); plan.add(...pages.map(p => { const m = new Pieces(p.geometry, material, PAGE, 0); m.wide = 2; p.plan = m; return m; })); }
       for (const m of plan.children) m._multiDrawCount = 0;

@@ -141,4 +141,17 @@ What is done since:
 
 **Measured** on a cloud computer, drawing switched off, a Bronco along a trail at 13 mph, 1,600 pictures: our own work per picture 9.6 > 5.0 ms on average, 99 of 100 pictures below 25 > 9 ms; the Endless Trail 5.1 > 5.0. What an iPhone would copy per picture 11.1 > 1.9 MB, points written anew 473,000 > 0 (both worked out from the calls, not measured on one). Draws 67 > 80. Pictures at three places are the same. Put along a trail at 40 mph, the finest tile was under the truck in every picture. **Not measured on a phone.**
 
+### Second round
+
+Adam, Jan 1, after that fix: "fps seemed more stable, felt like it averaged mid 40s with less drops into the mid 30s". Found on long drives at up to 30 mph on a cloud computer:
+
+- The script stays flat for 90 s: 3.4 to 4.1 ms of drawing and 1.1 to 2.1 ms of physics, no growth. So it is not our own code any more.
+- **Ruts.** Each picture handed the whole map of soft ground, 8.4 MB, to `texSubImage2D` once or twice, for a piece of a few kilobytes. Safari draws in another process, so it may send all of it (likely, not proven). `send()` in `render/hollows.js` now hands over only the piece: 10 to 15 MB > 0.1 MB a picture. The same on every dirt track.
+- **Ground with holes.** On dirt tracks all ground up to the horizon had the shader that may leave points out (`HOLLOW_CUT`). An Apple chip sorts out hidden surfaces by itself, but not for such a shader, so hills behind hills are worked out for nothing (known of these chips, not measured here). Now only what lies within reach of the ruts (about 26 m around the truck, `nearSoft()` in `world/land.js`) has it, in draws of its own: 53 to 59 > 55 to 64 draws. The pictures are the same but for dust and the small shifts of the rebuilt picture.
+- **A phone that stays at 46.** `render/sharpness.js` only acted below 45 pictures a second. Between 45 and 54 it now gives up one step of sharpness, if that helps, and takes it back when it does not. On all tracks.
+- The place matters more than anything: the worst ones (Mule Shoe Mine Road, Rusty Nail Steps with seed 1) take 39% longer than the start, where the phone test drove. The photos on steep rock are the largest part there, 27 to 32%. Nothing changed about them: that would show.
+- Drawing trees after the ground instead of before it: slower, 656 > 800 ms.
+
+On the software renderer the times are the same as before (621 > 628, 850 > 798, 819 > 780, 685 > 681 ms at four places): it gains nothing from either, a phone should. To find out: `?phonetest=rockies&seed=1` drives the trails there for 80 s at up to 26 mph (`phone-test/trails.js`), keeps the frame rate of every 5 seconds and then measures the parts where it was slowest.
+
 Left out: leaving tiles away that lie behind a hill. They cost only their points, which a phone's graphics card does in a fraction of a millisecond.

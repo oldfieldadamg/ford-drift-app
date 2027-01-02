@@ -7,4 +7,8 @@ export const SCENES = [
   { name: 'Tire smoke', car: 'mustang', track: 'depot', mode: 'drift', weather: { sky: 'clear', tod: 'golden' }, spins: true },
   { name: 'Endless Rockies', car: 'ford_bronco_4dr_2022', track: 'endlessrockies', mode: 'ta', weather: { sky: 'clear', tod: 'day' } },
 ];
+/** One scene only, by its word in the address: ?phonetest=rockies. lasts: seconds. trails: drives along them (trails.js). heaviest: the parts are measured where the picture took longest. */
+export const ALONE = {
+  rockies: { name: 'Endless Rockies, along the trails', car: 'ford_bronco_4dr_2022', track: 'endlessrockies', mode: 'ta', weather: { sky: 'clear', tod: 'day' }, trails: true, lasts: 80, parts: 'outside', heaviest: true },
+};
 export const SETTLES = 2, LASTS = 9; // seconds: the first ones still make shaders and load photos and are counted apart

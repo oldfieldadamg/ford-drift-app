@@ -140,10 +140,23 @@ async function phoneTest(tools) {
   await page.close();
 }
 
+/** ?phonetest=rockies: one long drive along the trails there. */
+async function phoneTrails(tools) {
+  const { check, origin } = tools, server = filled(), { page, problems } = await open(tools, server, { opts: { a2hs: 1, time: 90 }, track: 'depot', gm: { mode: 'drift', tandem: false, practice: false } }, [402, 760]);
+  await page.goto(`${origin()}?phonetest=rockies&seed=1#test`);
+  await page.waitForFunction(() => /phone test/i.test(document.querySelector('dialog[open] strong')?.textContent), null, WAIT);
+  await page.click('dialog[open] button:has-text("START")');
+  await page.waitForFunction(() => /^Phone test (done|failed)/.test(document.querySelector('dialog[open] strong')?.textContent), null, { timeout: 400000 });
+  const words = await page.textContent('dialog[open]'), code = /code: ([A-Z0-9-]+)/.exec(words)?.[1].replace('-', '').slice(0, 10), r = code && server.get(`reports/${code}`), [row] = (r && JSON.parse(r.facts).phoneTest) || [];
+  const bad = problems.filter(t => !/^40[34] /.test(t));
+  check('the phone test along the trails says how it went there and what takes the time', row?.fps > 0 && row.seed === 1 && row.along.length > 0 && Object.keys(row.parts).length === 10 && !bad.length, bad[0] || JSON.stringify(row) || words);
+  await page.close();
+}
+
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. */
 export async function reportChecks(tools) {
   const run = f => f(tools).catch(e => tools.check(`report, ${f.name}`, false, e.stack.split('\n').filter((l, i) => !i || l.includes('drive-report')).join(' ')));
-  const parts = [fromRun, later, noStart, endedPage, phoneTest].filter(f => !only || f.name === only);
+  const parts = [fromRun, later, noStart, endedPage, phoneTest, phoneTrails].filter(f => !only || f.name === only);
   if (process.argv.includes('--jobs=1')) for (const part of parts) await run(part); // a slow computer cannot drive four games at once
   else await Promise.all(parts.map(run));
 }
