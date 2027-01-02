@@ -19,6 +19,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Film look (4c39e538 of `t6jc3l`; Adam, Jan 1: "Implement on high for the actual lift", and "Looks great" on its pictures and the wheels together): softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. About 3% more time per picture here, not measured on a phone. `docs/film-look.md`.
 - Judged zones only at Irwindale and Road Atlanta (`claude/project-thread-xffilb`; Adam, Jan 1: "remove judging zones for now", "Maybe leave them for formula drift courses"). One word brings them back everywhere: "Where players meet them" in `docs/drift-zones.md`. Best drift scores start over on the other tracks.
 - Separate brake slider works in Drift too (Adam, Jan 1: "was unable to separate the gas and brake sliders"; up to 7.1 `pedalLayout()` kept one bar there on purpose). `drive-next.mjs screens --part=layouts` checks two bars on every size.
+- `firebase/firestore.rules` is live since Jan 1, 7:25 PM ET, with the shortest laps of all tracks up to USAIR and Grange, and rooms for friends: nothing is left to publish by hand.
 - Ghost of the best run: off in Drift and Tandem by default (Adam, Jan 1), switch on DRIVE and in the pause menu (`ghostDr`, `ghost`; CLAUDE.md, "Ghost of the best run").
 - Rows that go on sideways follow the mouse (`input/grab.js`; Adam, Jan 1: "allow the mouse to grab the track panes to scroll"). `drive-next.mjs menu --only=grab`.
 - Close Chase keeps the tail in the picture whenever it is wider than high (`rise()` and `showTail()` in `render/camera.js`; Adam picked "Add it to /test/", Jan 1).
@@ -35,6 +36,10 @@ Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tunin
 ## Your own lap as the lead car (`claude/project-thread-7c5csh`, joined into 7.2)
 
 Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". Adam on `/test-lap/`, Jan 2: "works great. and very smooth and easy to follow". Joined into 7.2 on `/test/`. `docs/tandem.md`.
+
+## Driving with friends (`claude/project-thread-08q6m9`, source only, on top of 7.2)
+
+Adam, Jan 1, after trying it with others: "Okay multiplayer seems to work great." On trial at `/test-friends/#friends`, second round: a lobby where the host picks the track and starts, garage and settings while the room is open, places on the grid that do not overlap, names and cars in the pause menu, music off online until switched on (`quiet-eurobeat`, which also makes eurobeat 12 dB quieter everywhere). `docs/friends.md`. Later, not now: damage between players (Adam: "I want it to in the future"). The second round is not judged, and not tried by us on a phone.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 

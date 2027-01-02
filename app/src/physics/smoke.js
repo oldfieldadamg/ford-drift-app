@@ -80,22 +80,25 @@ const WHITE = [0.93, 0.93, 0.94], BREEZE = -3.2; // m/s across the Drag Strip, a
  * car: { x, y, a, vx, vy, av, car, gh, gp, gr }, slides: for each wheel (front right, front left, back right, back left) what rubbed() needs and over: the speed of its tread over the road, forwards and to the right in units/s; or nothing where it is in the air
  */
 export function smokeOf(sim, parts, own, car, slides, dt) {
-  const { random } = sim.env, ca = Math.cos(car.a), sa = Math.sin(car.a), { len = 52, wid = 22 } = car.car || own.car || CAR, out = wid / 2 - 2, gp = car.gp || 0, gr = car.gr || 0;
+  const shape = car.car || own.car || CAR;
   own.tread ||= [0, 1, 2, 3].map(() => ({ at: HEAT.first, thick: 0, due: 0 }));
   const kind = Math.sqrt(sim.P.smoke || 1) * (sim.save.wx.sky === 'rain' ? SMOKE.wet : 1);
   for (let i = 0; i < 4; i++) {
     const w = slides[i], t = own.tread[i], want = w ? Math.min(SMOKE.thick, (rubbed(t, w, dt) / 1000 / SMOKE.full) ** SMOKE.curve * kind) : 0;
     t.thick += (want - t.thick) * Math.min(1, dt / (want > t.thick ? SMOKE.warm : SMOKE.cool));
-    const { thick } = t;
-    if (want <= 0 || thick < 0.03) { t.due = 0; continue; }
-    t.due += (SMOKE.rate + SMOKE.more * thick) * dt;
-    const f = len * (i < 2 ? 0.3 : -0.3), r = i % 2 ? -out : out, s = w.over;
-    for (; t.due >= 1; t.due--) {
-      if (parts.length >= SMOKE.most) continue;
-      const back = random() * dt, x = car.x + ca * f - sa * r, y = car.y + sa * f + ca * r, go = [car.vx - car.av * (sa * f + ca * r), car.vy + car.av * (ca * f - sa * r)];
-      parts.push(puff(random, [x - go[0] * back, y - go[1] * back], [ca * s[0] - sa * s[1], sa * s[0] + ca * s[1]], go, thick, { h: (car.gh || 0) + Math.tan(gp) * f + Math.tan(gr) * r, sx: Math.tan(gp) * ca - Math.tan(gr) * sa, sy: Math.tan(gp) * sa + Math.tan(gr) * ca }, w.tyre.wide, [-sa, ca]));
-      if (own.breeze) parts.at(-1).wy += own.breeze * METRE;
-    }
+    if (want <= 0 || t.thick < 0.03) { t.due = 0; continue; }
+    giveOff(sim.env.random, parts, t, i, car, shape, w.over, w.tyre.wide, dt, own.breeze);
+  }
+}
+/** The puffs that leave tyre i in this step. t: { thick, due: part of a puff that is left over }, over: as in smokeOf(), wide: of the tyre, m. */
+export function giveOff(random, parts, t, i, car, { len = 52, wid = 22 }, over, wide, dt, breeze) {
+  const ca = Math.cos(car.a), sa = Math.sin(car.a), gp = car.gp || 0, gr = car.gr || 0, { thick } = t, f = len * (i < 2 ? 0.3 : -0.3), r = (i % 2 ? -1 : 1) * (wid / 2 - 2);
+  t.due += (SMOKE.rate + SMOKE.more * thick) * dt;
+  for (; t.due >= 1; t.due--) {
+    if (parts.length >= SMOKE.most) continue;
+    const back = random() * dt, x = car.x + ca * f - sa * r, y = car.y + sa * f + ca * r, go = [car.vx - car.av * (sa * f + ca * r), car.vy + car.av * (ca * f - sa * r)];
+    parts.push(puff(random, [x - go[0] * back, y - go[1] * back], [ca * over[0] - sa * over[1], sa * over[0] + ca * over[1]], go, thick, { h: (car.gh || 0) + Math.tan(gp) * f + Math.tan(gr) * r, sx: Math.tan(gp) * ca - Math.tan(gr) * sa, sy: Math.tan(gp) * sa + Math.tan(gr) * ca }, wide, [-sa, ca]));
+    if (breeze) parts.at(-1).wy += breeze * METRE;
   }
 }
 

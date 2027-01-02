@@ -26,7 +26,7 @@ export function sanitizeLook(o){
  if(Object.values(LIVERIES).some(l=>Object.hasOwn(l,o.livery)))r.livery=o.livery;
  return r;
 }
-export function lookOf(sim,car){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),{tyre:soldOn(car)},sanitizeLook((sim.save.lookBy||{})[car.id]));}
+export function lookOf(sim,car,own){car=car||curCar(sim);return Object.assign({},LOOK_DEF,sanitizeLook(car.look),{tyre:soldOn(car)},sanitizeLook(own||(sim.save.lookBy||{})[car.id]));} // own: of a friend's car, in place of the player's
 export function setLook(sim,car,patch){if(!sim.save.lookBy||typeof sim.save.lookBy!=='object')sim.save.lookBy={};sim.save.lookBy[car.id]=sanitizeLook(Object.assign({},(sim.save.lookBy[car.id]||{}),patch));}
 export const curCar=(sim)=>sim.CARS[sim.save.car]||sim.CARS.mustang;
 export function tuneOf(sim,id){if(id==='mustang')return sim.save.tune;return sim.save.tuneBy[id]||(sim.save.tuneBy[id]={});}

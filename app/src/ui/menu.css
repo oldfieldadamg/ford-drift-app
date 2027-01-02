@@ -170,6 +170,9 @@
 #live header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 #live header span { font-size: 13px; color: var(--soft); }
 @media (max-width: 700px) and (orientation: landscape), (max-width: 340px) { #live .tested { gap: 0; } #live .cells { letter-spacing: -.03em; } #live .cells b { font-size: 12px; } }
+#live nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, auto); border-bottom: 1px solid var(--line); }
+#live nav button { min-width: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); letter-spacing: 0; }
+#live nav button[aria-current=true] { color: #fff; border-color: var(--lit); }
 #live footer button { width: 100%; min-height: 50px; background: var(--a); border-color: var(--al); font-size: 16px; }
 #live .rows { grid-template-columns: minmax(0, 1fr); }
 /* What the test drive says, at the bottom of the tuning page however far it is scrolled. */

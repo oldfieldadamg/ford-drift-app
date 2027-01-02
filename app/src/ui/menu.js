@@ -58,7 +58,8 @@ export function createMenu(root, game, still) {
     if (root.classList.contains('strip')) facts.replaceChildren(...(told ? [told] : person ? [el('b', {}, name.textContent)] : [el('b', {}, name.textContent), el('span', {}, garage.cars().find(c => c.id === garage.car.id)?.line), ...garage.figures().map(([text, share]) => el('div.figure', {}, el('span', {}, text), el('i', {}, el('b', { style: `width:${Math.round(share * 100)}%` }))))]));
     what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, allowed === 'yes' ? [trackName(choice.track, game.sim), typeName(choice, game.sim.tracks.good), chosen?.name].filter(Boolean).join(' · ') : allowed === 'trucks' ? 'Dirt is for trucks and SUVs' : allowed === 'low' ? 'The trail needs a Bronco or a Raptor R' : 'This car can\u2019t go off-road'));
     what.classList.toggle('warn', allowed !== 'yes');
-    start.textContent = allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
+    if (game.room) { what.replaceChildren(el('b', {}, garage.car.name), el('span', {}, game.room.line)); what.classList.remove('warn'); }
+    start.textContent = game.room ? game.room.text : allowed !== 'yes' ? 'PICK A CAR' : game.canResume ? 'NEW RUN' : 'START';
     start.disabled = resume.disabled = busy;
     resume.hidden = !game.canResume;
     resume.textContent = 'RESUME';

@@ -8,7 +8,7 @@ export function createTestHooks(app) {
   app.bookends.off = true; // the checks drive at once; those of the shots turn it on
   return {
     get sim() { return app.sim; }, get paused() { return app.paused; }, get choice() { return app.choice; }, get shown() { return app.shown; }, get sharp() { return app.sharp; }, set camera(id) { app.camera = CAMERAS.find(c => c.id === id); },
-    renderer, touch, stage: app.stage, denting: app.denting, replay: app.replay, bookends: app.bookends, shopping: app.shopping, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
+    friends: app.friends, renderer, touch, stage: app.stage, denting: app.denting, replay: app.replay, bookends: app.bookends, shopping: app.shopping, sounds: app.sounds, menu: app.menu, builder: app.builder, workshop: app.workshop, online: app.online, pause: app.pause, finish: app.finish, open: app.open, toMenu: app.toMenu, drawMenu: app.drawMenu,
     /** Where PAN-AROUND looks from: { turn, up, near }. Returns it, changed or not. */
     get camping() { return app.crawling.camping; },
     around(at) { return Object.assign(app.crawling.at, at); },

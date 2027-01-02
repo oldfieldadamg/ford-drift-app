@@ -4,15 +4,19 @@ import { VERSION } from '../core/version.js';
 import { ask } from './ask.js';
 import { button, check, choice, el, onTap, slider } from './dom.js';
 import { HELP } from './settings-help.js';
-import { JUMPS, SETTINGS, TABS, valueOf } from './settings-list.js';
+import { JUMPS, SETTINGS, TABS, duringRun, valueOf } from './settings-list.js';
 import { whatsNew } from './whats-new.js';
+
+/** One setting as a control. */
+function rowOf(game, redraw, s) {
+  const all = { ...s, help: HELP[s.key], key: `set-${s.key}`, value: valueOf(game.sim.save.opts, s) }, set = v => game.set(s.key, v, s.now);
+  return onTap(s.choices ? choice({ ...all, options: s.choices, onchange: v => { set(v); redraw(); } }) : s.show ? slider({ ...all, oninput: set }) : check({ ...all, onchange: set }), s.label);
+}
+/** The settings that work at once, for the tray during a run (live.js). tab: a name from DURING. */
+export const settingsNow = (game, redraw, tab) => [el('div.rows', {}, duringRun(tab).map(s => rowOf(game, redraw, s)))];
 
 export function settingsPage(game, redraw) {
   const { sim } = game, { opts } = sim.save, tab = Object.hasOwn(TABS, opts.setTab) ? opts.setTab : 'drive';
-  const row = s => {
-    const all = { ...s, help: HELP[s.key], key: `set-${s.key}`, value: valueOf(opts, s) }, set = v => game.set(s.key, v, s.now);
-    return s.choices ? choice({ ...all, options: s.choices, onchange: v => { set(v); redraw(); } }) : s.show ? slider({ ...all, oninput: set }) : check({ ...all, onchange: set });
-  };
   const act = (title, about, text, onclick, kind) => el('div.field', {}, el('div.top', {}, el('b', {}, title)), button(text, { key: `act-${text}`, onclick }, kind), about && el('p', {}, about));
   const more = {
     drive: [act('Ghosts and lap records', 'Deletes every saved ghost and lap record of this game. v4.8 keeps its own.', 'CLEAR', async () => { if (await ask({ title: 'Delete every ghost and lap record?', ok: 'DELETE', danger: true })) game.clearGhosts(); })],
@@ -35,7 +39,7 @@ export function settingsPage(game, redraw) {
   }[tab] || [];
   return [
     el('div.types.many', { role: 'group', 'aria-label': 'Kind of setting' }, Object.entries(TABS).map(([id, name]) => el('button.chip', { key: `tab-${id}`, 'aria-pressed': id === tab, onclick: () => { opts.setTab = id; game.changed(); redraw(true); } }, name))),
-    el('div.rows', {}, [...SETTINGS.filter(s => s.tab === tab).map(s => onTap(row(s), s.label)), ...more]),
+    el('div.rows', {}, [...SETTINGS.filter(s => s.tab === tab).map(s => rowOf(game, redraw, s)), ...more]),
   ];
 }
 

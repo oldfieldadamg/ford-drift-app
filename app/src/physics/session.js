@@ -48,12 +48,16 @@ export function v35Reset(sim){
  let i=trackQuery(sim,T,c.x,c.y).mi;const n=T.pts.length;
  if(c.stage&&c.prog!=null)i=Math.max(i,Math.min(n-8,c.prog)); // never sends a stage backwards
  i=T.open?clamp(i,2,n-8):i;const p=T.pts[i],t=T.tan[i];
- const own=T.park||T.endless;[c.x,c.y,c.a]=own?own.back(c.x,c.y,c.a):[p[0],p[1],Math.atan2(t[1],t[0])];c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
- c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.crawl=null;c.gp=c.gr=0;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ const own=T.park||T.endless;standAt(sim,c,own?own.back(c.x,c.y,c.a):[p[0],p[1],Math.atan2(t[1],t[0])],i);
  if(c.dg)c.y=c.dg.y0; // its own lane
- stopped(c);
  if(c.chain>0&&!c.noScore){c.chain=0;c.chainT=0;c.mult=1;c.grace=0;}
  toast(sim,'RESET TO TRACK','#7fe08a');
+}
+/** Puts the car down somewhere, standing still: place [x, y, heading], i: the nearest point of the track. */
+export function standAt(sim,c,place,i){
+ [c.x,c.y,c.a]=place;c.vx=c.vy=0;c.av=0;c.steer=c.vsteer=0;c.ro=null;c.roCool=1;
+ c.z=null;c.vz=0;c.bodyZ=c.bodyP=c.bodyR=0;c.wheels=null;c.air=false;c.gi=i;c.crawl=null;c.gp=c.gr=0;c.roll=c.pitch=c.heave=0;c.rollV=c.pitchV=c.heaveV=0;c.sq=null;c.lean=0;c.pl=c.pr=null;sim.cam.yaw=c.a;
+ stopped(c);
 }
 function stopped(c){ // wheels, engine and slide as at the start of a run: a wheel that still turned pushed the car off after a reset
  c.w46=null;c.w46air=false;c.sq=null;c.gear=1;c.drifting=false;c.slip=0;c.sp=0;

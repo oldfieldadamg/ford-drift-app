@@ -7,9 +7,10 @@ import { padHints } from './pad-hints.js';
 import { FILMS } from './hero-films.js';
 
 const ABOUT = { on: 'Circuits, mountain roads, drifting and drag racing', off: 'Trails, dunes, rocks, mud and water' };
-const SAID = { help: 'Help', settings: 'Settings' };
+const SAID = { friends: 'Drive with friends', help: 'Help', settings: 'Settings' };
 const icon = inside => { const i = el('i', { 'aria-hidden': 'true' }); i.innerHTML = `<svg viewBox="0 0 24 24">${inside}</svg>`; return i; };
 const ICONS = {
+  friends: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.3-3.6 2.7-5.6 6-5.6s5.7 2 6 5.6M15.5 5.7a3 3 0 0 1 .6 5.7M17.7 13.9c2 .7 3.1 2.5 3.3 5.1"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2M12 16.8v.2"/>',
   settings: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/>',
 };
@@ -25,7 +26,7 @@ export function createHome(game, still) {
     return el(`section.${id}`, {}, film, choose);
   });
   const box = el('div.start', {}, el('div.halves', {}, halves), el('header', {}, el('h1', {}, NAME, el('small', {}, `FAN MADE \u00b7 V${VERSION.toUpperCase()}`)),
-    el('nav', { 'aria-label': 'More' }, Object.keys(ICONS).map(id => { const b = button('', { key: `home-${id}`, 'aria-label': SAID[id], title: SAID[id], onclick: () => game.show(id) }); b.append(icon(ICONS[id])); return b; }))),
+    el('nav', { 'aria-label': 'More' }, Object.keys(ICONS).map(id => { const b = button('', { key: `home-${id}`, 'aria-label': SAID[id], title: SAID[id], onclick: () => (id === 'friends' ? game.friends() : game.show(id)) }); b.append(icon(ICONS[id])); return b; }))),
     padHints({ ok: 'Enter', go: 'Drive' }).box);
 
   function pick(id) {
