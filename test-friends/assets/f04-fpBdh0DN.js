@@ -1,0 +1,1 @@
+var e=new URL(`f04-NOmBM_73.bin`,import.meta.url).href;export{e as default};
