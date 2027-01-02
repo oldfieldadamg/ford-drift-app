@@ -233,7 +233,7 @@ async function start() {
 
   const game = {
     get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, friends: () => friends.show(), get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
-    get canResume() { return !!run && !run.friends && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
+    get canResume() { return !!run && !run.friends && !friends.bar && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
       if (sun && sun !== choice.weather) change = { ...change, weather: sun };
@@ -293,7 +293,9 @@ async function start() {
       if (key === 'ghost' || key === 'ghostDr') sim.ghost.show();
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
     },
+    get room() { return friends.bar; }, // while a room with friends is open, START leads back to it
     async start() {
+      if (friends.bar) { friends.enter(); return; }
       const allowed = sim.garage.allowed(choice.track);
       if (allowed !== 'yes') { menu.pick('car'); return; }
       menu.busy = true; // one press is one start

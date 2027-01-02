@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
 import { friendsRun } from './friends-run.js';
+import { TRACKS, modesFor } from '../src/core/choose.js';
+import { listedFor } from '../src/core/sides.js';
 import { createSim } from '../src/physics/sim.js';
 import { createAlone } from '../src/friends/alone.js';
 import { createCars } from '../src/friends/cars.js';
@@ -99,4 +101,14 @@ test('hits between players move both cars and damage neither', () => {
   let told = 0, hits = 0;
   friendsRun({ players: PAIR, delay: 0.05, secs: 30, each(t, g) { for (const x of g) { if (x.c.struck) told++; hits += x.hits.length; } } });
   assert.ok(hits > 0); assert.equal(told, 0);
+});
+
+test('on every course that the host can pick, four cars have room behind each other on the asphalt', () => {
+  const sim = createSim({ ...data, save: { opts: { time: 0 }, gm: { plain: true } } }), tracks = Object.keys(TRACKS).filter(t => modesFor(t).includes('tandem') && listedFor(t, 'practice', 'on'));
+  assert.ok(tracks.length > 20);
+  for (const track of tracks) {
+    sim.start({ car: 'mustang', track, mode: 'drift', practice: true });
+    const at = [0, 1, 2, 3].map(k => { lineUp(sim.inner, k, 4); for (let i = 0; i < 24; i++) sim.step(1 / 120, { throttle: 0, brake: 0, steer: 0 }); const { x, y, on } = sim.state; return { x, y, on }; });
+    for (const [i, a] of at.entries()) { assert.ok(a.on, `${track}: car ${i + 1} stands beside the road`); for (const b of at.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 10 * METRE, `${track}: ${(Math.hypot(a.x - b.x, a.y - b.y) / METRE).toFixed(1)} m`); }
+  }
 });

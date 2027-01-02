@@ -2,14 +2,17 @@
 // It has the methods of room.js that index.js uses.
 import { spawn, step as drives } from '../modes/partner.js';
 import { createCars } from './cars.js';
+import { cleanRules } from './room.js';
 
 const SEND = 4, WAY = 0.02, NAMES = ['You', 'Ann', 'Ben', 'Cleo'], PAINTS = ['', '#2f8fe8', '#f0c02a', '#3fbf6b']; // steps of 1/120 s between two messages; s that they need at least, like between two phones on the same Wi-Fi
 
-/** count: 1 to 3 made-up friends. who: the player. now(): seconds. on: as in room.js. */
-export function createAlone({ count, who, now, on }) {
+/** count: 1 to 3 made-up friends. who: the player. now(): seconds. rules, on: as in room.js. */
+export function createAlone({ count, who, now, rules: first, on }) {
   const born = now(), roster = { 0: who }, mail = [], friends = [];
-  let next = [1, 0, 2, 3].slice(0, count + 1), order = next, rules = { contact: true }, extra = 0, steps = 0, over = false, made, line;
-  for (let n = 1; n <= count; n++) roster[n] = { name: NAMES[n], car: who.car, paint: PAINTS[n], kg: who.kg, look: who.look };
+  let order = [1, 0, 2, 3].slice(0, count + 1), lined = false, rules = cleanRules(first), extra = 0, steps = 0, over = false, made, line;
+  /** They drive the same car as the player. */
+  const dress = w => { roster[0] = w; for (let n = 1; n <= count; n++) roster[n] = { name: NAMES[n], car: w.car, paint: PAINTS[n], kg: w.kg, look: w.look, at: 'drives' }; };
+  dress(who);
   const time = () => now() - born;
   const post = (to, data) => { mail.push({ to, data, due: time() + (WAY + extra) * (0.9 + 0.2 * Math.random()) }); };
 
@@ -50,8 +53,9 @@ export function createAlone({ count, who, now, on }) {
         if ((steps + n) % SEND === 0) post(0, cars.packet(b.twin, t, { lock, fps: 60, waits: false }));
       }
     },
-    line(wait = 4) { order = next; next = [...next.slice(1), next[0]]; made = undefined; on.line({ t: time() + wait, order }); },
-    contact(yes) { rules = { contact: yes }; on.rules(rules); },
-    am(w) { roster[0] = w; }, close() { over = true; },
+    drives: n => n > 0 || roster[0].at === 'drives' && roster[0].run === rules.run,
+    line(wait = 4, same = false) { if (lined && !same) order = [...order.slice(1), order[0]]; lined = true; made = undefined; on.line({ t: time() + wait, order, run: rules.run }); },
+    rule(change) { rules = cleanRules({ ...rules, ...change }); on.rules(rules); }, start(change) { this.rule({ ...change, run: rules.run + 1 }); },
+    am(w) { dress(w); on.players(roster); }, close() { over = true; },
   };
 }

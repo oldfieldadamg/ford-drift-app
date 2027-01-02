@@ -67,6 +67,26 @@ async function alone() {
   await page.click(press('lineup'));
   await driving(page);
   check('LINE UP starts again', await page.evaluate(() => game.sim.state.cd > 0 || Math.hypot(game.sim.state.vx, game.sim.state.vy) < 50));
+  // another track, then another car from the garage, without leaving the room
+  await page.evaluate(() => game.pause(true));
+  await page.click(press('lobby'));
+  await shot(page, 'lobby-alone');
+  await page.selectOption('dialog.friends select[aria-label="Track"]', 'lydden');
+  await page.click(text('DRIVE'));
+  await page.waitForFunction(() => game.sim.state.track === 'lydden', null, { timeout: 120000 });
+  await driving(page);
+  await page.waitForFunction(() => game.sim.state.cd <= 0 && game.sim.state.bots.every(b => !b.gone), null, { timeout: 120000 });
+  check('on another track, all behind each other', await page.evaluate(() => game.sim.state.bots.every(b => Math.hypot(b.x - game.sim.state.x, b.y - game.sim.state.y) > 80)));
+  await page.evaluate(() => game.pause(true));
+  await page.click(press('roomgarage'));
+  await page.waitForFunction(() => game.menu.open && game.menu.page === 'garage' && document.querySelector('#menu [data-key^="car-"]'), null, { timeout: 60000 });
+  await page.evaluate(() => document.querySelector('#menu [data-key="car-toyota_ae86"], #menu [data-key^="car-"][data-key*="ae86"]').click());
+  await page.waitForFunction(() => !document.querySelector('#menu.busy') && /AE86/.test(game.sim.garage.car.name), null, { timeout: 60000 });
+  await shot(page, 'garage');
+  check('START leads back to the others', await page.textContent('#menu [data-key="start"]') === 'DRIVE');
+  await page.click('#menu [data-key="start"]');
+  await driving(page);
+  check('back with the other car', await page.evaluate(() => /AE86/.test(game.sim.state.car.name || game.sim.garage.car.name) && game.sim.state.track === 'lydden'));
   await page.evaluate(() => game.pause(true));
   await page.click(press('leaveroom'));
   check('back in the menu, as it was', await page.evaluate(() => game.menu.open && !game.friends.on && !game.sim.save.gm?.plain), await page.evaluate(() => game.choice));
@@ -81,18 +101,28 @@ async function room() {
   const code = (await first.page.textContent('.friends .code')).trim();
   await shot(first.page, 'room');
   check('a room with a code', /^[0-9A-Z]{6}$/.test(code), code);
-  await first.page.click(text('START DRIVING'));
-  await driving(first.page);
   const all = [first];
   for (const name of people.slice(1)) {
-    const g = await open(server, size, {}, `#room=${code}`, name, 'low');
+    const g = await open(server, size, {}, '#test', name, 'low'); // #test is read when the page loads, the link a moment later
+    await g.page.waitForFunction(() => window.game);
+    await g.page.evaluate(c => { location.hash = `room=${c}`; }, code);
     await g.page.waitForSelector(text('JOIN'));
-    await g.page.evaluate(() => { location.hash = 'test'; });
     if (all.length === 1) await shot(g.page, 'join');
     await g.page.click(text('JOIN'));
-    await g.page.waitForFunction(() => document.body.classList.contains('inmenu') === false && !document.querySelector('dialog[open]'), null, { timeout: 120000 }).catch(async e => { console.log('the guest sees:', await g.page.evaluate(() => document.querySelector('dialog')?.innerText), g.problems, 'the host:', all[0].problems, await all[0].page.evaluate(() => ({ trouble: game.friends.game.room.trouble, paused: game.paused })), server.paths(), server.log.slice(-4).map(l => [l.url, l.method, l.body?.slice(0, 300)])); throw e; });
+    await g.page.waitForFunction(() => /WAITING FOR/.test(document.querySelector('dialog.friends')?.innerText), null, { timeout: 120000 }).catch(async e => { console.log('the guest sees:', await g.page.evaluate(() => document.querySelector('dialog')?.innerText), g.problems, 'the host:', all[0].problems, await all[0].page.evaluate(() => ({ trouble: game.friends.game.room.trouble, paused: game.paused })), server.paths(), server.log.slice(-4).map(l => [l.url, l.method, l.body?.slice(0, 300)])); throw e; });
     all.push(g);
   }
+  // the lobby: all are in, with their cars, and nothing has started
+  await all[1].page.selectOption('dialog.friends select[aria-label="Your car"]', 'ford_gt_2017');
+  await first.page.selectOption('dialog.friends select[aria-label="Track"]', 'lydden');
+  await first.page.waitForTimeout(1500);
+  const seen = await Promise.all(all.map(({ page }) => page.evaluate(() => ({ lists: [...document.querySelectorAll('.friends li')].map(l => l.innerText.replace(/\s+/g, ' ')), where: document.querySelector('.friends .where')?.textContent, on: game.friends.on }))));
+  check('the lobby shows everybody with their car, and waits', seen.every((s, i) => s.lists.length === count && /Ford GT/.test(s.lists[1]) && !s.on && (!i || /Lydden/.test(s.where))), seen);
+  await Promise.all(all.map((g, i) => shot(g.page, `lobby${i}`)));
+  await first.page.click(text('START DRIVING'));
+  await Promise.all(all.map(g => driving(g.page)));
+  await Promise.all(all.map(g => g.page.waitForFunction(() => game.sim.state.cd <= 0, null, { timeout: 120000 })));
+  check('the host starts, and all are on the same track', (await Promise.all(all.map(({ page }) => page.evaluate(() => game.sim.state.track)))).every(t => t === 'lydden'));
   const state = ({ page }) => page.evaluate(() => document.querySelectorAll('.friendtags div').length);
   for (let i = 0; i < 90 && (await Promise.all(all.map(state))).some(n => n < count - 1); i++) await first.page.waitForTimeout(1000);
   const tags = await Promise.all(all.map(({ page }) => page.evaluate(() => [...document.querySelectorAll('.friendtags div')].map(t => t.textContent))));

@@ -19,6 +19,8 @@ export const FALLBACK = 'mustang';
 /** Cars that every copy of the game has. A friend with a car of their own making is seen in the Mustang. */
 export const carOf = (sim, id) => sim.CARS[Object.hasOwn(CARS, id) ? id : FALLBACK] || sim.CARS[FALLBACK];
 
+const massOf = who => Math.max(500, Math.min(4500, +who.kg || 1700)), seen = who => JSON.stringify([who.car, who.paint, who.look]); // what of a friend is drawn
+
 /** me: our number in the room. */
 export function createCars(me) {
   const friends = new Map();
@@ -27,7 +29,7 @@ export function createCars(me) {
   /** who: { name, car, paint, kg, look }. */
   function add(sim, n, who) {
     const car = carOf(sim, who.car), color = /^#[0-9a-f]{6}$/i.test(who.paint) ? who.paint : COLORS[n];
-    const o = { friend: n, name: who.name, car, col: hex3(color), look: who.look || {}, second: true, gone: true, P: { mass: Math.max(500, Math.min(4500, +who.kg || 1700)) }, x: 0, y: 0, a: 0, vx: 0, vy: 0, av: 0, vsteer: 0, spin: 0, each: true, roll: 0, pitch: 0, turn0: 0, turn1: 0, turn2: 0, turn3: 0, brk: false };
+    const o = { friend: n, name: who.name, car, col: hex3(color), look: who.look || {}, second: true, gone: true, P: { mass: massOf(who) }, x: 0, y: 0, a: 0, vx: 0, vy: 0, av: 0, vsteer: 0, spin: 0, each: true, roll: 0, pitch: 0, turn0: 0, turn1: 0, turn2: 0, turn3: 0, brk: false };
     const size = sizesOf(car.id, car.pkg?.mesh?.wheels || [], lookOf(sim, car, who.look || {})), wide = [size.now.front, size.now.back].map(s => mounted(s) / 1000);
     return { o, who, ahead: createAhead(), touch: createTouch(), tread: [0, 1, 2, 3].map(() => ({ thick: 0, due: 0 })), wide, half: mounted(size.now.back) / 2 * size.unit.back, got: 0, lost: 0, far: [], turned: [], old: [] };
   }
@@ -36,7 +38,7 @@ export function createCars(me) {
     /** roster: { [number]: who }. Says whether the list of cars is another one now: the picture then needs rivals.prepare() and begin(). */
     set(sim, roster) {
       let other = false;
-      for (const n of [...friends.keys()]) { const w = roster[n]; if (!w || n === me || w.car !== friends.get(n).who.car || w.paint !== friends.get(n).who.paint) { friends.delete(n); other = true; } else { friends.get(n).who = w; friends.get(n).o.name = w.name; } }
+      for (const n of [...friends.keys()]) { const w = roster[n]; if (!w || n === me || seen(w) !== seen(friends.get(n).who)) { friends.delete(n); other = true; } else { const f = friends.get(n); f.who = w; f.o.name = w.name; f.o.P.mass = massOf(w); } }
       for (const [n, who] of Object.entries(roster)) if (+n !== me && !friends.has(+n)) { friends.set(+n, add(sim, +n, who)); other = true; }
       cars.join(sim);
       return other;

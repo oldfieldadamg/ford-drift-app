@@ -9,9 +9,12 @@ const KNOCKS = 2, SLOWER = 5, LONG = 180; // s between two looks at the door, an
 const REPLY = 1.2, WAITS = 90, OPENS = 15; // s between two looks for the host's answer; how long a guest waits at the door, and for the connection itself
 const SILENT = 20, GREETS = 10; // s without a word until somebody counts as gone, and for a new connection to say who it is
 const OLDEST = 12 * 3600e3; // ms, as in firestore.rules
+const PLACES = ['lobby', 'garage', 'loads', 'drives']; // where a player is
 const text = (v, most) => String(v ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, most);
 /** Only what belongs there, whatever a friend's browser sends. */
-const clean = w => ({ name: text(w?.name, 16) || 'Friend', car: text(w?.car, 60), paint: /^#[0-9a-f]{6}$/i.test(w?.paint) ? w.paint : '', kg: +w?.kg || 0, id: text(w?.id, 20), look: w?.look && typeof w.look === 'object' && JSON.stringify(w.look).length < 1500 ? w.look : {} });
+const clean = w => ({ name: text(w?.name, 16) || 'Friend', car: text(w?.car, 60), paint: /^#[0-9a-f]{6}$/i.test(w?.paint) ? w.paint : '', kg: +w?.kg || 0, id: text(w?.id, 20), look: w?.look && typeof w.look === 'object' && JSON.stringify(w.look).length < 1500 ? w.look : {}, at: PLACES.includes(w?.at) ? w.at : 'lobby', run: +w?.run || 0 });
+/** What the host decides for all. run: counts the starts, 0: everybody still waits in the lobby. */
+export const cleanRules = r => ({ contact: r?.contact !== false, track: typeof r?.track === 'string' && /^[a-z0-9]{1,40}$/.test(r.track) ? r.track : '', weather: { sky: text(r?.weather?.sky, 12), tod: text(r?.weather?.tod, 12) }, run: Number.isInteger(r?.run) && r.run > 0 ? r.run : 0 });
 const number = n => Number.isInteger(n) && n >= 0 && n < MOST;
 export const WHY = {
   none: 'There is no room with this code. Ask for a new link.', version: 'Your friend plays another version of the game. Reload the page on both devices.', full: 'This room is full.', silent: 'The host did not answer. Their page has to be open and in front.',
@@ -21,13 +24,15 @@ const why = e => (e.why ? e : Object.assign(e, { why: e.status === 403 || e.stat
 const stop = w => Object.assign(new Error(WHY[w]), { why: w });
 
 /**
- * meeting: from meet.js. link: createLink. ver: of the game. now(): seconds. who: { name, car, paint, kg, look, id: only to come back as the same one }.
- * on: { players(roster), car(buffer), line({ t, order }), rules(rules), ready(number): the host hears that a guest's car is on the track, over(why) }
+ * meeting: from meet.js. link: createLink. ver: of the game. now(): seconds. who: { name, car, paint, kg, look, at: 'lobby', 'garage', 'loads' or 'drives', run: the start that they drive, id: only to come back as the same one }. rules: what the host begins with, see cleanRules().
+ * on: { players(roster), car(buffer), line({ t, order, run }), rules(rules), over(why) }
  */
-export function createRoom({ meeting, link, ver, now, who, on, random = Math.random, today = Date.now }) {
+export function createRoom({ meeting, link, ver, now, who, rules: first, on, random = Math.random, today = Date.now }) {
   const self = clean({ ...who, id: who.id || Math.floor(random() * 1e9).toString(36) }), links = new Map(), late = []; // links: our connections, by the number of the other player
-  let code = '', host = false, me, roster = {}, rules = { contact: true }, clock, order = [], lined = false, looking = false, looked = -99, since = 0, seen = new Set(), over = false, asked = 0, guests = [], extra = 0;
+  let code = '', host = false, me, roster = {}, rules = cleanRules(first), clock, order = [], lined = false, looking = false, looked = -99, since = 0, seen = new Set(), over = false, asked = 0, guests = [], extra = 0;
 
+  /** Is player n on the track of the last start? */
+  const drives = n => roster[n]?.at === 'drives' && roster[n].run === rules.run;
   const say = (l, what) => l.link.sure(JSON.stringify(what)), all = (what, but) => { for (const [n, l] of links) if (n !== but) say(l, what); };
   /** Something changed in the list of players: everybody is told. */
   function tell() { if (host) all({ is: 'players', players: roster }); on.players(roster); }
@@ -81,7 +86,7 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
         if (!order.includes(n)) order = [...order, n];
         say(l, { is: 'welcome', me: n, players: roster, rules });
         tell();
-      } else if (l.n !== undefined && m.is === 'who') { roster = { ...roster, [l.n]: { ...clean(m.who), id: roster[l.n].id } }; tell(); if (!l.ready) { l.ready = true; on.ready?.(l.n); } }
+      } else if (l.n !== undefined && m.is === 'who') { roster = { ...roster, [l.n]: { ...clean(m.who), id: roster[l.n].id } }; tell(); }
       else if (l.n !== undefined && m.is === 'line') room.line();
       else if (l.n !== undefined && m.is === 'ring' && links.has(m.to) && m.to !== l.n) say(links.get(m.to), { is: 'ring', from: l.n, kind: m.kind, sdp: m.sdp });
       else if (m.is === 'bye') l.link.close();
@@ -90,12 +95,12 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
     if (l.n !== 0) return; // another guest: only cars come from there
     if (m.is === 'players' || m.is === 'welcome') {
       roster = Object.fromEntries(Object.entries(m.players || {}).filter(([n]) => number(+n)).map(([n, w]) => [n, clean(w)]));
-      if (m.is === 'welcome' && number(m.me)) { me = m.me; rules = { contact: !!m.rules?.contact }; on.rules(rules); l.welcome?.(); }
+      if (m.is === 'welcome' && number(m.me)) { me = m.me; rules = cleanRules(m.rules); on.rules(rules); l.welcome?.(); }
       for (const n of links.keys()) if (n && !roster[n]) { const o = links.get(n); links.delete(n); o.link.close(); }
       for (const n of Object.keys(roster).map(Number)) if (n > me && !links.has(n)) ring(n);
       on.players(roster);
-    } else if (m.is === 'line' && Number.isFinite(m.t) && Array.isArray(m.order)) on.line({ t: m.t, order: m.order.filter(number) });
-    else if (m.is === 'rules') { rules = { contact: !!m.contact }; on.rules(rules); } else if (m.is === 'no') l.refused?.(m.why === 'version' ? 'version' : 'full');
+    } else if (m.is === 'line' && Number.isFinite(m.t) && Array.isArray(m.order)) on.line({ t: m.t, order: m.order.filter(number), run: +m.run || 0 });
+    else if (m.is === 'rules') { rules = cleanRules(m.rules); on.rules(rules); } else if (m.is === 'no') l.refused?.(m.why === 'version' ? 'version' : 'full');
     else if (m.is === 'ring' && number(m.from) && typeof m.sdp === 'string') answered(m).catch(e => console.info('No direct way', e));
     else if (m.is === 'bye') { room.close(); on.over('closed'); }
   }
@@ -181,17 +186,23 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
     },
     /** Not before this device knows the room's time: what it sent would seem minutes old. */
     car(buffer) { if (!clock?.known) return; for (const l of links.values()) if (l.opened) l.link.fast(buffer); },
-    /** Everybody to the start, the next one in front each time. wait: s until GO. same: in the order of the last time, because somebody has come in. */
+    drives,
+    /** Everybody who drives to the start, the next one in front each time. wait: s until GO. same: in the order of the last time, because somebody has come in. */
     line(wait = 4, same = false) {
       if (!host) { say(links.get(0), { is: 'line' }); return; }
       order = order.filter(n => roster[n]);
-      if (lined && !same) order = [...order.slice(1), order[0]];
+      const train = () => order.filter(drives), turn = () => { order = [...order.slice(1), order[0]]; }, first = train()[0];
+      if (!train().length) return;
+      if (lined && !same && train().length > 1) do turn(); while (train()[0] === first);
       lined = true;
-      const what = { t: clock.time + wait, order };
+      const what = { t: clock.time + wait, order: train(), run: rules.run };
       all({ is: 'line', ...what });
       on.line(what);
     },
-    contact(yes) { if (!host) return; rules = { contact: yes }; all({ is: 'rules', ...rules }); on.rules(rules); },
+    /** The host decides something: { contact, track, weather }. */
+    rule(change) { if (!host) return; rules = cleanRules({ ...rules, ...change }); all({ is: 'rules', rules }); on.rules(rules); },
+    /** The host sends everybody onto the track, also from one track to another. */
+    start(change) { room.rule({ ...change, run: rules.run + 1 }); },
     /** Our name or car is another one. */
     am(w) { Object.assign(self, clean({ ...w, id: self.id })); if (host) { roster = { ...roster, 0: self }; tell(); } else if (links.get(0)?.opened) say(links.get(0), { is: 'who', who: self }); },
     close() {

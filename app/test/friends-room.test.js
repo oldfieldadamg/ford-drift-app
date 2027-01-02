@@ -29,8 +29,8 @@ function network(lag = 5, blocked = () => false) {
 function world(lag, blocked) {
   const server = createServer(), net = network(lag, blocked), rooms = [];
   const player = (name, ver = '7.2') => {
-    const kept = {}, store = createStore({ server: server.address, fetch: server.fetch, storage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } }), got = { cars: [], lines: [], ready: [], over: '' };
-    const offset = rooms.length * 1000, room = createRoom({ meeting: createMeeting({ store, ver }), link: net(name), ver, today: () => 1.7e12, now: () => performance.now() / 1000 + offset, who: { name, car: 'mustang', paint: '#ff0000', kg: 1800 }, on: { players(p) { got.players = p; }, car(b) { got.cars.push(readCar(b)); }, line(l) { got.lines.push(l); }, rules(r) { got.rules = r; }, ready(n) { got.ready.push(n); }, over(w) { got.over = w; } } });
+    const kept = {}, store = createStore({ server: server.address, fetch: server.fetch, storage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } } }), got = { cars: [], lines: [], over: '' };
+    const offset = rooms.length * 1000, room = createRoom({ meeting: createMeeting({ store, ver }), link: net(name), ver, today: () => 1.7e12, now: () => performance.now() / 1000 + offset, who: { name, car: 'mustang', paint: '#ff0000', kg: 1800, at: 'drives' }, rules: { track: 'motorland' }, on: { players(p) { got.players = p; }, car(b) { got.cars.push(readCar(b)); }, line(l) { got.lines.push(l); }, rules(r) { got.rules = r; }, over(w) { got.over = w; } } });
     rooms.push(room);
     return { room, got };
   };
@@ -61,10 +61,7 @@ test('four players meet by one code, see each other\u2019s cars, have one time a
   a.room.line(4, true); // somebody has come in: the same order again
   await sleep(40);
   assert.deepEqual(a.got.lines.at(-1).order, [1, 2, 3, 0]);
-  guests[0].room.am({ name: 'Bo', car: 'mustang', kg: 1850 }); guests[0].room.am({ name: 'Bo', car: 'mustang', kg: 1900 });
-  await sleep(40);
-  assert.deepEqual(a.got.ready, [1], 'the host hears once that a guest is on the track');
-  a.room.contact(false);
+  a.room.rule({ contact: false });
   guests[2].room.close();
   await sleep(600);
   assert.equal(names(a), 'Ann,Bo,Cy'); assert.equal(guests[0].got.rules.contact, false);
@@ -73,6 +70,32 @@ test('four players meet by one code, see each other\u2019s cars, have one time a
   await sleep(600);
   assert.equal(guests[0].got.over, 'closed');
   assert.deepEqual(w.server.paths(), [], 'the room is gone too');
+  w.end();
+});
+test('the host picks track and start, and only who has come onto that track is lined up', async () => {
+  const w = world(), a = w.player('Ann'), code = await a.room.open(), guests = ['Bo', 'Cy'].map(n => w.player(n)), [b, c] = guests, is = (p, name, at, run) => p.room.am({ name, car: 'gt500', paint: '#00ff00', kg: 1900, at, run });
+  for (const g of guests) await g.room.join(code);
+  is(c, 'Cy', 'garage', 0);
+  await sleep(40);
+  assert.equal(a.room.players[2].at, 'garage'); assert.equal(b.room.players[2].car, 'gt500', 'everybody sees who takes which car');
+  b.room.rule({ track: 'depot' }); b.room.start({ track: 'depot' });
+  await sleep(40);
+  assert.equal(a.room.rules.track, 'motorland', 'a guest decides nothing');
+  a.room.start({ track: 'depot', weather: { sky: 'rain', tod: 'night' } });
+  await sleep(40);
+  for (const p of [a, b, c]) assert.deepEqual(p.got.rules, { contact: true, track: 'depot', weather: { sky: 'rain', tod: 'night' }, run: 1 });
+  a.room.line(4, true);
+  assert.equal(a.got.lines.length, 0, 'nobody is there yet');
+  is(a, 'Ann', 'drives', 1); is(b, 'Bo', 'loads', 1);
+  await sleep(40);
+  a.room.line(4, true);
+  is(b, 'Bo', 'drives', 1);
+  await sleep(40);
+  a.room.line(4, true); a.room.line();
+  await sleep(40);
+  assert.deepEqual(b.got.lines.map(l => l.order), [[0], [0, 1], [1, 0]]); assert.equal(b.got.lines[0].run, 1);
+  const late = w.player('Di'); await late.room.join(code);
+  assert.equal(late.room.rules.run, 1); assert.equal(late.room.rules.track, 'depot');
   w.end();
 });
 test('a guest sends nothing about its car before it knows the room\u2019s time', async () => {
