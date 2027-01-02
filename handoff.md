@@ -25,6 +25,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
+## GARAGE in one place (`claude/project-thread-wthroz`, source only, on top of 7.2, with the differential's type and two sliders of `naaf67`)
+
+Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tuning, Driver in place of 17 pages in three tabs; a missing part is fitted from the tuning list; on an upright phone the menu slides up. `docs/garage-menu.md`. On trial at `/test-garage/`, not in 7.2. All tests, all menu checks and the 16 screen sizes pass; not tried on a phone. Drive modes, tunes, units and sharing open from the tune's name on the Tuning page. The lobby's button to the menu should just say GARAGE (`friends/page.js`).
+
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.

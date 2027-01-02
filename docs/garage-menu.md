@@ -12,7 +12,7 @@ Up to 7.2 there were 17 pages about one car: GARAGE 4, SHOP 6, SETUP 7. Now ther
 | Simple or All | Five settings or every one; kept in `save.opts.easyTune` | `five()` |
 | Tune | The button with the name of the tune opens drive modes, own tunes, angle kit, Free build, units and sharing | `tunes()` |
 | During a run | The same list, without tabs. VIEW is the cockpit camera | `ui/live.js` |
-| Upright phone | The menu slides up. It is as high as what is in it, at most 40% of the screen; the bar on its edge pulls it to 68% | `ui/sheet.js` |
+| Upright phone | The menu slides up. It is as high as what is in it, at most 40% of the screen (36% on a short one); the bar on its edge pulls it to 68% | `ui/sheet.js` |
 | Movement | Pages move sideways in the order of their names, rows open downwards. With reduced motion pages fade, the menu still slides up a short way | `ui/glide.js` |
 
 Old ways in still work: `menu.show('shop')`, `show('tuning')`, `menu.shop(id)`, `menu.setup(row)`.
