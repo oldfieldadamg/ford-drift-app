@@ -32,12 +32,13 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, clutch: false }
  * drafts     { trackId: spec } of drawn tracks that are not in the save, for a test drive
  * random     random numbers, 0 to 1. Pass a seeded function for repeatable runs
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
+ * lap        (track) => the lap the player kept and picked there, to chase it: see core/laps.js, or null
  * anyPart    every slider is open on every car, as in Free build: for tests of the physics
  * anyCar     road cars may drive on dirt too, as they could before 6.0: for tests of the physics
  * allZones   judged zones on every track, not only where Formula Drift drives: for tests and tools/drift-zones.mjs
  * onEvent    (type, data): toast, note, mark, rut, clod, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, anyCar = false, anyPart = false, allZones = false } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, lap = () => null, onEvent = () => {}, anyCar = false, anyPart = false, allZones = false } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
@@ -46,7 +47,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     real: own(tracks.real),
     touge: { areas: tracks.touge?.areas || {}, tracks: own(tracks.touge?.tracks) },
     input: () => ({ ...NO_INPUT, ...input }),
-    now: () => time * 1000, ghost,
+    now: () => time * 1000, ghost, lap,
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
@@ -123,9 +124,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     finish() { if (sim.mode === 'play') finishSession(sim); }, // ends the run early and banks the chain
     get state() { return sim.G; },
     get car() { return this.dressOf(curCar(sim)); },
-    /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. */
-    dressOf(c) {
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: rideOf(sim, c), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
+    /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. own: that bot, if it may have a look of its own. */
+    dressOf(c, own) {
+      const by = own?.taped ? own.twin : sim;
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(by, c), paint: colorOf(by, c), ride: rideOf(by, c), tread: kitOf(by, c).tread, extras: kitOf(by, c).on, stands: standsOf(by, c) };
     },
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering

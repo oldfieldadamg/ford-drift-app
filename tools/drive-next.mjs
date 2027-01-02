@@ -13,6 +13,7 @@
 // "start": only the skid pad and the size of the start download. "garage": only own and broken cars.
 // "cockpit": only the view from the driver's seat and the moving scenery.
 // "replay": only the drone replay after a Drift run.
+// "taped": only keeping a lap and chasing it in tandem.
 // "bookends": only the camera shots before and after a run.
 // "screens": every menu, popup, readout and result at 16 screen sizes, for cut-off text, overlaps, pale text and small buttons (see drive-screens.mjs).
 // "modes": only races, tandem and the Drag Strip.
@@ -31,6 +32,7 @@ import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { onlineChecks } from './drive-online.mjs';
 import { replayChecks } from './drive-replay.mjs';
+import { tapedChecks } from './drive-taped.mjs';
 import { rebuiltChecks } from './drive-rebuilt.mjs';
 import { reportChecks } from './drive-report.mjs';
 import { savesChecks } from './drive-saves.mjs';
@@ -492,6 +494,7 @@ try {
   if (!named.length || named.includes('launch')) await launchChecks({ newPage, origin, check });
   if (!named.length || named.includes('saves')) await savesChecks({ newPage, origin, check });
   if (!named.length || named.includes('replay')) await replayChecks({ newPage, origin, check, shots });
+  if (!named.length || named.includes('taped')) await tapedChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('bookends')) await bookendChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('rebuilt')) await rebuiltChecks({ newPage, origin, check });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
@@ -503,7 +506,7 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { if (args.includes('--jobs=1')) for (const part of [phone, gamepad, gamepadOnPhone]) await part(); else await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : [n]));
+  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'taped', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);

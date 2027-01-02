@@ -26,6 +26,7 @@ import { trackQuery } from './track.js';
 import { roadOn, roadStep } from './road.js';
 import { tyreOf } from './soil.js';
 import { squatLean, squatStep } from './squat.js';
+import { tapeStep } from './tape.js';
 import { pressMean } from './survey.js';
 import { v46Geo, v46On, v46Step } from './tyres-sim.js';
 import { V41, V43, v27DriveGrip, v27Stab, v27Steer, v37Clutch, v40On, v40Tyres, v40Yaw, v42Line, v42SteerK, v45Lock, v51Soft } from './tyres.js';
@@ -69,6 +70,7 @@ export function step(sim,dt){
  if(c.air&&c.w46)c.w46air=true;
  v26Weather(sim,c);
  strike(sim,c,T,dt);
+ if(c.tape&&!c.over)tapeStep(sim,c,T,dt);
 }
 function v38Smoke(sim,c){ // dust
  const hp=clamp((sim.P.power||500)/560,0.25,1.7),sp=clamp((c.sp||0)/420,0,1.6),sl=clamp(((c.slip||0)+8)/38,0.4,1.3);

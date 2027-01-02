@@ -72,7 +72,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id), Object.hasOwn(own, id) ? undefined : () => loadShade(id)) };
           scene.add(single.car.group);
         }
-        const { look, ride, builtin } = run.dressOf(list[0].car);
+        const { look, ride, builtin } = run.dressOf(list[0].car, list[0]);
         single.car.dress({ look, ride, builtin, paint: hex(list[0].col), clearGlass: run.save.opts.clearGlass !== false });
       } else dropSingle();
       const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
