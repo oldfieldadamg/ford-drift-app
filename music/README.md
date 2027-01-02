@@ -40,6 +40,8 @@ To remove a song, delete its file.
   picked their own music file). Players can switch under **Settings → Music source**.
 - **N** skips to the next song, **B** turns music on or off. **Shuffle the radio** is in Settings
   (on by default; off plays songs in file-name order).
+- Eurobeat (`drift/` and the built-in songs) plays 12 dB below the other stations, behind the cars, until the player turns off
+  **Eurobeat in the background** in the RADIO panel or under Settings, Sound. The number is `BEHIND` in `app/src/audio/music.js`.
 - If the folder is empty, the game plays its built-in eurobeat instead.
 
 ## Good to know
