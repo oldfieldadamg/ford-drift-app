@@ -28,7 +28,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 ## GARAGE in one place (`claude/project-thread-wthroz`, source only, with 7.2 as of a4dad618 joined)
 
-Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tuning, Driver in place of 17 pages in three tabs; a missing part is fitted from the tuning list; on an upright phone the menu slides up. `docs/garage-menu.md`. On trial at `/test-garage/`, not in 7.2. All tests, all menu checks and the 16 screen sizes pass; not tried on a phone. Drive modes, tunes, units and sharing open from the tune's name on the Tuning page. The lobby's button to the menu should just say GARAGE (`friends/page.js`).
+Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tuning, Driver in place of 17 pages in three tabs; a missing part is fitted from the tuning list; on an upright phone the menu slides up. `docs/garage-menu.md`. On trial at `/test-garage/`. Adam, Jan 2: "New ui is much better", so it goes into 7.2. All tests, all menu checks and the 16 screen sizes pass. Drive modes, tunes, units and sharing open from the tune's name on the Tuning page. The lobby's button to the menu should just say GARAGE (`friends/page.js`).
 
 ## Your own lap as the lead car (`claude/project-thread-7c5csh`, joined into 7.2)
 
