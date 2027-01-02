@@ -7,9 +7,9 @@ import { createSongCard, radioDoor } from './ui/radio.js';
 
 /**
  * sim(): the sim in use. place(): menu, play, pause or over. shipped: { all, here }, the songs the build found in music/. here: only in a test version, those that the website does not have yet; they lie beside its page.
- * friends(): is this a run with friends? hud: for short messages. changed(): the save has to be written. redraw(): the menu shows a setting that changed.
+ * friends(): is this a run with friends? records(): is the microphone in use, to talk to them? hud: for short messages. changed(): the save has to be written. redraw(): the menu shows a setting that changed.
  */
-export function createSounds({ page = window, sim, place, friends, shipped, hud, changed, redraw }) {
+export function createSounds({ page = window, sim, place, friends, records = () => false, shipped, hud, changed, redraw }) {
   const opts = () => sim()?.save.opts || {}, element = () => Object.assign(new page.Audio(), { preload: 'auto' });
   const folder = musicFolder(page.location);
   const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { track: s.state.track } : undefined; };
@@ -43,7 +43,7 @@ export function createSounds({ page = window, sim, place, friends, shipped, hud,
   }
   /** With its silent switch on, an iPhone mutes the engine unless a song plays. While music is wanted, the whole game counts as music; without music, songs of other apps go on beside it. */
   function session() {
-    const type = music.wanted && !opts().mute ? 'playback' : 'auto';
+    const type = records() ? 'play-and-record' : music.wanted && !opts().mute ? 'playback' : 'auto';
     if (navigator?.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type;
   }
   for (const type of ['pointerup', 'click', 'keydown', 'touchend']) page.addEventListener(type, wake, { capture: true, passive: true });

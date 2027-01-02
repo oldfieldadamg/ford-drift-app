@@ -11,11 +11,12 @@ const DT = 1 / 120, SEND = 4; // every so many steps a message
  * players: [{ car, ...settings of stand-in.js }], the first one in front. delay, jitter: s on the way, loss: share of the messages that never come. contact: cars touch. off: s by which the steps of each game are out of time with the others.
  * each(t, games): after every step; games: [{ sim, c, cars, friend(n): how this game sees that player }].
  */
-export function friendsRun({ players, track = 'motorland', secs = 40, delay = 0.05, jitter = 0.01, loss = 0.02, contact = true, seed = 3, each = () => {}, input }) {
-  const random = seeded(seed), mail = [], go = 4, kg = {};
+export function friendsRun({ players, track = 'motorland', mode = 'drift', from, go = 4, secs = 40, delay = 0.05, jitter = 0.01, loss = 0.02, contact = true, seed = 3, each = () => {}, input }) {
+  const random = seeded(seed), mail = [], kg = {};
   const games = players.map((p, n) => {
     const sim = createSim({ ...data, random: seeded(seed + n), save: { opts: { time: 0 }, gm: { plain: true } }, onEvent: (what, d) => { if (what === 'error') throw d.error; if (what === 'hit' && d.player) games[n].hits.push(d.impact); } });
-    sim.start({ car: p.car || 'mustang', track, mode: 'drift', practice: true });
+    sim.start({ car: p.car || 'mustang', track, mode, practice: true });
+    sim.state.from = from;
     kg[n] = sim.params.mass;
     return { sim, c: sim.state, cars: createCars(n), hits: [], friend: k => games[n].cars.friends.get(k)?.o, view: k => games[n].cars.friends.get(k) };
   });

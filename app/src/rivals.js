@@ -54,8 +54,8 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
   function draw(now, at) {
     const { state, lock } = sim, list = listOf(state), full = single && list.length ? fullOf(state) : -1, one = list[full];
     if (single) single.car.group.visible = shown && !one?.gone;
-    if (one && !one.gone) single.car.update(now[full], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(one, state), cgHeight: 5 });
-    if (!one || list.length > 1) others.update(list.map((o, i) => o !== one && !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+    if (one && !one.gone) single.car.update(now[full], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(one, state), cgHeight: one.rough?.cg || 5 });
+    if (!one || list.length > 1) others.update(list.map((o, i) => o !== one && !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o.rough?.cg || o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
     shade.update(now.map((pose, i) => ({ pose, dims: list[i].friend !== undefined && list[i].gone ? undefined : list[i] === one ? single.model.meta.dims : dims[list[i].car.id] })), at);
   }
 

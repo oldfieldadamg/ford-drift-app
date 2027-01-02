@@ -32,12 +32,23 @@ const FEET = { front: 16, back: -16, half: 8.5 };
 export function rivalPose(o, state, track, last, out = {}) {
   const { x, y, a = 0, spin = 0, S } = o, vx = o.vx || 0, vy = o.vy || 0;
   let z = 0, gp = 0, gr = 0, at = last?.at ?? o.gi ?? o.i;
+  if (o.rough) return roughPose(o, last, out);
   if (onHills(track)) ({ z, gp, gr, at } = standOn(track, x, y, a, FEET, at));
   const pitch = S ? o.lean || 0 : o.brk ? -0.012 : 0; // S: the drag opponent, with springs of its own (modes/drag.js)
   readPose({ x, y, a, z, gh: z, vx, vy, sp: Math.hypot(vx, vy), gp, gr, roll: clamp(-(o.av || 0) * 0.02, -0.04, 0.04), pitch, vsteer: o.second ? o.vsteer : o.steer, spin, spinR: spin, ro: o.ro, ...(o.each && ownBody(o)) }, out);
   restFlex(onRoad(out));
   if (last) out.a = last.a + wrapPi(a - last.a);
   out.at = at;
+  return out;
+}
+
+/** A friend's truck off the road, or a car that has rolled over: friends/rough.js says how it stands. */
+function roughPose(o, last, out) {
+  const { x, y, a, vx, vy, vsteer, spin, rough: r } = o, hubs = r.own ? Object.fromEntries(r.hub.map((h, i) => [`hub${i}`, h])) : {};
+  readPose({ x, y, a, z: r.z, gh: r.z, vx, vy, sp: Math.hypot(vx, vy), gp: r.gp, gr: r.gr, vsteer, spin, spinR: spin, ...ownBody(o), roll: r.lean, pitch: r.dive, heave: r.heave, twist: r.twist, ...hubs, crawl: r.own, ro: r.yc ? { s: 1, phi: r.phi, yc: r.yc, full: true } : null }, out);
+  restFlex(onRoad(out));
+  if (last) out.a = last.a + wrapPi(a - last.a);
+  out.at = last?.at;
   return out;
 }
 

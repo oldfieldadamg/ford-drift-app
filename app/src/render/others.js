@@ -131,11 +131,12 @@ export function createOthers() {
         if (!detail) continue;
         wheelsOf[o.id].slice(0, 4).forEach((w, k) => {
           if (shape[`wheel${k}`] == null) return;
-          hub.position.set(w.x, w.y, w.z);
-          hub.rotation.y = w.front ? -o.pose.vsteer * lock : 0;
+          const { pose } = o, of = (w.front ? 0 : 2) + (w.z > 0 ? 0 : 1); // the wheel's number in the physics
+          hub.position.set(w.x, w.y + (pose.own ? pose[`hub${of}`] : 0), w.z); // a truck's wheels go up and down by themselves (friends/rough.js)
+          hub.rotation.y = w.front ? -pose.vsteer * lock : 0;
           hub.updateMatrixWorld(true);
           batch.setGeometryIdAt(n + 1 + k, shape[`wheel${k}`]);
-          batch.setMatrixAt(n + 1 + k, turned.makeRotationZ(-o.pose.spin * WHEEL / w.r).premultiply(hub.matrixWorld));
+          batch.setMatrixAt(n + 1 + k, turned.makeRotationZ(-pose.spin * WHEEL / w.r).premultiply(hub.matrixWorld));
         });
       }
     },

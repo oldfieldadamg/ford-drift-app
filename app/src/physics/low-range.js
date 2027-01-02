@@ -120,8 +120,8 @@ export function lowStart(sim, c, T) {
 }
 /** Does crawler.js drive the truck now? */
 export const crawls = (c, T) => !!c.low && (c.low.range === 'low' || !!T.crawl || c.low.tows);
-/** Does it pull the trailer here? On trails and against the clock. In drifts and races it stays at camp. */
-export const tows = (sim, c) => c.gm === 'ta' && !!sim.P.kit?.on.includes('trailer');
+/** Does it pull the trailer here? On trails and against the clock. In drifts and races and with friends, who would not see it, it stays at camp. */
+export const tows = (sim, c) => c.gm === 'ta' && !c.friends && !!sim.P.kit?.on.includes('trailer');
 /** The trailer was bought or left behind in the middle of a run. */
 export function hook(sim, c, T) {
   const { low } = c, now = tows(sim, c);
@@ -264,13 +264,21 @@ export function crawlStep(sim, c, T, dt) {
   if (T.park) trailStep(sim, c, T, dt);
   if (T.endless) T.endless.step(sim, c, T, dt);
   v27Collide(sim, c, T, dt); // walls and things push the truck on the map
-  s.x += (c.x - was[0]) / METRE; s.y -= (c.y - was[1]) / METRE; if (tow) { tow.x += (c.x - was[0]) / METRE; tow.y -= (c.y - was[1]) / METRE; } s.vx += (c.vx - was[2]) * V4PU; s.vy -= (c.vy - was[3]) * V4PU; s.wz -= c.av - was[4];
+  shoved(c, was);
   c.sp = Math.hypot(s.vx, s.vy, s.vz) * METRE;
 
   Object.assign(c, { braking: pedals.brake > 0.05, hand: inp.hand, gear: s.back ? 0 : s.gear + 1, v4px: s.rpm / truck.redline, v4pspin: false, slip: 0, drifting: false, pvf: v * METRE });
   feel(sim, c, T, s, low, dt);
   v26Step(sim, c, T, dt, inp, tq, on, 0, v * METRE, true);
   if (sim.mode === 'play') ageParticles(c, dt);
+}
+
+/** Something has pushed the truck on the map: crawler.js has to know. was: [x, y, vx, vy, av] before. */
+export function shoved(c, [x, y, vx, vy, av]) {
+  const { crawl: s, tow } = c;
+  if (!s) return;
+  for (const body of tow ? [s, tow] : [s]) { body.x += (c.x - x) / METRE; body.y -= (c.y - y) / METRE; }
+  s.vx += (c.vx - vx) * V4PU; s.vy -= (c.vy - vy) * V4PU; s.wz -= c.av - av;
 }
 
 /** Writes the truck into the state of the run, in game units. */

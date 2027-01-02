@@ -3,11 +3,11 @@ const HELD = {
   right: ['ArrowRight', 'KeyD'], left: ['ArrowLeft', 'KeyA'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
   hand: ['Space'], clutch: ['KeyQ'],
 };
-const PRESS = { Escape: 'pause', KeyP: 'pause', KeyF: 'reset', KeyC: 'camera', KeyT: 'tune', KeyE: 'up', KeyX: 'down', KeyM: 'mute', KeyL: 'range', KeyK: 'locker', KeyI: 'pressure', KeyH: 'winch', KeyJ: 'camp', KeyB: 'music', KeyN: 'song' };
+const PRESS = { Escape: 'pause', KeyP: 'pause', KeyF: 'reset', KeyC: 'camera', KeyT: 'tune', KeyE: 'up', KeyX: 'down', KeyM: 'mute', KeyL: 'range', KeyK: 'locker', KeyI: 'pressure', KeyH: 'winch', KeyJ: 'camp', KeyB: 'music', KeyN: 'song', KeyV: 'voice' };
 const LONG = { KeyR: 'restart' }, HOLD = 500; // milliseconds
 const SCROLLS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 
-/** page: window. onPress(name) gets pause, restart (after HOLD; restarthint if it is let go before), reset, camera, tune, up or down (gears), mute, music, song, range, locker, pressure (air in the tyres), winch or camp. */
+/** page: window. onPress(name) gets pause, restart (after HOLD; restarthint if it is let go before), reset, camera, tune, up or down (gears), mute, music, song, range, locker, pressure (air in the tyres), winch, camp or voice (the microphone, with friends). */
 export function createKeyboard(page, onPress) {
   const down = new Set(), waits = new Map(), held = name => HELD[name].some(code => down.has(code));
   page.addEventListener('keydown', e => {

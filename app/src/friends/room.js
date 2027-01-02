@@ -12,9 +12,9 @@ const OLDEST = 12 * 3600e3; // ms, as in firestore.rules
 const PLACES = ['lobby', 'garage', 'loads', 'drives']; // where a player is
 const text = (v, most) => String(v ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, most);
 /** Only what belongs there, whatever a friend's browser sends. */
-const clean = w => ({ name: text(w?.name, 16) || 'Friend', car: text(w?.car, 60), paint: /^#[0-9a-f]{6}$/i.test(w?.paint) ? w.paint : '', kg: +w?.kg || 0, id: text(w?.id, 20), look: w?.look && typeof w.look === 'object' && JSON.stringify(w.look).length < 1500 ? w.look : {}, at: PLACES.includes(w?.at) ? w.at : 'lobby', run: +w?.run || 0 });
-/** What the host decides for all. run: counts the starts, 0: everybody still waits in the lobby. */
-export const cleanRules = r => ({ contact: r?.contact !== false, track: typeof r?.track === 'string' && /^[a-z0-9]{1,40}$/.test(r.track) ? r.track : '', weather: { sky: text(r?.weather?.sky, 12), tod: text(r?.weather?.tod, 12) }, run: Number.isInteger(r?.run) && r.run > 0 ? r.run : 0 });
+const clean = w => ({ name: text(w?.name, 16) || 'Friend', car: text(w?.car, 60), paint: /^#[0-9a-f]{6}$/i.test(w?.paint) ? w.paint : '', kg: +w?.kg || 0, id: text(w?.id, 20), look: w?.look && typeof w.look === 'object' && JSON.stringify(w.look).length < 1500 ? w.look : {}, at: PLACES.includes(w?.at) ? w.at : 'lobby', mic: w?.mic === true, run: +w?.run || 0 });
+/** What the host decides for all. place: where in the off-road park everybody starts. run: counts the starts, 0: everybody still waits in the lobby. */
+export const cleanRules = r => ({ contact: r?.contact !== false, track: typeof r?.track === 'string' && /^[a-z0-9]{1,40}$/.test(r.track) ? r.track : '', place: typeof r?.place === 'string' && /^[a-z0-9]{1,20}$/.test(r.place) ? r.place : '', weather: { sky: text(r?.weather?.sky, 12), tod: text(r?.weather?.tod, 12) }, run: Number.isInteger(r?.run) && r.run > 0 ? r.run : 0 });
 const number = n => Number.isInteger(n) && n >= 0 && n < MOST;
 export const WHY = {
   none: 'There is no room with this code. Ask for a new link.', version: 'Your friend plays another version of the game. Reload the page on both devices.', full: 'This room is full.', silent: 'The host did not answer. Their page has to be open and in front.',
@@ -29,7 +29,7 @@ const stop = w => Object.assign(new Error(WHY[w]), { why: w });
  */
 export function createRoom({ meeting, link, ver, now, who, rules: first, on, random = Math.random, today = Date.now }) {
   const self = clean({ ...who, id: who.id || Math.floor(random() * 1e9).toString(36) }), links = new Map(), late = []; // links: our connections, by the number of the other player
-  let code = '', host = false, me, roster = {}, rules = cleanRules(first), clock, order = [], lined = false, looking = false, looked = -99, since = 0, seen = new Set(), over = false, asked = 0, guests = [], extra = 0;
+  let code = '', host = false, me, roster = {}, rules = cleanRules(first), clock, order = [], lined = false, looking = false, looked = -99, since = 0, seen = new Set(), over = false, mic = null, asked = 0, guests = [], extra = 0;
 
   /** Is player n on the track of the last start? */
   const drives = n => roster[n]?.at === 'drives' && roster[n].run === rules.run;
@@ -51,8 +51,10 @@ export function createRoom({ meeting, link, ver, now, who, rules: first, on, ran
       open() { l.heard = now(); l.opened = true; setTimeout(() => l.link.way().then(w => { l.way = w; }, () => {}), 1500); opened(l); },
       fast(b) { l.heard = now(); fast(l, b); },
       sure(t) { l.heard = now(); let m; try { m = JSON.parse(t); } catch { return; } if (m && typeof m === 'object') heard(l, m); },
+      hears(track) { l.track = track; },
       closed() { guests = guests.filter(g => g !== l); if (l.n !== undefined && links.get(l.n) === l) drop(l.n); },
     });
+    l.link.talk?.(mic);
     return l;
   }
   function fast(l, b) {
@@ -132,6 +134,9 @@ export function createRoom({ meeting, link, ver, now, who, rules: first, on, ran
   const room = {
     trouble: '',
     get code() { return code; }, get host() { return host; }, get me() { return me; }, get players() { return roster; }, get rules() { return rules; }, get order() { return order; }, get time() { return clock?.time ?? 0; }, get over() { return over; },
+    /** Our microphone, or null, for everybody we are connected to. voices: theirs, [[number, track]]; who is only reached through the host is not heard. */
+    talk(track) { mic = track; for (const l of links.values()) l.link.talk?.(track); },
+    get voices() { return [...links].flatMap(([n, l]) => (l.opened && l.track ? [[n, l.track]] : [])); },
     /** s that are added to every message about a car, to try out what a slower connection is like. */
     get extra() { return extra; }, set extra(s) { extra = s; },
     /** Our connection to a player: { trip: s there and back, way, direct }; for a guest without a connection of its own the way through the host. */
