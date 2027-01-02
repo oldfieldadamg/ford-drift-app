@@ -84,4 +84,4 @@ test('races start in low evening sun, unless the player picked another time of d
   assert.equal(after('drift', 'day', 'race').sky, 'rain');
 });
 
-test('every slider of the set-up has its help', () => assert.deepEqual(Object.keys(SETUP_HELP).sort(), [...SETUP_KEYS].sort()));
+test('every slider of the set-up has its help', () => assert.deepEqual(Object.keys(SETUP_HELP).sort(), [...SETUP_KEYS, 'diff'].sort()));

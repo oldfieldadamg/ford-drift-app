@@ -21,7 +21,7 @@ const seats = { n: 'Light front seats', g: 'weight', usd: 2000, est: 'price', kg
 const arms = (rear = true) => ({ n: 'Adjustable arms', g: 'body', usd: rear ? 1400 : 700, est: 'price and range', opens: rear ? ['camF', 'cast', 'camR'] : ['camF', 'cast'], range: { camF: [-8, 1], cast: [0, 12], ...(rear && { camR: [-5, 2] }) }, d: `Lower arms and tension rods with threads and ball joints, as drift cars have them. Opens caster, and camber down to \u22128\u00b0 in front${rear ? ' and \u22125\u00b0 behind' : '. The rear axle is one beam'}.`, src: 'our own estimate, after drift cars\u2019 set-ups' });
 const bias = { n: 'Brake bias valve', g: 'brakes', usd: 200, est: 'price', opens: ['bbias'], d: 'A valve in the line to the rear brakes. Opens brake bias.', src: 'our own estimate' };
 const mustang = {
-  lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, diff: 'race', opens: LOCK, d: 'OS Giken Super Lock with 28 plates, for the Torsen. Opens lock on and off the gas, and preload.', src: 'OS Giken FD895-HA' },
+  lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, diff: 'plates', opens: LOCK, d: 'OS Giken Super Lock with 28 plates, for the Torsen. Starts as a 1.5-way. Opens its type, lock and preload.', src: 'OS Giken FD895-HA' },
   gears: { n: '4.09 final drive', g: 'drive', usd: 500, est: 'price', final: 4.09 / 3.73, d: 'Shorter than the 3.73 the car has: more push in every gear, and each gear ends 9% sooner.', src: 'Ford Performance M-4209-88409A' },
   springs: { n: 'Lowering springs', g: 'body', slot: 'springs', usd: 330, est: 'price', spr: [200 / 194, 800 / 657], ride: -28, d: 'Steeda Ultralite, 200 and 800 lb/in. About 28 mm lower.', src: 'Steeda' },
   coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 3375, spr: [514 / 194, 800 / 657], ride: -25, opens: SPRINGS, range: { ride: [-15, 10] }, d: '\u00d6hlins Road & Track, 514 and 800 lb/in. Opens springs, shocks and ride height.', src: '\u00d6hlins' },
@@ -64,7 +64,7 @@ const onTrucks = own => {
 
 // Both AE86s: the floor, axles and suspension are the same.
 const AE86 = {
-  lsd: { n: '2-way differential', g: 'drive', usd: 1000, est: 'price', diff: 'race', opens: LOCK, d: 'Clutch type, locks on and off the gas. Opens both, and preload.', src: 'Cusco, Kaaz' },
+  lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1000, est: 'price', diff: 'plates', opens: LOCK, d: 'Sold as a 1-way, 1.5-way or 2-way; starts as a 1.5-way. Opens its type, lock and preload.', src: 'Cusco, Kaaz' },
   final46: { n: '4.56 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.556 / 4.3, d: 'For the 4.3 the car has: each gear ends 6% sooner and pushes 6% harder.', src: 'club4ag' },
   final48: { n: '4.78 final drive', g: 'drive', slot: 'final', usd: 400, est: 'price', final: 4.778 / 4.3, d: 'For the 4.3 the car has: 11% shorter.', src: 'club4ag' },
   springs: { n: 'TRD springs', g: 'body', slot: 'springs', usd: 350, est: 'price', spr: [27.4 / 9.81 / 1.9, 26.5 / 9.81 / 2.2], ride: -25, d: '2.8 and 2.7 kg/mm, for 1.9 and 2.2. An inch lower.', src: 'aeu86.org' },
@@ -137,7 +137,7 @@ const CARS = {
     chip: { n: 'Chip and pulleys', g: 'engine', slot: 'engine', usd: 600, est: 'price; the maker claims up to 31 hp, taken as 20', hp: 20, d: 'A Conforti chip, and smaller pulleys for alternator and water pump.', src: 'Turner Motorsport' },
     m5: { n: 'M5 engine, 3.8 liters', g: 'engine', slot: 'engine', usd: 15000, est: 'price and weight', hp: 151, kg: 45, nose: 1, d: 'The straight six of the E34 M5 with six throttles: 340 hp for 189.', src: 'BMW, by unixnerd.co.uk' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 900, est: 'price, and that it does here what it does on a Mustang', hp: 5, kg: -3.2, nose: 0.1, d: '3% more power.', src: 'MotoIQ' },
-    lsd: { n: 'Limited-slip differential', g: 'drive', usd: 1988, est: 'how it locks', diff: 'race', opens: LOCK, d: 'Two discs, for the open one the car has. Opens lock on and off the gas, and preload.', src: 'Diffsonline, BimmerWorld' },
+    lsd: { n: 'Limited-slip differential', g: 'drive', usd: 1988, est: 'how it locks', diff: 'plates', opens: LOCK, d: 'Two discs, for the open one the car has. Starts as a 1.5-way. Opens its type, lock and preload.', src: 'Diffsonline, BimmerWorld' },
     final: { n: '4.10 final drive', g: 'drive', usd: 500, est: 'price', final: 4.1 / 3.23, d: 'For the 3.23 the car has: each gear pushes 27% harder and ends sooner.', src: 'our own estimate' },
     springs: { n: 'Sport springs and shocks', g: 'body', slot: 'springs', usd: 1100, spr: [1.4, 1.4], ride: -26, d: 'H&R springs, 40% stiffer, with Bilstein shocks. 33 mm lower in front and 19 behind.', src: 'Turner Motorsport' },
     coilovers: { n: 'Coilovers', g: 'body', slot: 'springs', usd: 1195, est: 'stiffness of the car\u2019s own springs', spr: [3.4, 1.3], ride: -50, opens: SPRINGS, range: { ride: [-25, 15] }, d: 'BC Racing BR, 7 and 6 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing, Turner Motorsport' },
@@ -150,7 +150,7 @@ const CARS = {
     pipes: { n: 'Exhaust and downpipe', g: 'engine', usd: 1100, est: 'price, and that it does here what it does on an S15', hp: 24, kg: -3.2, nose: 0.1, d: 'Tanabe\u2019s gave a later Silvia with the same engine 21 hp more at the wheels, most of it from the downpipe.', src: 'DSport' },
     s15: { n: 'S15 turbo and injectors', g: 'engine', slot: 'engine', usd: 1500, est: 'price', hp: 45, d: 'What the Silvia of 1999 has on this engine: 250 PS for 205.', src: 'Nissan' },
     gt28: { n: 'Garrett GT2871R', g: 'engine', slot: 'engine', usd: 4000, est: 'price, and 350 hp out of the 280 to 475 it is rated for', hp: 148, d: 'A larger turbo that bolts on, with injectors, fuel pump and a tune.', src: 'Garrett' },
-    lsd: { n: '2-way differential', g: 'drive', usd: 1805, est: 'how it locks', diff: 'race', opens: LOCK, d: 'Nismo GT LSD Pro, clutch type for the viscous one. Locks on and off the gas and opens both, with preload.', src: 'Nismo 38420-RSS20-D5' },
+    lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1805, est: 'how it locks', diff: 'plates', opens: LOCK, d: 'Nismo GT LSD Pro, for the viscous one. Starts as a 1.5-way. Opens its type, lock and preload.', src: 'Nismo 38420-RSS20-D5' },
     final43: { n: '4.36 final drive', g: 'drive', slot: 'final', usd: 500, est: 'price', final: 4.363 / 4.083, d: 'For the 4.08 the car has: each gear ends 6% sooner and pushes 7% harder.', src: 'thrashgaragenz.com' },
     final46: { n: '4.64 final drive', g: 'drive', slot: 'final', usd: 500, est: 'price', final: 4.636 / 4.083, d: 'For the 4.08 the car has: 14% shorter.', src: 'thrashgaragenz.com' },
     coilovers: { n: 'Coilovers', g: 'body', usd: 1195, est: 'stiffness of the car\u2019s own springs', spr: [3.5, 2], ride: -40, opens: SPRINGS, range: { ride: [-35, 15] }, d: 'BC Racing BR, 8 and 6 kg/mm. Opens springs, shocks and ride height.', src: 'BC Racing, Concept Z Performance' },
@@ -238,7 +238,7 @@ const like = 'that it does here what it does on the cars it was measured on';
 const ANY = {
   blower: { n: 'Supercharger kit', g: 'engine', usd: 9000, est: like, more: 0.34, kg: 50, nose: 0.6, d: '34% more power, as 5 psi give a Corvette.', src: 'ProCharger' },
   exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: like, more: 0.03, kg: -3.2, nose: 0.1, d: '3% more power, as on a Mustang GT.', src: 'MotoIQ' },
-  lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, est: like, diff: 'race', opens: LOCK, d: 'Opens lock on and off the gas, and preload.', src: 'OS Giken' },
+  lsd: { n: 'Clutch-type differential', g: 'drive', usd: 1650, est: like, diff: 'plates', opens: LOCK, d: 'Starts as a 1.5-way. Opens its type, lock and preload.', src: 'OS Giken' },
   final: { n: 'Shorter final drive', g: 'drive', usd: 500, est: like, final: 1.1, d: 'Each gear pushes 10% harder and ends sooner.', src: 'Ford Performance' },
   coilovers: { n: 'Coilovers', g: 'body', usd: 2500, est: like, spr: [1.39, 1.39], ride: -20, opens: SPRINGS, range: { ride: [-20, 20] }, d: 'Opens springs, shocks and ride height.', src: 'KW' },
   bars: { ...ANY_BARS, est: like },

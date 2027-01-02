@@ -116,6 +116,7 @@ export function tuningPage(game, redraw, view, live = false) {
   function settings() {
     const list = Object.fromEntries(Object.keys(GROUPS).map(g => [g, []])), order = Object.keys(ROWS), mine = {}, kit = tuning.angle();
     for (const s of every) (mine[rowOf(s.def.k)] ||= []).push(s);
+    if (tuning.diff) mine.diff ||= []; // a locked one has a type and no slider
     const shut = new Map(); // the part that a row waits for, by its first row: one part may open several
     for (const p of tuning.shut()) {
       const ids = order.filter(id => !mine[id] && ROWS[id].keys.some(k => p.opens.includes(k)));
@@ -124,19 +125,18 @@ export function tuningPage(game, redraw, view, live = false) {
     for (const id of [...order, ...Object.keys(mine).filter(k => !ROWS[k])]) {
       const { g, name, keys } = ROWS[id] || { g: 'car', name: mine[id][0].def.label, keys: [id] }, has = mine[id]?.sort((a, b) => keys.indexOf(a.def.k) - keys.indexOf(b.def.k)), needs = shut.get(id);
       if (has) {
-        const says = () => { const now = tuning.sliders().filter(s => keys.includes(s.def.k)).map(s => s.text); return id === 'diff' ? lockText() : now.length > 1 ? both(...now) : now[0]; };
-        list[g].push(row(id, name, says, () => [id === 'diff' && kinds(), el(has.length === 2 ? 'div.pair' : 'div', {}, has.map(s => line(s, has.length)))]));
+        const says = () => { const now = tuning.sliders().filter(s => keys.includes(s.def.k)).map(s => s.text); return id === 'diff' && tuning.diff ? tuning.diff.text : now.length > 1 ? both(...now) : now[0]; };
+        list[g].push(row(id, name, says, () => [id === 'diff' && kinds(), has.length > 0 && el(has.length === 2 ? 'div.pair' : 'div', {}, has.map(s => line(s, has.length)))]));
       } else if (needs) list[g].push(locked(needs.name, needs.p, { row: id, goto: `row-${id}` }));
       else if (id === 'ack' && kit.counts && !kit.on && garage.drifts()) list[g].push(locked(name, { id: 'angle', n: 'Angle kit' }, { row: id, goto: `row-${id}`, note: kit.drift ? 'Angle kit on.' : 'Angle kit on: this car now steers and slides like in Drift.', fit: on => tuning.setAngle(on) }));
     }
     list.brakes.push(...aids());
     return list;
   }
-  const lockText = () => { const { diff } = tuning, lock = tuning.sliders().find(s => s.def.k === 'lockP'); return diff?.value ? diff.kinds[diff.value] : lock.value >= lock.def.max ? 'Locked' : lock.text; };
   function kinds() {
     if (!tuning.diff) return null;
     const { value, kinds: list } = tuning.diff;
-    return onTap(choice({ label: 'Kind', key: 'diff', options: { ...(!value && { '': 'My own setting' }), ...list }, value, help: 'How the two driven wheels are tied together. Each kind sets the three sliders below it.', onchange: k => { tuning.setDiff(k); again(); } }), 'Differential');
+    return onTap(choice({ label: 'Type', key: 'diff', options: list, value, help: SETUP_HELP.diff, onchange: k => { tuning.setDiff(k); again(); } }), 'Differential');
   }
   /** ABS, traction control and stability control. An old car has none. */
   function aids() {
@@ -155,11 +155,11 @@ export function tuningPage(game, redraw, view, live = false) {
   }
 
   function five() {
-    const list = simple(tuning).sort((a, b) => !!a.needs - !!b.needs);
+    const list = simple(tuning).sort((a, b) => !!(a.needs || a.note) - !!(b.needs || b.note));
     return [
       !live && list.length > 0 && list.every(s => s.needs) && el('div.field.asis', {}, el('span', {}, 'This car is as it came. Parts open its settings, and Free build opens them all, but stays off the online boards.'), button('FREE BUILD', { key: 'go-free', onclick: () => { garage.setFree(true); again(); } })),
-      el('div.rows.five', {}, list.length ? list.map(({ id, name, low, high, help, value, needs, set }) => (needs ? locked(name, needs, { goto: `simple-${id}` }) : onTap(stepped({ label: name, help, key: `simple-${id}`, min: -STEPS, max: STEPS, step: 1, value, ends: [low, high], show: v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'), oninput: v => { set(v); if (id === 'height') game.dressed(); }, onchange: () => redraw() }), name))) : el('p.note', {}, 'There is nothing simple to set on this car.')),
-      el('div.buttons', {}, button(`\u21BA BACK TO ${tuning.reference.toUpperCase()}`, { key: 'revert-simple', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } })),
+      el('div.rows.five', {}, list.length ? list.map(({ id, name, low, high, help, value, needs, note, set }) => (needs ? locked(name, needs, { goto: `simple-${id}` }) : note ? el('div.set.idle', {}, el('b', {}, name, el('small', {}, note))) : onTap(stepped({ label: name, help, key: `simple-${id}`, min: -STEPS, max: STEPS, step: 1, value, ends: [low, high], show: v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'), oninput: v => { set(v); if (id === 'height') game.dressed(); }, onchange: () => redraw() }), name))) : el('p.note', {}, 'There is nothing simple to set on this car.')),
+      el('div.buttons', {}, button(`\u21BA BACK TO ${tuning.reference.toUpperCase()}`, { key: 'revert-simple', disabled: !tuning.changed, onclick: () => { tuning.revertAll(); again(); } })),
     ];
   }
 
@@ -176,7 +176,7 @@ export function tuningPage(game, redraw, view, live = false) {
       el('div.chips', {}, mine && el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
       el('h2', {}, 'The whole car'),
       el('div.rows', {},
-        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed) && !kit.changed, onclick: () => { tuning.revertAll(); again(); } })),
+        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !tuning.changed, onclick: () => { tuning.revertAll(); again(); } })),
         garage.drifts() && check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: yes => { tuning.setAngle(yes); again(); } }),
         check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, any tires and driven wheels. Runs in a free build stay off the online boards.', onchange: yes => { garage.setFree(yes); again(); } }),
         free && choice({ label: 'Tires', key: 'tyre', options: Object.fromEntries(Object.entries(TYRES).map(([k, t]) => [k, t.n])), value: garage.tyre, help: `${tyre.d} Grip ${share(tyre.g)}, dirt ${tyre.off >= 0 ? '+' : ''}${Math.round(tyre.off * 100)}.`, onchange: k => { garage.setTyre(k); again(); } }),
