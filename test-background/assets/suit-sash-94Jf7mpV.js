@@ -1,1 +1,0 @@
-var e=new URL(`suit-sash-BsmEjcjM.webp`,import.meta.url).href;export{e as default};

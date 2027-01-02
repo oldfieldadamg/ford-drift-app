@@ -1,1 +1,0 @@
-var e=new URL(`mustang-bent-CdPq2x7r.bin`,import.meta.url).href;export{e as default};

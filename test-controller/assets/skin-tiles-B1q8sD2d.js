@@ -1,1 +1,0 @@
-var e=[1024,600],t={front:[0,0,342,282],rear:[342,0,342,282],wheel:[684,0,282,282],side:[0,282,1024,230],top:[0,512,1024,88]},n=1.03,r=n=>{let[r,i,a,o]=t[n],[s,c]=e;return`vec4(${[(r+3)/s,(i+3)/c,(a-6)/s,(o-6)/c].map(e=>e.toFixed(6)).join()})`};export{r as i,e as n,t as r,n as t};

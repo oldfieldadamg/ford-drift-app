@@ -1,1 +1,0 @@
-var e=new URL(`chrysler_town_country_2005-B-BI2ZEP.webp`,import.meta.url).href;export{e as default};

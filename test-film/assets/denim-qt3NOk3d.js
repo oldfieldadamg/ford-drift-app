@@ -1,1 +1,0 @@
-var e=new URL(`denim-BRQNL8o1.webp`,import.meta.url).href;export{e as default};

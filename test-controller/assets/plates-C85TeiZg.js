@@ -1,1 +1,0 @@
-var e=new URL(`plates-C_nJiyyN.webp`,import.meta.url).href;export{e as default};

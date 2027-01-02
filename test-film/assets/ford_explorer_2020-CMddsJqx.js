@@ -1,1 +1,0 @@
-var e=new URL(`ford_explorer_2020-CtOKhoPC.webp`,import.meta.url).href;export{e as default};

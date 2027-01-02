@@ -1,1 +1,0 @@
-var e=new URL(`honda_accord_2007-SFGQoOJL.webp`,import.meta.url).href;export{e as default};

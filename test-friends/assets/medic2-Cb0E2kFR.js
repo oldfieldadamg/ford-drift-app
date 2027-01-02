@@ -1,1 +1,0 @@
-var e=new URL(`medic2-B62hzji6.webp`,import.meta.url).href;export{e as default};

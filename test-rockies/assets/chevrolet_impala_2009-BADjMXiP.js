@@ -1,1 +1,0 @@
-var e=new URL(`chevrolet_impala_2009-GA9-PFR0.bin`,import.meta.url).href;export{e as default};

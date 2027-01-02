@@ -1,1 +1,0 @@
-var e=new URL(`ford_mustang_mach1_2021-eBf_NB_Y.bin`,import.meta.url).href;export{e as default};

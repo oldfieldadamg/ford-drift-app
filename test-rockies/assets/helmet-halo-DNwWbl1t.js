@@ -1,1 +1,0 @@
-var e=new URL(`helmet-halo-BuZeiIhG.webp`,import.meta.url).href;export{e as default};

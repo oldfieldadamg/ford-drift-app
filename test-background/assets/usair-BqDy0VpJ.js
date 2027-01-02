@@ -1,1 +1,0 @@
-var e={region:`us`,sets:[`us`],country:`shawano`,names:[],things:[],b:[],c:[]};export{e as default};

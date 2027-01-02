@@ -1,1 +1,0 @@
-var e=new URL(`m06-BOjsPaRK.bin`,import.meta.url).href;export{e as default};
