@@ -22,11 +22,13 @@ await page.route(u => u.hostname !== '127.0.0.1', r => r.abort());
 await page.goto('http://127.0.0.1:5311/data/driver/driver.json'); // any page of this address: only its modules are needed
 const found = await page.evaluate(async () => {
   const get = p => import(`/src/${p}.js`), [{ CARS }, { loadCar }, { createCockpit }, files, { findRim }, { DoubleSide, Raycaster, Scene, Vector3 }] = await Promise.all([get('core/choose'), get('core/load'), get('cockpit/cockpit'), get('core/cabin-files'), get('driver/grip'), import('/@id/three')]);
-  const out = {}, scene = new Scene(), cockpit = createCockpit(scene, undefined, files), ray = new Raycaster(), up = new Vector3(0, 1, 0), round = v => +v.toFixed(3);
+  // The Ford GT's model has a hub of its own, in another place than the wheel of its cabin, and from outside that one is seen.
+  const hasCabin = id => id !== 'ford_gt_2017' && files.hasCabin(id);
+  const out = {}, scene = new Scene(), cockpit = createCockpit(scene, undefined, { ...files, hasCabin }), ray = new Raycaster(), up = new Vector3(0, 1, 0), round = v => +v.toFixed(3);
   for (const [id, name] of Object.entries(CARS)) {
     const { model, settings } = await loadCar(id, false), { len, wid, h } = model.meta.dims, car = { ...settings, id, name, len, wid, h, builtin: id === 'mustang', pkg: settings };
     cockpit.use(car, model);
-    for (let i = 0; i < 100 && files.hasCabin(id) && !cockpit.now.drawn?.still; i++) { await new Promise(d => setTimeout(d, 100)); cockpit.use(car, model); }
+    for (let i = 0; i < 100 && hasCabin(id) && !cockpit.now.drawn?.still; i++) { await new Promise(d => setTimeout(d, 100)); cockpit.use(car, model); }
     const { now } = cockpit, rim = findRim(now.wheel, now.steer), ring = Array.from({ length: 24 }, (_, i) => { const { out, along, r } = rim.at(i / 12 * Math.PI); return [out, along, r].map(v => +v.toFixed(2)); });
     const part = model.meta.parts.find(p => p.name === 'body'), pos = new Int16Array(model.buffer, part.pos, part.v * 3), at = i => [0, 1, 2].map(k => pos[i * 3 + k] * part.sc + part.c[k]);
     let rest = -99; // the front of the headrest
@@ -45,7 +47,7 @@ const found = await page.evaluate(async () => {
       const hit = ray.intersectObjects(meshes, false)[0];
       if (hit) roof = Math.min(roof, hit.distance + 0.2);
     }
-    out[id] = { eye: now.eye.map(round), at: new Vector3().setFromMatrixPosition(rim.straight).toArray().map(round), axis: rim.axis.clone().transformDirection(rim.straight).toArray().map(round), ring, homes: round(rim.homes.R), turns: round(rim.turns), roof: round(roof), ...(now.own && !files.hasCabin(id) && now.wheel.children.length > 1 && { rimless: true }), ...(rest > -99 && { rest: round(rest) }), points: rim.points };
+    out[id] = { eye: now.eye.map(round), at: new Vector3().setFromMatrixPosition(rim.straight).toArray().map(round), axis: rim.axis.clone().transformDirection(rim.straight).toArray().map(round), ring, homes: round(rim.homes.R), turns: round(rim.turns), roof: round(roof), ...(now.own && !hasCabin(id) && now.wheel.children.length > 1 && { rimless: true }), ...(rest > -99 && { rest: round(rest) }), points: rim.points };
   }
   return out;
 });
