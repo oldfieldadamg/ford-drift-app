@@ -10,7 +10,7 @@ import { MeshB } from './mesh.js';
 import { hash, patches } from './woods.js';
 
 const ASPHALT = 12, PAINT = 8, GLASS = 4, CAST = 0, BRICK = 18, WHITE = [0.8, 0.8, 0.77], WALL = [0.7, 0.69, 0.66], TRIM = [0.2, 0.21, 0.23], LEAST = 0.3;
-const pale = (T, x, z) => { const { x0, z0, G, nx, nz, d } = T.circuit.grounds, i = clamp(Math.round((x - x0) / G), 0, nx - 1), j = clamp(Math.round((z - z0) / G), 0, nz - 1); return parseInt(d[j * nx + i], 36); };
+export const pale = (T, x, z) => { const { x0, z0, G, nx, nz, d } = T.circuit.grounds, i = clamp(Math.round((x - x0) / G), 0, nx - 1), j = clamp(Math.round((z - z0) / G), 0, nz - 1); return parseInt(d[j * nx + i], 36); };
 /** The color of asphalt or concrete that looks so bright to the laser (0 to 35): fresh asphalt is nearly black, old gray, concrete pale. */
 const colourOf = v => { const g = clamp(0.2 + v * 0.0125, 0.2, 0.37) + clamp((v - 12) / 8, 0, 1) * 0.2, warm = clamp((v - 11) / 6, 0, 1) * 0.02; return [g + warm, g, g * 1.015 - warm * 1.6]; };
 
@@ -24,11 +24,11 @@ export function openDearborn(X) {
 }
 
 /** A painted line whose pieces meet without gaps. */
-function strip(X, line, wide, y = 0.62, c = WHITE, m = PAINT) {
-  const n = line.length, side = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * wide / 2, (b[0] - a[0]) / l * wide / 2]; });
+export function strip(X, line, broad, y = 0.62, c = WHITE, m = PAINT) {
+  const n = line.length, side = line.map((p, i) => { const wide = broad.call ? broad(i / (n - 1)) : broad, a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * wide / 2, (b[0] - a[0]) / l * wide / 2]; });
   for (let i = 1; i < n; i++) { const [a, b, p, q] = [line[i - 1], line[i], side[i - 1], side[i]]; X.main.quad([a[0] - p[0], y, a[1] - p[1]], [b[0] - q[0], y, b[1] - q[1]], [b[0] + q[0], y, b[1] + q[1]], [a[0] + p[0], y, a[1] + p[1]], c, m, [0, 1, 0]); }
 }
-const fine = (a, b, most = 6) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / most)); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+export const fine = (a, b, most = 6) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / most)); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
 
 /** Flat things, for flush() to lift onto the ground. */
 export function layDearborn(X) {
@@ -54,13 +54,13 @@ export function layDearborn(X) {
 }
 
 /** Windows in a band, or doors of glass, with bars: from [a, b] to [a, b] on a wall that looks along n. */
-function panes(X, F, p, q, n, y0, y1, bars) {
+export function panes(X, F, p, q, n, y0, y1, bars) {
   F.wall(p, q, y0, y1, PANE, GLASS, n, 0.04); const l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.max(1, Math.round(l / bars)), P = t => [p[0] + (q[0] - p[0]) * t / l, p[1] + (q[1] - p[1]) * t / l];
   for (let k = 0; k <= m; k++) { const t = clamp(l * k / m - 0.04, 0, l - 0.08), g = P(t), h = P(t + 0.08); F.face([[...g, y0], [...h, y0], [...h, y1], [...g, y1]].map(([a, b, y]) => [a + n[0] * 0.09, b + n[1] * 0.09, y]), TRIM, PLAIN, [n[0], 0, n[1]], X.near); }
   for (const y of [y0, y1 - 0.08]) F.wall(p, q, y, y + 0.08, TRIM, PLAIN, n, 0.09);
 }
 /** A door for cars: gray slats, one row of panes. */
-function shutter(F, a0, a1, b, side, high) { F.wall([a0 - 0.15, b], [a1 + 0.15, b], -0.3, high + 0.15, TRIM, PLAIN, [0, side], 0.03); F.wall([a0, b], [a1, b], -0.3, high, [0.62, 0.64, 0.65], RIBBED, [0, side], 0.07); F.wall([a0 + 0.2, b], [a1 - 0.2, b], high * 0.55, high * 0.7, PANE, GLASS, [0, side], 0.1); }
+export function shutter(F, a0, a1, b, side, high) { F.wall([a0 - 0.15, b], [a1 + 0.15, b], -0.3, high + 0.15, TRIM, PLAIN, [0, side], 0.03); F.wall([a0, b], [a1, b], -0.3, high, [0.62, 0.64, 0.65], RIBBED, [0, side], 0.07); F.wall([a0 + 0.2, b], [a1 - 0.2, b], high * 0.55, high * 0.7, PANE, GLASS, [0, side], 0.1); }
 
 /** The Product Review Center inside the half round of the handling course: the hall in the back, the low front toward the lot. Outline and heights are the scan's, how its walls look is our own. */
 function reviewCenter(X) {

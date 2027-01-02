@@ -2,7 +2,7 @@
 const parts = Object.fromEntries('winchbar winch rearbar sliders skids snorkel lightbar pods flag rack tent awning boxes cans boards jack shovel'.split(' ').map(k => [k, 1]));
 export const SCENES = {
   on: { car: 'ford_gt_2017', track: 'suzuka', at: 0.01, tod: 'day', save: { colorBy: { ford_gt_2017: '#1d5fd0' } } },
-  off: { car: 'f150_raptor_r', track: 'rocktrail', spot: 143, tod: 'golden', settle: 3, life: false, save: { colorBy: { f150_raptor_r: '#d9d2c4' }, parts: { f150_raptor_r: parts } } },
+  off: { car: 'f150_raptor_r', track: 'park', spot: 143, tod: 'golden', settle: 3, life: false, save: { colorBy: { f150_raptor_r: '#d9d2c4' }, parts: { f150_raptor_r: parts } } },
 };
 /**
  * Each shot: from and to, the camera in between moves evenly. turn: degrees round the car from its nose to its right. far, up: metres. at: what it looks at, metres [ahead, up, right].

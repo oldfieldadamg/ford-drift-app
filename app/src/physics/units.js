@@ -24,5 +24,7 @@ const to = (by, unit, digits = 0) => ({ text: v => `${(v * by).toFixed(digits)} 
 export const rowsIn = opts => (isUS(opts)
   ? { weight: to(LB, 'lb'), stop: to(1, 'ft'), height: to(1000 / INCH, 'in', 1) }
   : { weight: to(1, 'kg'), stop: to(FOOT, 'm', 1), height: to(100, 'cm') });
+/** A temperature: \u00b0C, or \u00b0F with US units. */
+export const degrees = (at, opts) => (isUS(opts) ? `${Math.round(at * 1.8 + 32)}\u00b0F` : `${Math.round(at)}\u00b0C`);
 /** A text of the road tests, which are in kg and ft. */
 export const texts = (text, opts) => (isUS(opts) ? text.replace(/(\d+) kg\b/g, (_, v) => `${Math.round(v * LB).toLocaleString('en-US')} lb`) : text.replace(/(\d+) ft\b/g, (_, v) => `${(v * FOOT).toFixed(1)} m`));

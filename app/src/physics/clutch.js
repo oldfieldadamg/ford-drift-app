@@ -1,4 +1,4 @@
-// The engine on its own: how it revs while the clutch is in, and what it does to the wheels when the clutch bites again. Not for v4.8's recordings (as48).
+// The engine on its own: how it revs while the clutch is in, and what it does to the wheels when the clutch bites again.
 // c.eng: revs as a share of the redline while the engine turns at another speed than the gears ask for, else null.
 import { V4P_G, v4pShape } from './drivetrain.js';
 import { clamp } from './util.js';
@@ -16,7 +16,7 @@ const ENGINE = {
 const SLIPS = 0.1; // slip of a tyre that pushes as hard as it can, `spx` in tyres-sim.js
 
 /** Does the car have real gears and an engine of its own? */
-export const hasEngine = (sim, c) => !sim.as48 && !!(c.v4p && c.v4pM && c.v4pS && c.v4pE);
+export const hasEngine = (sim, c) => !!(c.v4p && c.v4pM && c.v4pS && c.v4pE);
 
 /** Everything as seen at the tread of the driven tyres, in this gear: speed at the redline (m/s), engine as kilograms, most force of the clutch (N). */
 function geared(c) {
@@ -27,7 +27,7 @@ function geared(c) {
 export const engineMass = c => geared(c).mass;
 /** What the engine turns itself with at these revs, in newtons at the tread: gas, limiter and engine braking. All of its power: the losses (M.kp) come after the clutch. */
 function push(c, k, gas, revs) {
-  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.turbo) / (x * k.top);
+  const M = c.v4pM, x = Math.max(revs, 0.2), drive = revs >= 1 ? 0 : gas * k.watts * v4pShape(x, M.peak) / (x * k.top);
   return drive - (1 - gas) * (0.03 + 0.07 * Math.min(1, revs)) * V4P_G * M.kg * (c.v4pE.m || 1);
 }
 const turn = (c, k, gas, load, dt, most) => clamp(c.eng + (push(c, k, gas, c.eng) - load) / k.mass / k.top * dt, ENGINE.idle, most);
@@ -69,5 +69,5 @@ export function holdGear(c, gas, wheels, road, grip) {
 /** The engine's push with the wheels this fast, in newtons at the tread. */
 export function pull(c, gear, gas, wheels) {
   const M = c.v4pM, x = wheels / (M.vr[gear] * (c.v4pE.vk || 1));
-  return x >= 1 ? 0 : gas * M.kp * M.hp * HP * (c.v4pE.p || 1) * v4pShape(x, M.turbo) / wheels;
+  return x >= 1 ? 0 : gas * M.kp * M.hp * HP * (c.v4pE.p || 1) * v4pShape(x, M.peak) / wheels;
 }

@@ -5,25 +5,25 @@ import { V4PU, v4pEnv, v4pModelOf, v4pReal, v4pState } from './drivetrain.js';
 import { looseGround } from './dirt.js';
 import { skidpad } from './grip.js';
 import { jumpStep } from './jumps.js';
-import { rearOf, roadStep } from './road.js';
+import { roadStep } from './road.js';
 import { v46Geo, v46Step } from './tyres-sim.js';
 import { clamp, lerp } from './util.js';
 
 const DT = 1 / 120, MPH = 0.22, FAST = { road: 60, dirt: 40 }, AROUND = { road: 45, dirt: 30 }, SLIDE = 50, SLID = 20, SPUN = { road: 40, dirt: 70 }; // mph: of the steady bend and the stop, of the bend it pulls out of and lifts off in, and of a slide in Drift, which begins at so many degrees. Past SPUN degrees a car spins
-const flat = { on: true, off: 0, dirt: false, ofr: 0, boosting: false, press: false };
+const flat = { on: true, off: 0, dirt: false, ofr: 0, press: false };
 
 /** A car of its own at this speed, straight ahead. sim: only read. */
 function newCar(sim, mph) {
-  const car = curCar(sim), { drift, dirt } = placeOf(sim), v = mph / MPH, c = { car, gm: drift ? 'drift' : 'ta', track: 'fair', x: 0, y: 0, a: 0, vx: v, vy: 0, av: 0, steer: 0, sp: v, gear: 1, cd: 0, on: true, boost: 0, parts: [] };
-  const own = { ...sim, G: c, mode: 'play', P: { ...sim.P }, V37: { held: false, charge: 0, kick: 0, kickS: 0, thr: 0 }, V4P: { ...sim.V4P, dragOn: false }, save: { ...sim.save, wx: { sky: 'clear', tod: 'day' } }, env: { ...sim.env, emit() {}, random: () => 0.5, now: () => 0 }, TRACK_DEFS: { fair: dirt ? { surf: 'dirt', firm: true } : {} } };
+  const car = curCar(sim), { drift, dirt } = placeOf(sim), v = mph / MPH, c = { car, gm: drift ? 'drift' : 'ta', track: 'flat', x: 0, y: 0, a: 0, vx: v, vy: 0, av: 0, steer: 0, sp: v, gear: 1, cd: 0, on: true, boost: 0, parts: [] };
+  const own = { ...sim, G: c, mode: 'play', P: { ...sim.P }, V37: { held: false, charge: 0, kick: 0, kickS: 0, thr: 0 }, V4P: { ...sim.V4P, dragOn: false }, save: { ...sim.save, wx: { sky: 'clear', tod: 'day' } }, env: { ...sim.env, emit() {}, random: () => 0.5, now: () => 0 }, TRACK_DEFS: { flat: dirt ? { surf: 'dirt', firm: true } : {} } };
   c.v4p = v4pReal(own, c);
   if (c.v4p) { c.v4pM = v4pModelOf(own, car); c.v4pS = v4pState(); c.v4pS.v = v * V4PU; c.v4pE = v4pEnv(own, car, c); while (c.v4pS.g < c.v4pM.N - 1 && c.v4pS.v > c.v4pM.vr[c.v4pS.g] * 0.9) c.v4pS.g++; }
   return { sim: own, c, drift, dirt };
 }
 function go({ sim, c, drift, dirt }, secs, input, see) {
-  const { P } = sim, gS = P.grip * (dirt ? lerp(0.62, 0.92, P.dirtK) : 1), T = sim.TRACK_DEFS.fair, g = v46Geo(sim, c);
+  const { P } = sim, gS = P.grip * (dirt ? lerp(0.62, 0.92, P.dirtK) : 1), T = sim.TRACK_DEFS.flat, g = v46Geo(sim, c);
   for (let t = 0; t < secs; t += DT) {
-    const inp = { steer: 0, throttle: 0, brake: 0, hand: false, boost: false, ...input(t, c) }, ca = Math.cos(c.a), sa = Math.sin(c.a);
+    const inp = { steer: 0, throttle: 0, brake: 0, hand: false, ...input(t, c) }, ca = Math.cos(c.a), sa = Math.sin(c.a);
     c.steer += clamp((inp.steer - c.steer), -12 * DT, 12 * DT);
     const along = c.vx * ca + c.vy * sa, across = -c.vx * sa + c.vy * ca, X = { ...flat, mx: P.maxSpeed, dirt, ofr: dirt ? P.dirtK : 0 };
     const [vf, vl] = drift || dirt ? v46Step(sim, c, inp, along, across, gS, DT, { ...X, loose: drift ? null : looseGround(sim, c, gS) }) : roadStep(sim, c, inp, along, across, gS, DT, X);
@@ -44,7 +44,7 @@ const PARTS = [
     out.side = spun ? 0 : g / n;
     if (on === 'dirt') return; // which end goes first depends on the gas there, not on a limit
     const ch = chassisOf(sim, c, c.car, v46Geo(sim, c)), [front, rear] = balance(ch, skidpad(c.car));
-    out.spare = (rear * rearOf(ch, sim.P) / front - 1) * 100;
+    out.spare = (rear * ch.rear / front - 1) * 100;
   },
   (sim, out, on) => { // out of a bend with full gas
     const around = AROUND[on];

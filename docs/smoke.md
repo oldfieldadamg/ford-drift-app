@@ -87,7 +87,7 @@ The table is from 6.9, where every car held 1.8 g. With the real grip of 7.0 a f
 
 All numbers in `SMOKE` and the sizes in `smokeSize()` were set by eye beside the films, also how many kW make smoke of thickness 1 (`full`, `curve`). In `HEAT` these are estimates: 200 °C more until all of the rubbing goes into smoke, the share of rubber in the patch (0.7), 60 °C at the start of a run, 0.12 s under a locked wheel, 85% of the engine's power at the wheels. The temperatures change the smoke only, not the grip. No source gives density or droplet size for a drift. Two are not real: smoke between the camera and the car is thinner (down to 30%), so that Close Chase still sees the car, and it is gone after 1.5 to 4.5 s, while real smoke hangs longer.
 
-v4.8's recordings (`as48`) and dirt keep the old puffs.
+Dirt keeps the old puffs.
 
 ## Cost
 

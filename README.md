@@ -2,29 +2,29 @@
 
 (Until December 2026: Ford Racing Drift App. A fan-made game, not connected with Ford or any other car maker.)
 
-A drift and racing game that runs in your browser, built with three.js (current version: v7.1).
+A drift and racing game that runs in your browser, built with three.js (current version: v7.2).
 
 **Play now:** https://oldfieldadamg.github.io/ford-drift-app/. It works on desktop and on phones (touch controls are built in). The version before the rebuild is [still playable](https://oldfieldadamg.github.io/ford-drift-app/Ford_Racing_Drift_App_v4.8.html); that one is a single file you can also download and open from your computer.
 
 ## Features
 
-- **Drifting, time attack and racing.** You score drift points on any track, run timed laps against your ghost, or race up to 5 AI cars. Difficulty, grid position and the AI's cars are all adjustable.
+- **Drifting, time attack and racing.** You score drift points on drift courses, mountain roads and your own tracks, run timed laps against your ghost, or race up to 5 AI cars. Difficulty, grid position and the AI's cars are all adjustable.
 - **Real tracks.** 12 real circuits at true scale (Suzuka, Spa, Nürburgring, Ebisu, Tsukuba and more). There are also three Japanese mountain passes (touge), Mt. Haruna and both Irohazaka roads, with real elevation, dense forest and guard rails.
 - **Track Builder.** Draw a track by hand, trace it from an image or a map, or let auto-trace find the road. You can make loops or A-to-B stages with shortcuts, sculpt hills, place jumps, and choose asphalt, dirt or touge themes. Test drive a track without saving it.
 - **Car Workshop.** Import your own cars from 3D models (.glb, .gltf, .obj, .stl). Set their weight, drivetrain (FWD, RWD or AWD), tuning, engine sound and induction, then share them as files or share codes.
 - **Online cars.** The cars in this repo's [`cars`](cars/) folder come with the game.
 - **Car packs.** Bundle cars (and tracks) into one .zip, for example "Off-Road Car Pack 1". Anyone can install it by dragging the file onto the game, and a newer version replaces the old one.
-- **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. Cars accelerate like their real-world tests in Drag, Time attack and Race.
+- **Drag strip and real performance.** A two-lane drag strip with a Christmas tree, reaction times and a timing slip. The lanes are prepped, and a burnout warms the tires for a quicker launch. Cars accelerate like their real-world tests in Drag, Time attack and Race.
 - **Tandem drift bot.** Switch on a lead car (your own car in a contrasting colour) that drifts the track for you to chase, for x1.5 points while you stay close. If you fall far behind it waits at the start line.
-- **Easy drifting.** Cars run at a relaxed pace by default, and Drift mode starts on a Drift setup (drift tyres, low grip, low counter-steer assist). You can pick the tune for each mode on the Drive tab.
-- **Tuning and looks.** Power in hp, top speed in mph, grip, suspension and more, with saved presets per car. There are also paint, racing stripes, wheels and tyre compounds.
-- **Cameras.** Chase, high, top-down and a cockpit view. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Cars whose 3D model has its own interior (like the Ford GT and the Cartoon Sports Car) use it instead: you sit in the model's real driver's seat behind its own dashboard, with its steering wheel turning and clear glass. This is detected by itself for any car you import or add to the cars folder. Formula cars get an open cockpit with the readouts on the steering wheel.
+- **Easy drifting.** Drift starts on a drift set-up: angle kit, welded differential and counter-steer help. The drive mode of each car is one switch under SETUP.
+- **Tuning and looks.** Real parts with their real prices, all free to fit, and the settings that each one opens on a real car: springs, bars, alignment, differential, pressures, gears. There are also paint, stripes, wheels and tires.
+- **Cameras.** Chase, close chase and a cockpit view, and for trucks one that turns around them. The cockpit has a working steering wheel, live gauges, live mirrors and swinging dice, with left- or right-hand drive. Cars whose 3D model has its own interior (like the Ford GT) use it instead: you sit in the model's real driver's seat behind its own dashboard, with its steering wheel turning and clear glass. This is detected by itself for any car you import or add to the cars folder. Formula cars get an open cockpit with the readouts on the steering wheel.
 - **Rollovers.** A hard sideways crash, a high-speed slide onto grass or a sideways jump landing can put a car on two wheels or roll it over. Trucks and SUVs tip most easily. Once it settles, it rights itself and you drive on.
 - **Living world.** Animated crowds, swaying trees, flags, birds, a TV helicopter, weather (rain, dusk, night) and trackside objects you can knock over.
 - **Plays on phones.** Tilt steering by default, with a level horizon (or a thumb stick or arrow buttons). Gas and brake on the right; handbrake and clutch on the left. Install it to your Home Screen to play full screen with no browser bars.
 - **Clutch kick.** Hold the clutch (Q, LB or the touch button) with the gas to rev, then let go to break the rear loose. It's the way to get low-power cars sideways.
 - **Radio.** Songs placed in this repo's [`music`](music/) folder play in the game like a radio station, with a "now playing" card showing each song's title, artist and cover art. See [music/README.md](music/README.md).
-- **Extras.** An original chiptune eurobeat soundtrack (or your own music files), judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
+- **Extras.** An original chiptune eurobeat soundtrack, judged zones on Formula Drift courses, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
 
@@ -38,7 +38,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 |---|---|
 | `app/` | The source of the game. `npm run build` makes the two below. |
 | `index.html`, `next/` | The built game, which GitHub Pages serves. Not edited by hand. |
-| `Ford_Racing_Drift_App_vX.Y.html` | Each version up to v4.8, kept for reference and still playable. |
+| `Ford_Racing_Drift_App_v4.8.html` | The version before the rebuild, still playable. |
 | `music/` | Songs for the in-game radio. |
 | `cars/` | Car files (`.drcar.json`) and packs (`.zip`). v4.8 loads them by itself; for v5.0 they are built in. |
 | `manifest.webmanifest`, `icon-*.png` | Lets phones install the game to the Home Screen and run it full screen. |
@@ -46,6 +46,27 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 | `cars/index.json` | Optional car list, only used when the game is hosted somewhere other than GitHub Pages. |
 
 ## Changelog
+
+### v7.2: Real grip, a prepped strip, USAIR and Grange
+
+- **USAIR Motorsports Raceway** (Shawano, Wisconsin), traced in a laser scan: five courses and the skid pad, each both ways, on one card (`docs/usair.md`).
+- **Grange Motor Circuit** (Apple Valley, California): the main track, two loops and the skid pad, each both ways (`docs/grange.md`).
+- **Drag Strip:** prepped lanes, tires with a temperature, burnouts in the water box, a gas slider with a plain brake pedal on phones, and a rival that is up to 10% slower than its best (`docs/drag-strip.md`).
+- **Real grip outside Drift:** corners and stops as in the road tests. One drive mode for asphalt, Grip, in place of Sport / Track, Stock and Drag; only tires and parts change the grip. Lap and stage times on asphalt and the online boards start over.
+- **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
+- **Ackermann:** both front wheels from above over the slider, which starts at the car's stock value.
+- **Stock buttons and lower cars:** every tire and suspension slider goes back to stock with one tap, ride height goes to -50 mm or lower, and parts that lower a car show on it.
+- **Wheels:** Work Equip 01, 03 and 40 and SSR Longchamp XR-4, different wheels front and rear, lips in their real finishes with polished ones as mirrors, no wheel smaller than stock and none through the brakes (`docs/wheels.md`).
+- **Film look:** softer colors (setting Film colors), evening skies that are bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur at speed (`docs/film-look.md`).
+- **Judged zones** only on Formula Drift's courses, Irwindale Speedway and Road Atlanta (in Practice); best drift scores on the other tracks start over (`docs/drift-zones.md`).
+- **Two sliders in Drift:** the setting Separate brake slider works in every mode.
+- **Ghost on or off:** off in Drift and Tandem unless you turn it on, on the DRIVE page or in the pause menu, also in the middle of a run. The other game types keep theirs, with a switch of its own.
+- **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.
+- **Tighter drifts:** the counter-steer help no longer steers a tight drift open. At 80 and 90% help the AE86 BEAMS holds a circle of 3.1 to 3.5 m instead of 6.2 to 6.7 ("Tight drifts" in `docs/suspension.md`).
+- **AE86 BEAMS:** redline at 8,200 rpm.
+- **Endless modes:** ground and trails come from a worker, and the ground is in small buffers, for the frame rate in the Rockies (`docs/endless.md`).
+- **The F1 car** is out of Drift and tandem. It keeps Race, Time trial, Cruise, Practice and the Drag Strip.
+- The banner over the start, the long signs on pit buildings, towers and grandstands, and the flags beside the tracks carry the game's name in place of Ford Racing. The road car on the start page is filmed again, with the new banner, spectators and a driver.
 
 ### v7.1: Tandem and the driver
 

@@ -48,7 +48,7 @@ Why it pulls in mud: a deeper and more open tread is a larger paddle, and its gr
 
 ## Two halves
 
-- **Trucks with a low range, where `crawler.js` drives** (park, rock trail, River Crossing, and low range anywhere): pressure changes the driving, and the picture shows what the driving works out.
+- **Trucks with a low range, where `crawler.js` drives** (the park, the endless grounds, and low range anywhere): pressure changes the driving, and the picture shows what the driving works out.
 - **Elsewhere the give is only drawn**, from the real load on each wheel. Handling on the road and in Drift is as it was. A truck in high range on the other dirt tracks sinks less with less air, and nothing else changes.
 
 Control: I on the keyboard, RB on a gamepad, PSI on a phone. 38, 20, 12 psi and back. It moves at 13 psi a second; a real one takes minutes.

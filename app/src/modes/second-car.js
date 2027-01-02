@@ -25,7 +25,7 @@ export function putDown(b, { x, y, a, i }) {
   Object.assign(b, { x, y, a, i, gi: i, prog: i, vx: 0, vy: 0, av: 0, v: 0, beta: 0, sp: 0, slip: 0, steer: 0, vsteer: 0, z: null, vz: 0, wheels: null, air: false, w46: null, w46air: false, sq: null, lean: 0, eng: null, ro: null, gp: 0, gr: 0, roll: 0, pitch: 0, heave: 0, rollV: 0, pitchV: 0, heaveV: 0, bodyZ: 0, bodyP: 0, bodyR: 0, driver: null, pedals: still() });
   if (b.v4p) b.v4pS = v4pState();
 }
-export const still = () => ({ steer: 0, throttle: 0, brake: 0, hand: false, clutch: false, boost: false });
+export const still = () => ({ steer: 0, throttle: 0, brake: 0, hand: false, clutch: false });
 /** The player's tune may change while the run waits. */
 function fit(sim, b) {
   if (b.fits === sim.P) return;

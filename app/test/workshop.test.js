@@ -149,7 +149,7 @@ test('broken and unsuitable files say what is wrong', async () => {
   const src = readStl(buffer(toStl(smallCar()))), set = { fwd: '+x', up: '-x', length: 4.5, detail: 0, wheels: 'auto' };
   assert.throws(() => buildCar(src, set, simplifier), /same direction/);
   assert.match(buildCar(readObj(toObj([smallCar()[0]])), { ...set, up: '+y' }, simplifier).why, /no round/);
-  assert.throws(() => draftOfFile({ format: 'x' }), /not a Ford Racing Drift car/);
+  assert.throws(() => draftOfFile({ format: 'x' }), /not a car package of this game/);
 });
 
 test('bytes as text and back', () => {

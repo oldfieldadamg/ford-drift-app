@@ -4,14 +4,15 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TRACKS, filesFor } from '../app/src/core/choose.js';
+import { layoutFrom, placeOf } from '../app/src/core/layouts.js';
 import { drawing, fit, line } from '../app/src/core/track-card.js';
-import { skidCones, padSet } from '../app/src/physics/pad.js';
+import { skidCones } from '../app/src/physics/pad.js';
 import * as endless from '../app/src/physics/endless.js';
 import { isEndless, openEndless } from '../app/src/physics/endless-door.js';
 import * as ground from '../app/src/physics/park.js';
 import { openGround } from '../app/src/physics/park-door.js';
 import { createState } from '../app/src/physics/state.js';
-import { ML_LAYOUTS, ML_ROUTES, PAD_LAYOUTS } from '../app/src/physics/track-data.js';
+import { PAD_LAYOUTS } from '../app/src/physics/track-data.js';
 import { prepTrack, v43Tags } from '../app/src/physics/track.js';
 
 openGround(ground);
@@ -21,18 +22,16 @@ const FACTS = 'track-cards.json', DRAWINGS = 'track-drawings.json', DRAWN = ['ro
 const fileOf = name => fileURLToPath(new URL(`../app/data/${name}`, import.meta.url)), json = name => JSON.parse(fs.readFileSync(new URL(`../app/data/tracks/${name}.json`, import.meta.url), 'utf8'));
 function cards() {
   const mountains = ['touge-haruna', 'touge-iroha'].map(json), touge = { areas: Object.assign({}, ...mountains.map(m => m.areas)), tracks: Object.assign({}, ...mountains.map(m => m.tracks)) };
-  const sim = createState({ save: undefined, colliders: {}, real: Object.fromEntries(Object.keys(TRACKS).filter(id => filesFor(id).survey || isEndless(id)).map(id => [id, isEndless(id) ? { seed: 7 } : json(`survey-${id}`)])), touge, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
+  const sim = createState({ save: undefined, colliders: {}, real: Object.fromEntries(Object.keys(TRACKS).filter(id => filesFor(id).survey || isEndless(id)).map(id => [id, isEndless(id) ? { seed: 7 } : layoutFrom(json(`survey-${placeOf(id)}`), id)])), touge, random: () => 0.5, now: () => 0, input: () => ({}), ghost: () => null, emit() {} });
   return Object.fromEntries(Object.keys(TRACKS).map(id => {
     const T = prepTrack(sim, id), card = { name: T.name, desc: T.desc, stars: T.stars, tags: v43Tags(sim, id) };
     if (T.real) Object.assign(card, { real: T.real, src: T.src || '' });
     if (T.endless) { const [pts, more] = T.endless.card(), { metres, ...own } = drawing({ pts, more, width: id === 'endlessdunes' ? 5 : 7, open: true, len: 0, unit: 1 }); return [id, { ...card, practice: true, ...own }]; } // a piece of it
     if (T.practice) card.practice = true; // no clock in Drift
     if (T.pad) {
-      const own = T.padKey === 'ml' ? ML_LAYOUTS : PAD_LAYOUTS;
-      card.layouts = Object.fromEntries(Object.entries(own).map(([k, L]) => {
-        padSet(sim, T);
-        const P = sim.SKID, edge = P.poly || [[P.x0, P.z0], [P.x1, P.z0], [P.x1, P.z1], [P.x0, P.z1]], { at } = fit(edge, 0), route = ML_ROUTES[k];
-        return [k, { name: L.n, desc: L.d, pad: line(edge, at, true), ...(route && T.padKey === 'ml' && { road: line(route, at, true) }), cones: skidCones(sim, k).map(at) }];
+      card.layouts = Object.fromEntries(Object.entries(PAD_LAYOUTS).map(([k, L]) => {
+        const P = sim.SKID, edge = [[P.x0, P.z0], [P.x1, P.z0], [P.x1, P.z1], [P.x0, P.z1]], { at } = fit(edge, 0);
+        return [k, { name: L.n, desc: L.d, pad: line(edge, at, true), cones: skidCones(sim, k).map(at) }];
       }));
       return [id, card];
     }

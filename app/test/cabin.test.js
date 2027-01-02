@@ -63,7 +63,7 @@ test('the ground is heard: gravel rattles, sand and mud rush, water most of all,
 
 test('on real runs: asphalt hums, the dirt road rattles, the river rushes', () => {
   const drive = (car, track, seconds) => {
-    const sim = createSim({ ...data, save: { padLayout: 'open', opts: { time: 0 } }, onEvent(t, d) { if (t === 'error') throw d.error; } }), most = { wind: 0, roll: 0, stones: 0, soft: 0 };
+    const sim = createSim({ ...data, save: { padLayout: 'open', parkStart: 'river', opts: { time: 0 } }, onEvent(t, d) { if (t === 'error') throw d.error; } }), most = { wind: 0, roll: 0, stones: 0, soft: 0 };
     sim.start({ car, track, mode: 'ta' });
     sim.state.cd = 0;
     for (let k = 0; k < seconds * 120; k++) {
@@ -73,7 +73,7 @@ test('on real runs: asphalt hums, the dirt road rattles, the river rushes', () =
     }
     return most;
   };
-  const road = drive('mustang', 'skid', 5), dirt = drive(BRONCO, 'dirttest', 5), river = drive(BRONCO, 'river', 12);
+  const road = drive('mustang', 'skid', 5), dirt = drive(BRONCO, 'dirttest', 5), river = drive(BRONCO, 'park', 14);
   assert.ok(road.roll > 0.05 && !road.stones && !road.soft);
   assert.ok(dirt.stones > 0.05 && dirt.soft > 0);
   assert.ok(river.soft > dirt.soft);

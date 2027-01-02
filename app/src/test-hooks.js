@@ -1,4 +1,5 @@
 // What tools/drive-next.mjs can do with the running game: window.game, only when the page address ends in #test.
+import { tryPicture } from './core/quality.js';
 import { CAMERAS } from './render/camera.js';
 
 /** app: the parts of main.js, with getters for what changes. */
@@ -16,7 +17,7 @@ export function createTestHooks(app) {
     /** Shows the phone controls of another mode or gearbox. around: with the camera that turns around the truck. */
     layout(mode, manual = false, around = false) {
       const { state, track, save } = app.sim, all = { ...state, v39: null, gm: mode, noScore: mode !== 'drift', lap: state.lap || { n: 0, t: 0 }, rt: 0, pad: false, t: 90, bots: [], posN: 3, laps: 3, rp: { lap: 0 } };
-      if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null } });
+      if (mode === 'drag') Object.assign(all, { low: null, dg: { dn: '1/4 mile', clk: 2, stageT: 1, amb: 3, green: 4, ft: 1320, half: 26, left: null, phase: 'box' } });
       if (mode === 'drift') Object.assign(all, { v39: all.low ? null : { on: true, tan: 12, gap: 180, b: { state: 'go' } }, judged: { fill: [[1], [0.6], [0], [0], [0]] }, za: { run: { zones: ['o', 't', 'i', 'o', 'o'].map((kind, k) => ({ kind, k })) } } });
       if (mode === 'race' && !all.low) all.aids = { abs: 1, tcs: 0, esc: 0 }; // on asphalt, where no truck has its low range
       if (!all.crawl) Object.assign(all, { s46: true, w46: { rest: 1, load: [1, 1, 1, 1], slip: [0, 0, 0, 0] } }); // the tyre meters
@@ -27,7 +28,7 @@ export function createTestHooks(app) {
       hud.update(all, { track: { ...track, dragStrip: mode === 'drag' }, save, maxSpeed: 800, others: { dots: [] }, aids: all.aids && { abs: 1, tcs: 10, esc: 0 } }, 1);
       hud.follow(app.stage.spot());
     },
-    drawOnce: (dt = 0) => app.draw(1, dt, 0),
+    drawOnce: (dt = 0) => app.draw(1, dt, 0), tryPicture,
     /** One picture from anywhere, for tools/hero. view: as renderer.draw() takes it. */
     stand: app.stand, drawAt(view, dt = 0) { app.denting.update(dt); app.stage.draw(app.sim, app.stand(), view, dt, app.sounds.sound); },
     step: app.advance, // (dt, input): one step without a picture

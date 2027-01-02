@@ -9,12 +9,13 @@ import { KINDS, METRE } from '../src/physics/smash.js';
 import { createSim } from '../src/physics/sim.js';
 
 const DT = 1 / 120, MPH = 0.22, CM = 100 / METRE;
-const SIZE = { board: [28, 2, 20], sign: [5, 1.5, 22], stake: [1.6, 1.6, 14], fence: [22, 1, 20], barrier: [12, 2, 11], railfence: [20, 2, 13], hedge: [25, 6, 14], tyrewall: [20, 6, 12], tirerow: [10, 3.2, 2.1], canopy: [15, 15, 32], tent: [10, 10, 14], table: [9, 8, 8], stall: [20, 12, 28], crate: [5, 5, 9], tire: [3.3, 3.3, 2], spool: [6, 6, 9], bin: [3, 3, 10], small: [3, 3, 5], scaffold: [15, 12, 50], post: [50, 1, 82], mast: [1.2, 1.2, 130], cactus: [8, 6, 45], shrub: [6, 6, 9], sapling: [1, 1, 40], shed: [20, 15, 28], cairn: [7, 7, 12], pole: [1.3, 1.3, 75], juniper: [2, 2, 40], tyres: [6.2, 6.2, 12.6], hay: [15, 9, 14], hoard: [28, 1.8, 8], flag: [2, 2, 52], bill: [38, 3, 80], light: [2, 2, 83], glh: [48, 3, 68], zflag: [3, 3, 44], flood: [2, 2, 73], tree: [1, 1, 90] }; // half length, half depth, height
-let random = 7; const sim = createSim({ ...data, random: () => (random = (random * 16807) % 2147483647) / 2147483647 });
+const SIZE = { board: [28, 2, 20], sign: [5, 1.5, 22], stake: [1.6, 1.6, 14], fence: [22, 1, 20], barrier: [12, 2, 11], railfence: [20, 2, 13], hedge: [25, 6, 14], tyrewall: [20, 6, 12], tirerow: [10, 3.2, 2.1], canopy: [15, 15, 32], tent: [10, 10, 14], table: [9, 8, 8], stall: [20, 12, 28], crate: [5, 5, 9], tire: [3.3, 3.3, 2], spool: [6, 6, 9], bin: [3, 3, 10], small: [3, 3, 5], scaffold: [15, 12, 50], post: [50, 1, 82], mast: [1.2, 1.2, 130], cactus: [8, 6, 45], shrub: [6, 6, 9], sapling: [1, 1, 40], shed: [20, 15, 28], cairn: [7, 7, 12], pole: [1.3, 1.3, 75], juniper: [2, 2, 40], tyres: [6.2, 6.2, 12.6], hay: [15, 9, 14], hoard: [28, 1.8, 8], flag: [2, 2, 52], bill: [38, 3, 80], light: [2, 2, 83], glh: [48, 3, 68], flood: [2, 2, 73], tree: [1, 1, 90] }; // half length, half depth, height
+const SEED = 7; let random = SEED; const sim = createSim({ ...data, random: () => (random = (random * 16807) % 2147483647) / 2147483647 });
 const put = ([a, b, c, d], [x, y, z]) => { const tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return [x + d * tx + b * tz - c * ty, y + d * ty + c * tx - a * tz, z + d * tz + a * ty - b * tx]; };
 
 /** Drives into one of these. inside, under: the deepest place in the car and in the ground (cm), from a quarter of a second after the hit. */
 function hit(kind, mph, { car = 'mustang', off = 4, seconds = 4, also } = {}) {
+  random = SEED; // each hit on its own, so that nothing before it changes how the pieces fly
   sim.start({ car, track: 'skid', mode: 'ta' });
   const c = sim.state, T = sim.track, [hx, hz, h] = SIZE[kind], v = mph / MPH, X = 3000, Y = 3000, L = { kind, x: X, y: Y, yaw: Math.PI / 2, hx, hz, h, tall: h, wide: 0.18, r: 1, dir: 0, hold: 0, worn: 0 };
   T.colL.length = 0; T.colG?.clear?.(); c.props.length = 0; c.cones = []; c.cd = 0; Object.assign(c, { x: X - 60 - hz, y: Y + off, a: 0, vx: v, vy: 0, sp: v, av: 0 });

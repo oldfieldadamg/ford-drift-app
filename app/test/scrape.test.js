@@ -31,7 +31,7 @@ function rubbing(r, ms, { power = 3000, knock = 0, under = true } = {}) {
 }
 
 test('the bottom of a truck on bare rock throws chips, and sparks when it slides faster than 1 m/s', () => {
-  const r = start('rocktrail'), slow = rubbing(r, 0.6), fast = rubbing(r, 3);
+  const r = start('park', { save: { parkStart: 'sandstone' } }), slow = rubbing(r, 0.6), fast = rubbing(r, 3);
   assert.ok(slow.chips > 2 && !slow.sparks, JSON.stringify(slow));
   assert.ok(fast.chips > 2 && fast.sparks > 20 && fast.sparks < 80, JSON.stringify(fast));
   for (const d of r.clods) assert.ok(d.bounce === ROCKY && d.land > 0 && d.land <= 2 && [d.x, d.y, d.h, d.vx, d.vy, d.vh, ...d.slope].every(Number.isFinite), JSON.stringify(d));
@@ -43,7 +43,7 @@ test('steel on earth, or on nothing, throws neither', () => {
   const r = start('offroad');
   assert.ok(groundAt(r.sim, r.sim.track, r.c.x, r.c.y, terrainAt(r.sim.track, r.c.x, r.c.y, r.c.gi)).deep > 0);
   assert.deepEqual(rubbing(r, 3), { sparks: 0, chips: 0 });
-  assert.deepEqual(rubbing(start('rocktrail'), 3, { power: 0, knock: 3 }), { sparks: 0, chips: 0 });
+  assert.deepEqual(rubbing(start('park', { save: { parkStart: 'sandstone' } }), 3, { power: 0, knock: 3 }), { sparks: 0, chips: 0 });
 });
 
 test('the crawling model knows when its steel grates: hung up on a ridge, not on its wheels', () => {
@@ -81,9 +81,6 @@ test('a car that slides on its roof strikes sparks on asphalt, not on grass or d
   assert.equal(sparks('spa', r => { onRoof(r.c, 50); r.c.x += 400 * Math.sin(r.c.a); r.c.y -= 400 * Math.cos(r.c.a); }).filter(d => d.hot).length, 0, 'grass');
   assert.equal(sparks('offroad', r => onRoof(r.c, 50)).filter(d => d.hot).length, 0, 'dirt');
   assert.equal(sparks('spa', r => { r.c.vx = Math.cos(r.c.a) * 230; r.c.vy = Math.sin(r.c.a) * 230; }).length, 0, 'on its wheels');
-  const old = car('spa', 'ta', { as48: true });
-  onRoof(old.c, 50);
-  assert.equal(old.go(1).length, 0, 'recordings of v4.8');
 });
 
 test('a concrete barrier strikes sparks where the car scrapes along it, a guard rail or a parked car does not', () => {
@@ -117,20 +114,22 @@ test('some of what a spinning wheel throws is stones, and they bounce; mud has n
 });
 
 test('dust blows over dry dirt, not over rock, and not when it is told to stop', () => {
-  const puffs = track => {
+  const puffs = (track, at) => {
     const { sim } = start(track), dust = createBlowingDust();
+    if (at) { const [x, y] = sim.track.park.placeAt(...at); Object.assign(sim.state, { x, y }); }
     let most = 0;
+    const onRock = p => !(groundAt(sim, sim.track, p.x0, p.y0, terrainAt(sim.track, p.x0, p.y0, sim.state.gi)).deep > 0.01);
     for (let k = 0; k < 20 * 30; k++) {
       const now = dust.update(sim, 1 / 30, true);
       most = Math.max(most, now.length);
-      for (const p of now) assert.ok(p.a > 0 && p.a <= 2 && [p.x, p.y, p.h, p.r].every(Number.isFinite));
+      for (const p of now) assert.ok(p.a > 0 && p.a <= 2 && [p.x, p.y, p.h, p.r].every(Number.isFinite) && !(at && onRock(p)));
     }
     assert.equal(dust.update(sim, 1 / 30, false).length, 0);
     return most;
   };
   const dirt = puffs('offroad');
   assert.ok(dirt > 5 && dirt <= 36, `${dirt} puffs`);
-  assert.equal(puffs('rocktrail'), 0);
+  assert.ok(puffs('park', ['fins', 160]) > 0); // from the red sand between the bare fins, never from the fins
 });
 
 test('the picture: stones and sparks keep what they are, and smoke is not drawn out by wind that has gone', () => {

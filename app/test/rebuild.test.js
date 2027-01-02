@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CustomBlending, OneFactor, PerspectiveCamera, Vector3, ZeroFactor } from 'three';
-import { firstDefaults } from '../src/core/device.js';
 import { createSmoke } from '../src/render/smoke.js';
 import { LEAST, nudge, placeInPixel, SHARE } from '../src/render/rebuild.js';
 
@@ -31,10 +30,4 @@ test('smoke leaves the alpha of the canvas alone; only renderer.js lets it mark 
   const { mesh } = createSmoke();
   assert.ok(mesh.userData.airy);
   assert.deepEqual([mesh.material.blending, mesh.material.blendSrcAlpha, mesh.material.blendDstAlpha], [CustomBlending, ZeroFactor, OneFactor]);
-});
-
-test('phones start with it, and a player who turned it off keeps it off', () => {
-  assert.equal(firstDefaults({}, true).rebuild, true);
-  assert.equal(firstDefaults({}, false).rebuild, undefined);
-  assert.equal(firstDefaults({ rebuild: false, v37: 1, vtc2: 1 }, true).rebuild, false);
 });

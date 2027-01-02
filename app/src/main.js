@@ -1,8 +1,9 @@
 // Puts the game together: physics, picture, controls, menu and save.
-import { CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
+import { CARS, GONE_CARS, HOME, namesRun, weatherFor, withoutRun } from './core/choose.js';
 import songFiles from 'virtual:songs';
 import { soundDefaults } from './audio/music.js';
 import { firstDefaults, isIOS, isPhone, wantsTouch } from './core/device.js';
+import { pictureOf } from './core/quality.js';
 import { blockZoom, goFull, wantsHomeScreenTip } from './core/fullscreen.js';
 import { openGhosts } from './core/ghosts.js';
 import { FRESH, dirtKey } from './core/new-grip.js';
@@ -12,7 +13,7 @@ import { endRun } from './core/results.js';
 import { openSave } from './core/save.js'; import { OLD_GAME, siteFolder } from './core/site.js';
 import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
-import { mergeInput, stagingInput } from './input/input.js';
+import { mergeInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
 import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
@@ -20,7 +21,7 @@ import { fillShelves } from './physics/parts.js';
 import { createSim } from './physics/sim.js';
 import { pace } from './core/pieces.js';
 import { grain } from './world/grain.js';
-import { newHome, newTypes, opening, pickOf, placeFor, remember, sideOf, trackAfter, typeName, withTrack } from './core/sides.js';
+import { newHome, newPlaces, newTypes, opening, pickOf, placeFor, remember, sideOf, suited, trackAfter, typeName, withTrack } from './core/sides.js';
 import { CAMERAS, cameraKey, nextCamera, savedCamera } from './render/camera.js';
 import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
@@ -69,8 +70,8 @@ function browserStorage() { try { return window.localStorage; } catch { return u
 
 async function start() {
   loading.take();
-  const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars(Object.keys(CARS)), own = saved.cars;
-  newTypes(file.data); newHome(file.data);
+  const ghosts = openGhosts(browserStorage(), key => dirtKey(key, file.data?.custom)), file = openSave(browserStorage(), ghosts.clear), saved = await listSavedCars([...Object.keys(CARS), ...GONE_CARS]), own = saved.cars;
+  newTypes(file.data); newHome(file.data); newPlaces(location.search, file.data);
   const choice = opening(location.search, file.data, own), direct = namesRun(location.search); // direct: straight into the run that the page address names
   onBytes(share => loading.step(0.5 + share * 0.35, 'Loading the car'));
   setTimeout(grain, 50); // it is needed next, and the page only waits for its files meanwhile
@@ -105,7 +106,7 @@ async function start() {
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
   const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
-  const trackLook = o => `${o.props !== false}`; // settings that change what is built
+  const trackLook = o => `${pictureOf(o).lush}`; // what is built differently
   const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
 
@@ -130,7 +131,7 @@ async function start() {
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, data.world));
     await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
-    if (savedCamera(save.opts, sim.state.gm, sim.track.rocks).cockpit) await stage.sit(sim);
+    if (savedCamera(save.opts, sim.state.gm).cockpit) await stage.sit(sim);
     warmed = true;
     begin();
     if (!want.draft && !free) bookends.before();
@@ -160,7 +161,7 @@ async function start() {
     document.body.classList.remove('inmenu');
     rivals.visible = true;
     denting.show(true);
-    camera = savedCamera(sim.save.opts, sim.state.gm, sim.track.rocks);
+    camera = savedCamera(sim.save.opts, sim.state.gm);
     controls();
     pause(false);
   }
@@ -169,6 +170,7 @@ async function start() {
     touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch, camp: sim.hasCamp });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
+  const ghostSays = () => `GHOST: ${!sim.ghost.on ? 'OFF' : sim.state.ghost ? 'ON' : `ON, NO BEST ${sim.track.open ? 'RUN' : 'LAP'} YET`}`;
   function pause(on) {
     paused = on;
     live.toggle(false);
@@ -176,7 +178,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ...(crawling.camping.on && { camp: 'PACK UP' }) } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', ...(sim.ghost.can ? ['ghost'] : []), 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ghost: ghostSays(), ...(crawling.camping.on && { camp: 'PACK UP' }) } });
   }
   function results({ done }) {
     paused = true;
@@ -226,7 +228,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
@@ -258,7 +260,11 @@ async function start() {
         console.info(e);
         ask({ title: 'That car could not be loaded', detail: Object.hasOwn(own, id) ? e.message : NOT_HERE, cancel: '' });
       }
-      if (mine === picking) { menu.busy = ''; menu.redraw(); }
+      if (mine !== picking) return;
+      const fits = suited(sim.garage, choice, sim.tracks.good);
+      if (fits !== choice) game.pick(fits); // the F1 car does not drift
+      menu.busy = '';
+      menu.redraw();
     },
     /** What was picked last on this side, 'on' or 'off' the road. now: drive it at once. */
     async take(side, now) {
@@ -272,6 +278,7 @@ async function start() {
     ahead: ids => cars.ahead(ids),
     changed() { unsaved = true; },
     dressed(extras) { stage.dress(sim, extras && { ...sim.car, extras }); }, // extras: accessories that are only being looked at
+    steered(gap) { shopping.steers(gap); }, // Ackermann: the car in the shop turns its front wheels
     set(key, value, now) {
       sim.save.opts[key] = value;
       unsaved = true;
@@ -279,6 +286,7 @@ async function start() {
       if (now === 'menus') fitMenus();
       if (now === 'sharpness') setSharpness();
       if (now === 'sound') sounds.set(key, value);
+      if (key === 'ghost' || key === 'ghostDr') sim.ghost.show();
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
     },
     async start() {
@@ -328,7 +336,7 @@ async function start() {
   async function tapped() {
     if (!thumbs()) return;
     const answer = sim.save.opts.steerMode === 'tilt' && tilt.allow(); // before full screen, which can use up the tap
-    goFull(window, sim.save.opts);
+    goFull(window);
     await answer;
     if (noTilt && tilt.works) { noTilt = false; tilt.centre(); if (!menu.open) controls(); }
   }
@@ -350,22 +358,22 @@ async function start() {
     await phoneTest({
       get sim() { return sim; }, get sharp() { return sharp; }, get info() { return renderer.info; }, canvas: screen, renderer, set camera(c) { camera = c; }, get robot() { return robot; }, set robot(r) { robot = r; },
       quick: location.hash === '#test',
-      async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window, sim.save.opts); await open({ practice: false, ...want }); }, redraw(dt = 0) { draw(1, dt, performance.now() / 1000); }, send: reporting.send,
+      async open(want) { flush(); gone = free = true; if (thumbs()) goFull(window); await open({ practice: false, ...want }); }, redraw(dt = 0) { draw(1, dt, performance.now() / 1000); }, send: reporting.send,
       leave() { location.replace(location.pathname + (location.hash === '#test' ? '#test' : '')); if (location.search === '') location.reload(); },
     }, parts);
   }
-  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, sim.save.opts.res)); renderer.setRatio(sharp.ratio, sharp.most); }
+  function setSharpness() { sharp = createSharpness(mostSharp(window.devicePixelRatio, pictureOf(sim.save.opts, isPhone(window)).res)); renderer.setRatio(sharp.ratio, sharp.most); }
 
   let sitting; // the driver's seat is being made ready
   function take(next) {
     camera = next;
-    const { rocks } = sim.track;
-    if (rocks || !camera.around) sim.save.opts[cameraKey(sim.state.gm, rocks)] = camera.id;
+    if (!camera.around) sim.save.opts[cameraKey(sim.state.gm)] = camera.id;
     unsaved = true;
     if (paused) { panel.label('camera', `CAMERA: ${camera.name}`); draw(1, 0, performance.now() / 1000); } else { hud.toast({ text: `CAMERA: ${camera.name}` }); crawling.explain(); seating.explain(); }
   }
 
   press = {
+    ghost() { sim.ghost.on = !sim.ghost.on; unsaved = true; panel.label('ghost', ghostSays()); },
     ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },
@@ -424,8 +432,7 @@ async function start() {
   }
   const loop = createLoop(dt => {
     if (robot) { advance(dt, robot.hands(sim)); return; }
-    const now = touch.read(), staging = sim.state.dg && sim.state.dg.left == null && touch.oneBar;
-    advance(dt, mergeInput(keys.read(), pad.read(), staging ? stagingInput(now) : now));
+    advance(dt, mergeInput(keys.read(), pad.read(), touch.read()));
   });
   blockZoom(window, () => touch.on && !paused);
   secondFinger(window);
@@ -447,10 +454,10 @@ async function start() {
     const { state, params, save } = sim;
     blendPose(before, after, blend, pose);
     rivals.update(blend, pose);
-    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, shot: params.kit.shot, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
-    const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed, boosting: state.boosting }, pose);
+    hud.update(state, { track: sim.track, save, maxSpeed: params.maxSpeed, others: rivals, view: sim.cam.yaw, engine: sounds.sound.revs.share, dials: camera.cockpit && !stage.cockpit?.own, aids: sim.aids }, dt);
+    const seen = Object.assign({ len: state.car.len, h: state.car.h, maxSpeed: params.maxSpeed }, pose);
     const view = bookends.view(stage.look(sim, seen, { camera, zoom: save.opts.zoom, time, around: crawling.frame(dt), driver: seating.now }, dt), pose, dt);
-    view.roll = tilt.horizon(tilting() && !camera.top, opts(), dt);
+    view.roll = tilt.horizon(tilting(), opts(), dt);
     view.ride = !calm;
     denting.update(dt);
     stage.draw(sim, pose, view, dt, sounds.sound);

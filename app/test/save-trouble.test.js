@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { cleanSave } from '../src/core/clean-save.js';
 import { choose } from '../src/core/choose.js';
 import { openGhosts } from '../src/core/ghosts.js';
+import { FRESH } from '../src/core/new-grip.js';
 import { endRun } from '../src/core/results.js';
 import { BACKUP_KEY, LIVE_KEY, SAVE_KEY, openSave } from '../src/core/save.js';
 import { listSavedCars } from '../src/core/saved-cars.js';
@@ -26,7 +27,6 @@ function drive(save) {
   assert.match(sim.garage.paint, /^#/);
   sim.garage.figures();
   for (const s of sim.tuning.sliders()) assert.ok(Number.isFinite(s.value), s.def.k);
-  sim.tuning.next();
   sim.tuning.suggestName();
   for (const mode of ['drift', 'ta', 'race']) {
     sim.start({ car, track: 'fair', mode });
@@ -44,7 +44,8 @@ test('saves of all sixteen older versions open with their progress, and drive', 
   assert.equal(Object.keys(OLD).length, 16);
   for (const [version, old] of Object.entries(OLD)) {
     const { data: s } = openSave(storage({ [LIVE_KEY]: text(old) }));
-    for (const k of ['credits', 'up', 'best', 'color', 'colorBy', 'raceWins', 'recentT', 'tune', 'tuneBy', 'lookBy', 'presets', 'gm']) assert.deepEqual(s[k], old[k], `${version} ${k}`);
+    for (const k of ['credits', 'up', 'color', 'colorBy', 'raceWins', 'recentT', 'tune', 'tuneBy', 'lookBy', 'presets', 'gm']) assert.deepEqual(s[k], old[k], `${version} ${k}`);
+    assert.deepEqual({ ...s.best, ...s.beforeZones?.best }, old.best || {}, `${version} best`);
     assert.deepEqual(s.before53, { laps: old.laps, bestT: old.bestT, ta: old.ta, lb: old.lb }, version);
     drive(s);
   }
@@ -57,17 +58,16 @@ test('a save from before v2.0 is brought along, as v4.8 does', () => {
 });
 
 test('one damaged value never stops the game, and costs nothing else', () => {
-  const good = { ...OLD['4.8'], from48: 1, grip53: 1 }, bad = {
+  const good = { ...OLD['4.8'], from48: 1, ...FRESH }, bad = {
     color: [null, {}, 7], v40d: ['x', 5], 'opts.time': [null, 'x', {}, -5], 'opts.zoom': ['x', 1e300], 'tune.grip': ['x', {}], 'up.engine': ['x', {}], 'best.mustang|fair': ['x', {}],
     'presets.mustang': ['x', 5, {}, [null], [{}], ['x'], [{ n: 5 }]], 'gm.diff': ['x', 5, {}], 'gm.taLaps': [-1, 1e300, 'x'], 'laps.mustang|fair': [5, {}, { t: 'x' }, { t: 60, sp: 'x' }], 'wx.sky': [7], tuneBy: [[], 'x'], recentT: ['x', [null]], lb: [[], { 'ta|fair|3': [{ t: -1 }, null] }],
   };
-  const REFUND = Object.values(OLD['4.8'].up).flatMap(n => Array.from({ length: n }, (_, l) => Math.round(15 * (l + 1) ** 1.8) * 10)).reduce((a, b) => a + b, 0); // what v4.8 charged for its upgrades
   for (const [path, values] of Object.entries(bad)) for (const v of values) {
     const s = structuredClone(good), keys = path.split('.'), last = keys.pop();
     keys.reduce((o, k) => o[k], s)[last] = v;
     const file = openSave(storage({ [SAVE_KEY]: text(s) })), sim = drive(file.data);
-    assert.ok(sim.save.credits >= good.credits, path);
-    if (path !== 'up.engine') assert.ok(sim.save.up === undefined && sim.save.credits >= good.credits + REFUND, path);
+    assert.equal(sim.save.credits, good.credits, path);
+    if (path !== 'up.engine') assert.equal(sim.save.up, undefined, path);
   }
 });
 
@@ -76,7 +76,7 @@ test('nothing changes in a save that is not damaged, whatever else is in it', ()
 });
 
 test('a save that was cut off: the one from before this visit takes its place', () => {
-  const s = storage({ [SAVE_KEY]: '{"credits":700,"from48":1,"grip53":1}', [LIVE_KEY]: '{"credits":5}' }), first = openSave(s);
+  const s = storage({ [SAVE_KEY]: text({ credits: 700, from48: 1, ...FRESH }), [LIVE_KEY]: '{"credits":5}' }), first = openSave(s);
   first.write({ ...first.data, credits: 800 });
   first.write({ ...first.data, credits: 900 });
   assert.equal(JSON.parse(s[BACKUP_KEY]).credits, 700);
@@ -90,7 +90,7 @@ test('a save that was cut off: the one from before this visit takes its place', 
 });
 
 test('two tabs: what is won in one is not wiped out by the other', () => {
-  const start = { credits: 1000, from48: 1, grip53: 1, raceWins: 1, best: { a: 10, b: 5 }, drag: { a: 11 }, up: {}, laps: { a: { t: 60, sp: [20] } }, lb: { x: [{ t: 60, d: 1, cid: 'm' }] }, custom: { t1: { name: 'one' }, t2: { name: 'two' } }, stats: { rolls: 1 }, opts: { vol: 1, zoom: 1 }, wx: { sky: 'clear', tod: 'day' }, presets: { m: [{ n: 'P', t: {} }] } };
+  const start = { credits: 1000, from48: 1, ...FRESH, raceWins: 1, best: { a: 10, b: 5 }, drag: { a: 11 }, up: {}, laps: { a: { t: 60, sp: [20] } }, lb: { x: [{ t: 60, d: 1, cid: 'm' }] }, custom: { t1: { name: 'one' }, t2: { name: 'two' } }, stats: { rolls: 1 }, opts: { vol: 1, zoom: 1 }, wx: { sky: 'clear', tod: 'day' }, presets: { m: [{ n: 'P', t: {} }] } };
   const s = storage({ [SAVE_KEY]: text(start) }), [one, two] = [openSave(s), openSave(s)], [a, b] = [structuredClone(one.data), structuredClone(two.data)];
   Object.assign(a, { credits: 1500, raceWins: 2, best: { a: 40, b: 5 }, drag: { a: 10 }, stats: { rolls: 3 } });
   a.laps.a = { t: 55, sp: [18] };
@@ -123,9 +123,9 @@ test('two tabs: what is won in one is not wiped out by the other', () => {
 });
 
 test('a full browser: old ghosts and the backup make room, and a failure is said', () => {
-  const ghost = { t: 60, d: Array(200).fill(1) }, s = storage({ [SAVE_KEY]: '{"credits":1,"from48":1,"grip53":1}', 'frd_next_g|a|b': text(ghost), 'frd_next_g53|a|b': text(ghost), 'frd_g|v48': 'x' }, 1000);
+  const ghost = { t: 60, d: Array(200).fill(1) }, s = storage({ [SAVE_KEY]: '{"credits":1,"from48":1,"grip53":1}', 'frd_next_g53|a|b': text(ghost), 'frd_next_g72|a|b': text(ghost), 'frd_g|v48': 'x' }, 1000);
   const ghosts = openGhosts(s), file = openSave(s, ghosts.clear), big = { credits: 2, more: 'x'.repeat(700) };
-  assert.equal(s['frd_next_g|a|b'], undefined, 'ghosts that nothing reads any more go at once');
+  assert.equal(s['frd_next_g53|a|b'], undefined, 'ghosts that nothing reads any more go at once');
   assert.ok(ghosts.load('a|b'));
   assert.equal(file.write(big), true);
   assert.equal(JSON.parse(s[SAVE_KEY]).credits, 2);

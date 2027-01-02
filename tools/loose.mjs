@@ -1,5 +1,5 @@
 // Which of the solid things of each track give way when a car hits them (physics/smash.js, docs/destructible.md): writes `loose` and `fell` into app/data/colliders/<track>.json, and `loose` into app/data/venues/<track>.json.
-//   node tools/loose.mjs [track ...]   after a change to scenery, and after golden.mjs, survey/solid.mjs, circuits/solid.mjs, dirt-test-solid.mjs or venues.mjs, which write the files without them. All tracks: about 1 min; --check only compares
+//   node tools/loose.mjs [track ...]   after a change to scenery, and after survey/solid.mjs, circuits/solid.mjs, dirt-test-solid.mjs or venues.mjs, which write the files without them. All tracks: about 1 min; --check only compares
 // What the pieces of scenery in the venue files are, by name, is in PIECES below; the builders in world/build/ say it for theirs (loose() and looseWall() in capture.js).
 import fs from 'node:fs';
 import { data } from '../app/test/load.js';
@@ -8,6 +8,7 @@ import { KINDS } from '../app/src/physics/smash.js';
 import { keepPeople } from '../app/src/world/build/capture.js';
 import * as countryside from '../app/src/world/build/countryside.js';
 import { buildWorld } from '../app/src/world/build/scene.js';
+import { isReversed, placeOf } from '../app/src/core/layouts.js';
 import { packLoose } from '../app/src/core/join-solid.js';
 import { fellOf } from '../app/src/world/solid.js';
 import { arrived, setFor } from '../app/src/world/grown.js';
@@ -26,16 +27,16 @@ const FOOT = 0.75; // of what stops a car nowhere yet, so much of its width coun
 const args = process.argv.slice(2), check = args.includes('--check'), names = args.filter(a => !a.startsWith('--')), sim = createSim(data), all = {};
 let wrong = 0;
 for (const key of Object.keys(data.colliders)) {
-  if (names.length && !names.includes(key)) continue;
+  if (names.length ? !names.includes(key) && !names.includes(placeOf(key)) || isReversed(key) : key === 'fair' || isReversed(key)) continue; // that one is only for the tests
   sim.start({ car: 'f150_raptor_r', track: key, mode: key === 'drag' ? 'drag' : 'drift' });
-  const T = sim.track, venue = fs.existsSync(new URL(`venues/${key}.json`, folder)) && json(`venues/${key}.json`), set = setFor(T.theme, key), file = json(`colliders/${key}.json`);
-  const world = buildWorld({ key, track: T, pad: sim.pad, zones: key !== 'drag', woods: set === 'woods', groves: set !== 'woods' && set, dressed: venue || (T.circuit ? {} : undefined), countryside });
+  const T = sim.track, venue = fs.existsSync(new URL(`venues/${placeOf(key)}.json`, folder)) && json(`venues/${placeOf(key)}.json`), set = setFor(T.theme, key), file = json(`colliders/${key}.json`);
+  const world = buildWorld({ key, track: T, pad: sim.pad, woods: set === 'woods', groves: set !== 'woods' && set, dressed: venue || (T.circuit ? {} : undefined), countryside });
   if (world.solid.b.length !== file.b.length || world.solid.c.length !== file.c.length) throw new Error(`${key}: the scenery is not that of its collider file`);
   const { loose, fell } = { loose: world.loose, fell: fellOf(world) };
   save(key, `colliders/${key}.json`, file, { ...packLoose(loose), fell });
   const count = {}; for (const l of loose) count[l[0]] = (count[l[0]] || 0) + (l.length < 8 ? l[2] - (l[6]?.length || 0) : 1);
   if (fell) count.trees = Object.keys(fell.c || {}).length + (fell.t || []).filter(Boolean).length;
-  if (venue) {
+  if (venue && key === placeOf(key)) {
     const own = []; let nb = 0, nc = 0;
     venue.things.forEach(([k, x, y, a, size = 1], thing) => {
       const [group, name] = venue.names[k].split('/'), m = (all[group] ||= json(`scenery/${group}.json`)).models[name], k1 = size * M, theirs = (list, from, [px, py]) => list[from] && Math.abs(Math.hypot(list[from][0] - x, list[from][1] - y) - Math.hypot(px, py) * k1) < 0.3; // some small ones stop nobody and have none in the file

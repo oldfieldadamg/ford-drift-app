@@ -11,6 +11,7 @@ import { createCar } from '../src/render/car.js';
 import { carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 import { blendPose, readPose } from '../src/render/pose.js';
+import { wrapPi } from '../src/physics/util.js';
 
 const close = (a, b, by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= by, `${a} is not ${b}`));
 const CLOSE = CAMERAS.find(c => c.id === 4);
@@ -51,22 +52,36 @@ test('the close camera stays above the roof, and follows the slide by 55%', () =
   const v = moveCamera(cam, at({ h: 20 }), { camera: CLOSE }, 1 / 60);
   close(v.eye, [942, 29, 500]);
   close([v.target[1]], [15]);
-  for (let i = 0; i < 600; i++) moveCamera(cam, at({ sp: 200, vx: 0, vy: 200 }), { camera: CLOSE }, 1 / 60);
-  close([cam.yaw], [Math.PI / 2 * 0.55]);
+  for (let i = 0; i < 600; i++) moveCamera(cam, sliding(35, 200), { camera: CLOSE }, 1 / 60);
+  close([cam.yaw], [35 * RAD * 0.55]);
 });
 
-test('top-down looks straight down on the car, with the track the same way up all the time', () => {
-  const v = moveCamera({ yaw: 1, shake: 0 }, at({ vx: 100, z: 30, gh: 30 }), { camera: CAMERAS.find(c => c.top), hills: { height: () => 0, wall: () => false } }, 1 / 60);
-  close(v.eye, [1000, 590, 500.01]);
-  close(v.target, [1015, 30, 500]);
-  assert.deepEqual(v.up, [0, 0, -1]);
+const RAD = Math.PI / 180, sliding = (slip, sp, a = 0) => at({ a, sp, vx: Math.cos(a + slip * RAD) * sp, vy: Math.sin(a + slip * RAD) * sp });
+
+// Up to 7.2's first test version the camera followed the slide only above 15.4 mph, all at once. A tight drift is just that fast, so it kept swinging from behind the car to its side and back (Adam, Jan 1).
+test('in a tight drift the camera stays behind the car, however the speed goes up and down', () => {
+  for (const [slip, turn] of [[-35, 60], [-45, 60], [40, -75]]) {
+    const cam = { yaw: 0, shake: 0 }, off = []; let a = 0;
+    for (let t = 0; t < 12; t += 1 / 60) { a += turn * RAD / 60; moveCamera(cam, sliding(slip, 70 + 10 * Math.sin(t * 2.5), a), { camera: CLOSE }, 1 / 60); if (t > 4) off.push(Math.abs(wrapPi(a - cam.yaw)) / RAD); }
+    assert.ok(Math.max(...off) - Math.min(...off) < 8, `slide ${slip}: ${Math.min(...off).toFixed(0)} to ${Math.max(...off).toFixed(0)} degrees off the tail`);
+    assert.ok(Math.max(...off) < 34, `slide ${slip}: ${Math.max(...off).toFixed(0)} degrees off the tail`);
+  }
+  const jumps = (way, list) => { let last, most = 0; for (const x of list) { const cam = { yaw: 0, shake: 0 }; moveCamera(cam, way(x), { camera: CLOSE }, 1 / 60); if (last != null) most = Math.max(most, Math.abs(cam.yaw - last) / RAD); last = cam.yaw; } return most; };
+  assert.ok(jumps(sp => sliding(45, sp), Array.from({ length: 300 }, (_, i) => i)) < 0.05, 'no speed at which it changes its mind');
+  assert.ok(jumps(slip => sliding(slip, 200), Array.from({ length: 361 }, (_, i) => i - 180)) < 0.2, 'nor an angle, also when the car goes backwards');
+});
+
+test('a car that spins does not leave the camera at its side, and one that slides deeply is still seen from behind', () => {
+  const cam = { yaw: 0, shake: 0 }; let a = 0; for (let t = 0; t < 4; t += 1 / 60) { a += 150 * RAD / 60; moveCamera(cam, at({ a, sp: 20, vx: 20 }), { camera: CLOSE }, 1 / 60); }
+  assert.ok(wrapPi(a - cam.yaw) / RAD < 32, `${(wrapPi(a - cam.yaw) / RAD).toFixed(0)} degrees behind a spin of 150 a second`);
+  const deep = { yaw: 0, shake: 0 }; for (let i = 0; i < 600; i++) moveCamera(deep, sliding(80, 200), { camera: CLOSE }, 1 / 60); assert.ok(deep.yaw / RAD < 31, `${(deep.yaw / RAD).toFixed(0)} degrees`);
 });
 
 test('Drift and the other modes remember their own camera', () => {
   assert.deepEqual([savedCamera({}, 'drift').id, savedCamera({}, 'ta').id], [0, 4]);
-  assert.deepEqual([savedCamera({ camDr: 2, camGr: 3 }, 'drift').id, savedCamera({ camDr: 2, camGr: 3 }, 'race').id], [2, 3]);
+  assert.deepEqual([savedCamera({ camDr: 4, camGr: 3 }, 'drift').id, savedCamera({ camDr: 4, camGr: 3 }, 'race').id], [4, 3]);
+  assert.deepEqual([savedCamera({ camDr: 1 }, 'drift').id, savedCamera({ camGr: 2 }, 'race').id], [0, 4]); // HIGH and TOP-DOWN are gone
   assert.equal(savedCamera({ camDr: 5 }, 'drift').id, 0); // 5.0's DRONE
-  assert.deepEqual([savedCamera({}, 'ta', true).id, savedCamera({ camCr: 3, camGr: 1 }, 'ta', true).id], [5, 3]); // on a rock trail
   const visits = low => { const seen = new Set(); for (let c = CAMERAS[0]; !seen.has(c); c = nextCamera(c, low)) seen.add(c); return seen; };
   assert.equal(visits(true).size, CAMERAS.length);
   assert.deepEqual(CAMERAS.filter(c => !visits(false).has(c)).map(c => c.name), ['PAN-AROUND']); // only with a low range

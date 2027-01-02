@@ -12,27 +12,28 @@ import { createDrifter } from './drifter.js';
 import { buildOwn } from '../src/world/solid.js';
 import { data, live, seeded } from './load.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
+import { MADE_UP } from '../src/physics/parts.js';
 
 export const DT = 1 / 120;
 export const DRIVES = ['lap', 'race', 'slide', 'tandem', 'thumb', 'wild', 'strip', 'odd'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const CARS = ['mustang', ...Object.keys(data.cars)], DRAWN = Object.fromEntries(Object.entries(live.tracks.tracks).map(([id, t]) => [id, t.spec])); // DRAWN: from the Track Builder
-const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec, true).colliders])) } };
-const ENDLESS = ['endlessdunes', 'endlesstrail', 'endlessrockies'], TRACKS = [...Object.keys(files.colliders), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'rocktrail', 'river', 'park', 'owndirt', ...ENDLESS];
+const files = { ...data, colliders: { ...data.colliders, ...Object.fromEntries(Object.entries(DRAWN).map(([id, spec]) => [id, buildOwn(id, spec).colliders])) } };
+const ENDLESS = ['endlessdunes', 'endlesstrail', 'endlessrockies'], TRACKS = [...Object.keys(files.colliders).filter(t => t !== 'fair'), ...ENDLESS], OFFROAD = ['offroad', 'dirttest', 'proving', 'park', 'owndirt', ...ENDLESS];
 
-const PADS = ['skid', 'motorlandsp'], MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
+const MODES = { lap: 'ta', race: 'race', slide: 'drift', tandem: 'tandem', strip: 'drag' };
 export function listRuns({ drives = DRIVES, only = [] } = {}) {
   const cars = CARS.filter(c => only.includes(c)), tracks = TRACKS.filter(t => only.includes(t)), runs = [];
   const missing = only.filter(n => !cars.includes(n) && !tracks.includes(n));
   if (missing.length) throw new Error(`Unknown: ${missing.join(', ')}. Cars: ${CARS.join(', ')}. Tracks: ${TRACKS.join(', ')}`);
   for (const drive of drives) for (const track of tracks.length ? tracks : TRACKS) for (const car of cars.length ? cars : CARS) {
     if ((drive === 'strip' && track !== 'drag') || (track === 'drag' && !['strip', 'thumb', 'wild', 'odd'].includes(drive)) || (drive === 'tandem' && !v39Ok(track))) continue;
-    if (PADS.includes(track) && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
+    if (track === 'skid' && ['lap', 'race', 'slide'].includes(drive)) continue; // no way round: only thumb and wild
     if (OFFROAD.includes(track) && !['f150_raptor_r', 'ford_bronco_4dr_2022'].includes(car)) continue; // dirt is for trucks and SUVs only
-    if (['river', 'park'].includes(track) && !CRAWLERS[car]) continue; // only trucks with a low range
+    if (track === 'park' && !CRAWLERS[car]) continue; // only trucks with a low range
     if (track === 'park' && ['lap', 'race'].includes(drive)) continue; // 2 miles at a truck's pace take longer than a run here; park.test.js drives them
-    if (['rocktrail', ...ENDLESS].includes(track) && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
-    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['rocktrail', 'river', 'park', ...ENDLESS].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(PADS.includes(track) && mode !== 'drift')) runs.push({ drive, car, track, mode });
+    if (ENDLESS.includes(track) && !(CRAWLERS[car] && ['thumb', 'wild', 'odd'].includes(drive))) continue; // only trucks with a low range, and no driver here knows how to crawl
+    for (const mode of MODES[drive] ? [MODES[drive]] : track === 'drag' ? ['drag'] : ['park', ...ENDLESS].includes(track) ? ['ta'] : ['wild', 'odd'].includes(drive) ? ['drift', 'race', 'ta'] : ['drift', 'race']) if (!(track === 'skid' && mode !== 'drift')) runs.push({ drive, car, track, mode });
   }
   return runs;
 }
@@ -110,9 +111,12 @@ function wild(sim, dice) {
 }
 
 function dragging(sim, dice) { // stages, leaves at some moment, keeps the lane roughly
-  const c = sim.state, late = 0.05 + dice() * 0.5, red = dice() < 0.15;
+  const c = sim.state, late = 0.05 + dice() * 0.5, red = dice() < 0.15, hot = dice() < 0.3 ? 0 : dice() * 12; let burnt = 0; // s of burnout, far too long at times
   return () => {
-    const d = c.dg, go = red ? d.clk > d.stageT + 0.3 : d.green != null && d.clk > d.green + late;
+    const d = c.dg;
+    if (d.phase === 'box') { burnt += 1 / 120; return { steer: 0, throttle: burnt < hot || !hot ? 1 : 0, brake: burnt < hot ? 1 : 0 }; }
+    if (d.phase === 'roll') return { steer: 0, throttle: 0, brake: 0 };
+    const go = red ? d.clk > d.stageT + 0.3 : d.green != null && d.clk > d.green + late;
     if (sim.manual && d.left != null && c.v4pS.x > 0.93) sim.shift(1);
     return { steer: clamp((d.y0 - c.y) * 0.01 - c.a * 3, -1, 1), throttle: 1, brake: go ? 0 : 1, boost: go && dice() < 0.5 };
   };
@@ -154,7 +158,7 @@ export function runOne(run, { seed = 1, long = 1, angle, onStep } = {}) {
     if (run.drive === 'odd') { // every slider at one end or somewhere between, and any wheels driven
       sim.save.driveBy = { [run.car]: ['rwd', 'fwd', 'awd'][Math.floor(dice() * 3)] };
       const here = sim.tuning.sliders().map(x => x.def.k);
-      for (const d of PARAM_DEFS) if (here.includes(d.k) || d.k === 'stability') { const how = dice(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + dice() * (d.max - d.min)); }
+      for (const d of PARAM_DEFS) if (here.includes(d.k) || MADE_UP.includes(d.k)) { /* those are gone, but keep the dice in step */ const how = dice(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + dice() * (d.max - d.min)); }
       const set = seeded(seedOf(run, seed) ^ 4321); // the set-up sliders of road cars have dice of their own, as the aids below
       for (const d of sim.tuning.sliders().map(x => x.def).filter(d => SETUP_KEYS.includes(d.k))) { const how = set(); sim.tuning.set(d.k, how < 0.35 ? d.min : how < 0.7 ? d.max : d.min + set() * (d.max - d.min)); }
       sim.tuning.save('Odd');

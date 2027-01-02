@@ -14,6 +14,8 @@ Every height, soil, tree, rock and log is a formula of the place and of one whol
 | `physics/endless-rockies.js`, `endless-network.js`, `endless-mines.js`, `roam.js` | the Rockies: mountains and what grows, the trails, mines and cabins, what was found |
 | `physics/endless-kit.js` | chance and soft bumps from the seed |
 | `physics/trip.js` | what is counted |
+| `world/endless/tile.js`, `view.js` | one tile as points; how each place is drawn. Without a screen, for the game and the helper |
+| `world/endless/crew.js`, `helper.js` | the helper on a thread of its own, see "A second processor core" |
 | `world/endless/ground.js` | the picture: square tiles of 8 to 512 m, small near the truck |
 | `world/endless/look.js` | colours, grass, logs, stones, posts and the mile signs (every quarter of a mile, letters of small squares, `world/build/waymarks.js`). `mark` on a colour is the place across the trail, for its edges and wheel tracks (`world/trail-marks.js`) |
 | `world/endless/index.js` | trees, grass and shade that go along |
@@ -21,7 +23,7 @@ Every height, soil, tree, rock and log is a formula of the place and of one whol
 Both are loaded when opened; `physics/endless-door.js` and `world/endless-door.js` stand in for them. A script that starts one calls `openEndless()` first (`test/load.js` does).
 
 - **The run begins near the corner of the map**, not in its middle. A graphics card keeps about seven digits: at 6 km a point is right to half a millimetre, at 40 km to 4 mm, and photo textures and shadows start to shimmer.
-- **Tiles.** One set of points, 420 places of 33 x 33 points, written over again and again. A tile splits when the truck is nearer than 1.5 times its size. Skirts close the gaps between large and small tiles. New ones get 2.5 ms a picture. Measured in Node: 1 ms a picture on average, 8 ms at worst; the start takes 0.5 s.
+- **Tiles.** 420 places (460 in the Rockies) of 33 x 33 points, written over again and again. A tile splits when the truck is nearer than 1.5 times its size. Skirts close the gaps between large and small tiles. They are made by the helper, see "A second processor core". Measured in Node: 1 ms a picture on average, 8 ms at worst; the start takes 0.5 s.
 - The finest tiles (25 cm between points) only lie along the trail. Dunes need no more than 50 cm.
 - **In a browser:** 35 to 37 draws, 360,000 to 450,000 triangles (limit 520,000). Not measured on a phone.
 
@@ -66,9 +68,9 @@ Free roam (Adam, Dec 29: "a free roam endless Rocky Mountain thing would be cool
 | Trees end | about 11,700 ft, small and bent below that | about 3,600 m or 11,800 ft in the northern San Juans (USGS Professional Paper 1782; its summary can be read as 3,460 to 3,660 m) |
 | Length | 0.2 to 2.7 miles, about 0.9 | Holy Cross City 4.4, Imogene 11.9 miles: ours are shorter, so that there is more to find |
 
-Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps.com (Imogene Pass), trail4runner.com (Black Bear Pass). Season: late September, so the aspens are gold. Own choices, not judged by Adam: names, season, ratings, credits.
+Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps.com (Imogene Pass), trail4runner.com (Black Bear Pass). Season: late September, so the aspens are gold. Own choices, not judged by Adam: names, season, ratings.
 
-**Finding trails** (`roam.js`, `save.roam`): a trail is found after 45 m on it and finished once all of its 16 parts were driven, in any order and on any day. The map shows trails not found yet dashed, found ones white, finished ones green. 20 credits times the rating for finding, 60 for finishing, 100 a mile. The mountains stay until the player asks for NEW MOUNTAINS (DRIVE page), and the next run begins at the junction passed last. A `?seed=` in the address counts for that run only.
+**Finding trails** (`roam.js`, `save.roam`): a trail is found after 45 m on it and finished once all of its 16 parts were driven, in any order and on any day. The map shows trails not found yet dashed, found ones white, finished ones green. The mountains stay until the player asks for NEW MOUNTAINS (DRIVE page), and the next run begins at the junction passed last. A `?seed=` in the address counts for that run only.
 
 **Caves and tunnels** (Adam picked "Caves in the Rockies" on Dec 29). Two kinds: a **tunnel** on the way between two junctions, natural or dug by miners, and a **crystal cave**, a dead end with a hall. About one trail in six has one, 90 to 215 m long; in five of six mountains tried the first is 200 to 470 m from the start.
 
@@ -76,12 +78,11 @@ Sources: trailsoffroad.com (2651 Black Bear Pass, 1872 Holy Cross City), onxmaps
 - *Two heights at one place.* The mountain keeps its own (`land.open`, `T.endless.outside`: for the picture of the ground, trees, grass). `T.endless.under` is the cave the truck is in. Only while it is set do `height()` and `ground()` mean the cave's floor. `go(x, z, h)`, called in each step from `roam.js`, sets it at a mouth by place and height, so a truck on top of the mountain stays there.
 - *Picture* (`world/endless/caves.js`): one mesh a cave, made bit by bit within 330 m, with the daylight and the light of crystals and lamps worked out for each point (`den`). `MOUTH_CUT` in `surface.js` cuts the hole into the hillside. From outside only the first 34 m of stones and half the rings are drawn; deep inside nothing outside is drawn and the way out is a bright card.
 - *Light:* `dark` goes from 0 to 1 over 15 m, by truck and camera. `dim()` in `stage.js` and `renderer.js` turns down sun, sky, haze and reflections, adds the colour of the crystals nearby, and turns the lamps on.
-- *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof. TOP-DOWN becomes the close chase camera in there.
-- *Counts:* 150 credits on top for finishing a trail that goes underground.
+- *Camera:* `room()` of the cave, through `hills.cave` in `camera.js`: closer and lower, and kept off walls and roof.
 - *Trap:* no ruts from 4 m before a mouth on (`ground()` gives depth 0). The net of the soft ground takes its height from a picture seen from above, which is the mountain there, and stood up as spikes.
 - After a change: `node --test app/test/endless-caves.test.js app/test/endless-rockies.test.js`, then look at a mouth from outside and inside.
 
-Own choices, not judged by Adam: how many there are, sizes, colours of the crystals, lanterns that still burn, the credits. Crystals that glow are fantasy, the rest follows real show caves and mine adits only by eye.
+Own choices, not judged by Adam: how many there are, sizes, colours of the crystals, lanterns that still burn. Crystals that glow are fantasy, the rest follows real show caves and mine adits only by eye.
 
 **What the trees and mines are:** the sets `rockies` of `tools/trees/` and `tools/scenery/mines.py`, shared with the park. Mines are drawn in one draw (`world/endless/mines.js`).
 
@@ -117,10 +118,27 @@ What the camera no longer looks at pays for what is further ahead, so there are 
 - **Distance:** metres driven in the dunes; on the trail only progress along it, so circles do not count.
 - **Flip:** the roof points down by more than 120 degrees from upright. The next one counts after the truck was within 53 degrees of upright, so rocking on the roof is one flip and three rolls down a dune are three.
 - **Airtime** (dunes): all four wheels off the ground, body too, for 0.15 s or longer. Shorter hops over whoops do not count.
-- Bests of each figure for every truck: `save.trips['car|track']` = `{ far, avg, flips, air, longest }`, miles, mph and seconds. An average counts from one mile on. 100 credits a mile. No online boards.
+- Bests of each figure for every truck: `save.trips['car|track']` = `{ far, avg, flips, air, longest }`, miles, mph and seconds. An average counts from one mile on. No online boards.
 
 ## Simulated trucks
 
 Trail, 4 minutes at 14 mph between obstacles, four seeds, up to 6 km out: 8 to 11.5 mph on average, never stuck. Dunes, 150 s: 30 mph on average with 1 to 4 s of airtime by the easy way; straight at the crests at 50 mph 42 to 44 mph, 20 to 22 s of airtime, longest flight 1.8 s, one flip in two runs.
 
 After a change: `node --test app/test/endless.test.js app/test/endless-rockies.test.js app/test/endless-caves.test.js`, `node tools/track-cards.mjs`, `node tools/drive-next.mjs endlessdunes endlesstrail endlessrockies`.
+
+## A second processor core (Jan 2027)
+
+Adam, Jan 1, 2027: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Drawing the Rockies takes only 10 to 20% longer than the off-road park, which ran well on the same phone (software renderer, upright phone), so the cause was elsewhere. Two things were found:
+
+1. **Our own work.** One tile of the Rockies takes about 8 ms on a cloud computer, all trails around the truck 4.5 s, three quarters of it the search for the way (`findWay()`). The budgets for both were milliseconds in every picture, so a quick phone spent them as well, for the first minutes of each run and again with every valley.
+2. **Copies on an iPhone.** Safari draws with ANGLE on Metal. In its source (`VertexArrayMtl.mm`, `BufferMtl.mm`): a buffer that is changed while the graphics card still reads it is copied as a whole, and an attribute that does not start at a multiple of four bytes is written anew for every point of its buffer after each change. All of the endless ground was one buffer of 1.15 million points, and `phase` began at byte 3. Tracks that never change pay this once.
+
+What is done since:
+
+- `helper.js` has the same mountains from the same seed in a worker. The game asks for tiles (`ask()`, the most urgent first) and copies at most two in a picture. The helper also looks for the ways of the trails up to `NEXT` = 4,600 m and sends them with the boxes in which the ground has changed. The game only builds the trails up to `BUILT` = 1,400 m from those ways. Order in the helper: missing tiles, tiles near the truck with a new trail, trails, tiles further off with a new trail, so that these are made anew once and not for every trail.
+- Without a worker, or when it fails, `ground.js` and `index.js` do all of it themselves as before. After a jump (RECOVER far away) the game makes the ground at once, and the helper makes what is further off again.
+- The ground is in pages of 48 tiles (16-bit index, shared), what stands on it in pages of 28 cells. Small and large tiles have pages of their own, near pages are drawn first (`rank()`). `phase` has four bytes of its own.
+
+**Measured** on a cloud computer, drawing switched off, a Bronco along a trail at 13 mph, 1,600 pictures: our own work per picture 9.6 > 5.0 ms on average, 99 of 100 pictures below 25 > 9 ms; the Endless Trail 5.1 > 5.0. What an iPhone would copy per picture 11.1 > 1.9 MB, points written anew 473,000 > 0 (both worked out from the calls, not measured on one). Draws 67 > 80. Pictures at three places are the same. Put along a trail at 40 mph, the finest tile was under the truck in every picture. **Not measured on a phone.**
+
+Left out: leaving tiles away that lie behind a hill. They cost only their points, which a phone's graphics card does in a fraction of a millisecond.

@@ -4,9 +4,9 @@ import { isIOS } from './device.js';
 const installed = page => !!(page.navigator.standalone || page.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 
 /** Call straight from a tap. */
-export function goFull(page, opts) {
+export function goFull(page) {
   const { document: d } = page, root = d.documentElement;
-  if (opts.fs === false || d.fullscreenElement || d.webkitFullscreenElement) return;
+  if (d.fullscreenElement || d.webkitFullscreenElement) return;
   try {
     if (d.fullscreenEnabled) root.requestFullscreen({ navigationUI: 'hide' }).then(() => page.screen.orientation?.lock?.('landscape').catch(() => {}), () => {});
     else if (d.webkitFullscreenEnabled) root.webkitRequestFullscreen(); // older iPads

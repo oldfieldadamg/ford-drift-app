@@ -22,7 +22,7 @@ export async function open(site) {
       page.on('pageerror', e => console.log(job.n, String(e)));
       page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|404/i.test(m.text())) console.log(job.n, m.text().slice(0, 300)); });
       await page.route(u => /googleapis/.test(u.hostname), r => r.abort());
-      await page.addInitScript(save => { if (!localStorage.ford_racing_drift_next) localStorage.ford_racing_drift_next = JSON.stringify(save); }, { credits: 1, ...job.save, opts: { line: 'off', dirt: job.dirt !== false, fps: false, res: 1.5, ambience: job.life !== false, props: job.props !== false, ...job.save?.opts } });
+      await page.addInitScript(save => { if (!localStorage.ford_racing_drift_next) localStorage.ford_racing_drift_next = JSON.stringify(save); }, { ...job.save, opts: { line: 'off', dirt: job.dirt !== false, fps: false, res: 1.5, ambience: job.life !== false, props: job.props !== false, ...job.save?.opts } });
       await page.goto(`http://127.0.0.1:${server.address().port}/?track=${job.track}&car=${job.car}&mode=${job.mode || 'ta'}&sky=${job.sky || 'clear'}&tod=${job.tod || 'golden'}#test`);
       await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 180000 });
       await page.addStyleTag({ content: 'body>*:not(canvas){visibility:hidden!important}' });
@@ -40,6 +40,7 @@ export async function open(site) {
         for (const b of c.bots || []) { b.x += 1e5; }
         c.braking = false; c.parts.length = 0; c.sp = 0;
       }, job);
+      await page.waitForFunction(() => { const { people } = game.stage.track; return !people?.meshes.length || people.crowd; }, null, { timeout: 120000 }); // they come after the track
       for (let k = 0; k < 26; k++) { await page.evaluate(() => { game.drawOnce(0.1); }); await page.waitForTimeout(k < 5 ? 700 : 60); }
       return page;
     },

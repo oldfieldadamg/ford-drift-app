@@ -19,7 +19,7 @@ Made in December 2026, after a comparison with Strada (github.com/Leonxlnx/Strad
 | `app/src/render/leaves.js` | leaves that drift down, and leaves that the car whirls up from about 30 mph |
 | `app/src/render/glow.js` | on every track: glow, sun rays and slightly darker corners, from a copy of the finished picture at a quarter of its size |
 
-The trees stand exactly where the simple ones stood, so nothing changes for collisions. A broad tree is made smaller where its crown would hang over the road: the camera must see the car. Without the files, or with the setting "Full forest" off, the simple trees are used.
+The trees stand exactly where the simple ones stood, so nothing changes for collisions. A broad tree is made smaller where its crown would hang over the road: the camera must see the car. Without the files, or with picture quality Low, the simple trees are used.
 
 All 23 tracks with trees have grown ones, and so do tracks that a player draws. Colliders are the same with and without them (`app/test/groves.test.js`).
 

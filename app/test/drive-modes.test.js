@@ -9,23 +9,23 @@ const names = sim => sim.tuning.driveModes().filter(m => !m.own).map(m => m.name
 const now = sim => sim.tuning.driveModes().find(m => m.on).name, first = sim => sim.tuning.driveModes().find(m => m.isDefault).name;
 const F1 = 'redbull_rb22_2026', TRUCK = 'f150_raptor_r', degrees = sim => Math.round(sim.lock * 180 / Math.PI);
 
-test('road cars have no Off-road mode, trucks and SUVs have all, the F1 car only Sport / Track', () => {
+test('on asphalt a car slides or grips, on dirt a truck also has Off-road and Dirt, the F1 car only grips', () => {
   const sim = make({});
   for (const car of Object.keys(data.cars)) {
-    sim.choose({ car });
-    assert.equal(names(sim), car === F1 ? 'Sport / Track' : [TRUCK, 'ford_bronco_4dr_2022'].includes(car) ? 'Drift,Off-road,Dirt,Sport / Track,Drag' : 'Drift,Dirt,Sport / Track,Drag', car);
+    for (const mode of ['drift', 'ta', 'race']) { sim.choose({ car, track: 'fair', mode }); assert.equal(names(sim), car === F1 ? 'Grip' : 'Drift,Grip', car); }
   }
+  for (const track of ['offroad', 'dirttest', 'park']) { sim.choose({ car: TRUCK, track, mode: 'ta' }); assert.equal(names(sim), 'Drift,Off-road,Dirt', track); }
   assert.equal(sim.tuning.driveModes().at(-1).key, 'mine');
 });
 
 test('the race type picks the mode, and the start uses it', () => {
   for (const [car, track, mode, want] of [
-    ['mustang', 'fair', 'drift', 'Drift'], ['mustang', 'depot', 'tandem', 'Drift'], ['mustang', 'fair', 'ta', 'Sport / Track'], ['mustang', 'suzuka', 'race', 'Sport / Track'], ['mustang', 'drag', 'drag', 'Drag'],
-    [TRUCK, 'offroad', 'ta', 'Off-road'], [TRUCK, 'offroad', 'race', 'Off-road'], [TRUCK, 'fair', 'drift', 'Drift'], [F1, 'suzuka', 'race', 'Sport / Track'], [F1, 'fair', 'drift', 'Sport / Track'], [F1, 'drag', 'drag', 'Sport / Track'],
+    ['mustang', 'fair', 'drift', 'Drift'], ['mustang', 'depot', 'tandem', 'Drift'], ['mustang', 'fair', 'ta', 'Grip'], ['mustang', 'suzuka', 'race', 'Grip'], ['mustang', 'drag', 'drag', 'Grip'],
+    [TRUCK, 'offroad', 'ta', 'Off-road'], [TRUCK, 'offroad', 'race', 'Off-road'], [TRUCK, 'fair', 'drift', 'Drift'], [F1, 'suzuka', 'race', 'Grip'], [F1, 'fair', 'drift', 'Grip'], [F1, 'drag', 'drag', 'Grip'],
   ]) {
     const sim = make({});
     sim.choose({ car, track, mode });
-    assert.deepEqual([first(sim), now(sim), sim.tuning.next().name], [want, want, want], `${car} ${track} ${mode}`);
+    assert.deepEqual([first(sim), now(sim)], [want, want], `${car} ${track} ${mode}`);
     sim.start({ car, track, mode: mode === 'tandem' ? 'drift' : mode });
     assert.equal(sim.save.tuneTag[car], `s:${want}`, `${car} ${track} ${mode}`);
   }
@@ -34,22 +34,22 @@ test('the race type picks the mode, and the start uses it', () => {
 test('a pick counts for this car, track and race type only', () => {
   const sim = make({}), t = sim.tuning;
   sim.choose({ car: 'mustang', track: 'fair', mode: 'ta' });
-  t.pickMode('s:Drag');
-  assert.deepEqual([now(sim), first(sim), t.next().name], ['Drag', 'Sport / Track', 'Drag']);
+  t.pickMode('s:Drift');
+  assert.deepEqual([now(sim), first(sim)], ['Drift', 'Grip']);
   sim.start({ car: 'mustang', track: 'fair', mode: 'ta' });
-  assert.equal(sim.save.tuneTag.mustang, 's:Drag');
+  assert.equal(sim.save.tuneTag.mustang, 's:Drift');
   for (const change of [{ track: 'depot' }, { mode: 'race' }, { car: TRUCK }]) {
     const other = make(sim.save);
-    assert.equal(now(other), 'Drag');
+    assert.equal(now(other), 'Drift');
     other.choose(change);
     assert.equal(now(other), first(other), JSON.stringify(change));
   }
   const back = make(sim.save);
   back.choose({ mode: 'race' });
   back.choose({ mode: 'ta' });
-  assert.equal(now(back), 'Sport / Track', 'the race type leads again after a change and back');
+  assert.equal(now(back), 'Grip', 'the race type leads again after a change and back');
   t.pickMode('s:Off-road'); // not for a road car
-  assert.equal(now(sim), 'Drag');
+  assert.equal(now(sim), 'Drift');
   t.set('grip', 6);
   t.save('Grippy');
   assert.equal(now(sim), 'Grippy');
@@ -57,14 +57,14 @@ test('a pick counts for this car, track and race type only', () => {
   assert.equal(now(sim), 'Sticky');
   t.remove('u:Sticky');
   assert.equal(now(sim), 'My sliders');
-  t.setStart('ta', 's:Dirt');
-  assert.deepEqual([now(sim), first(sim)], ['Dirt', 'Dirt']);
+  t.setStart('ta', 's:Drift');
+  assert.deepEqual([now(sim), first(sim)], ['Drift', 'Drift']);
 });
 
 test('only Drift has the big steering lock, there with every drive mode', () => {
   const lock = (mode, key) => { const sim = make({}); sim.choose({ car: 'mustang', track: 'fair', mode }); if (key) sim.tuning.pickMode(key); sim.start({ car: 'mustang', track: 'fair', mode }); return degrees(sim); };
   assert.deepEqual([lock('drift'), lock('ta'), lock('race')], [65, 35, 35]);
-  assert.deepEqual([lock('drift', 's:Sport / Track'), lock('ta', 's:Drift'), lock('drift', 'mine'), lock('ta', 'mine')], [65, 65, 65, 35]);
+  assert.deepEqual([lock('drift', 's:Grip'), lock('ta', 's:Drift'), lock('drift', 'mine'), lock('ta', 'mine')], [65, 65, 65, 35]);
 });
 
 /** Seconds until the steering is at this share of full, after the stick goes over at this speed. */
@@ -84,16 +84,16 @@ test('low speed: the steering follows a little later, the same at every frame ra
   assert.ok(Math.abs(reach(3, 0.9, 1 / 60) - reach(3, 0.9, 1 / 240)) < 0.02);
 });
 
-test('a save from 5.0: Rally kits are paid back once, and the race types lead again', () => {
+test('a save from 5.0: Rally kits are gone, and the race types lead again', () => {
   const old = { credits: 100, gmTuneV: 47, gmTune: { drift: 'mine', race: 's:Drift' }, tuneTag: { mustang: 's:Rally' }, rally: { mustang: 1, ford_gt_2017: 1 }, opts: { csHelp: 0.8 } }, sim = make(old);
-  assert.deepEqual([sim.garage.credits, sim.save.rally, sim.save.tuneTag.mustang, sim.save.opts.csHelp, sim.save.gmTune.race], [10100, undefined, 's:Dirt', undefined, 's:Sport / Track']);
-  sim.tuning.setStart('race', 's:Drag');
+  assert.deepEqual([sim.save.rally, sim.save.tuneTag.mustang, sim.save.opts.csHelp, sim.save.gmTune.race], [undefined, 's:Dirt', undefined, 's:Grip']);
+  sim.tuning.setStart('race', 's:Drift');
   const again = make(sim.save);
-  assert.deepEqual([again.garage.credits, again.save.gmTune.race], [10100, 's:Drag']);
+  assert.equal(again.save.gmTune.race, 's:Drift');
   assert.equal(make({ opts: { csHelp: 0.3 } }).save.opts.csHelp, 0.3);
 });
 
 test('what was picked in the old list "Start on" is let go once', () => {
   const sim = createSim({ save: { gmTuneV: 51, gmTune: { drift: 's:Stock', race: 'mine' } } });
-  assert.deepEqual([sim.save.gmTune.drift, sim.save.gmTune.race, sim.save.gmTuneV], ['s:Drift', 's:Sport / Track', 53]);
+  assert.deepEqual([sim.save.gmTune.drift, sim.save.gmTune.race, sim.save.gmTuneV], ['s:Drift', 's:Grip', 53]);
 });

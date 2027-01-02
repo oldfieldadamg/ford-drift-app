@@ -1,6 +1,6 @@
 // Smoke, dust and spray in one draw, and the shade of tyre smoke on the road in another.
 // A puff is a ball of mist, worked out for each point of the picture: how far the line of sight goes through it, from where it comes in to where it meets the road, the car or the other side. So smoke stands on the road and never hangs below a tyre. docs/smoke.md
-import { BufferAttribute, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, OneFactor, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, ZeroFactor } from 'three';
+import { BufferAttribute, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, OneFactor, RepeatWrapping, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, Vector4, ZeroFactor } from 'three';
 import { smokeSize } from '../physics/smoke.js';
 import { mulberry } from '../physics/util.js';
 import { BESIDE, HULL, createCover } from './cover.js';
@@ -39,15 +39,29 @@ function round(attributes) {
   geometry.instanceCount = 0;
   return geometry;
 }
+const DARK = { uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) }, uTail: { value: new Vector4(0, 0, 1, 0) }, uBrake: { value: 0 } };
+// Headlights and tail lamps in smoke and spray after dark: of the player's car, and the headlights of one other, the partner in tandem.
+const LAMPS = `uniform vec3 uLampAt, uLampTo, otherAt, otherTo; uniform float uLamp, uBrake, otherLamp; uniform vec4 uTail;
+float headlights(vec3 p, vec3 ray, vec3 lamp, vec3 to) {
+ vec3 way = p - lamp; float d = max(length(way), 1.0); way /= d; float c = dot(way, to), ahead = max(-dot(ray, way), 0.0);
+ return (smoothstep(0.78, 0.97, c) + 0.1 * smoothstep(0.0, 0.8, c)) / (1.0 + d * d / 22500.0) * d * d / (d * d + 1200.0) * 0.8 * (0.55 + 0.9 * ahead * ahead * ahead); // smoke sends most of the light on, towards an eye that looks at the lamp
+}
+vec3 lampsOn(vec3 p, vec3 ray) {
+ vec2 off = p.xz - uTail.xy; float back = -dot(off, uTail.zw), aside = dot(off, vec2(-uTail.w, uTail.z)), d2 = dot(off, off) + (p.y - uLampAt.y - 2.0) * (p.y - uLampAt.y - 2.0);
+ vec3 sum = vec3(1.0, 0.93, 0.8) * (uLamp * headlights(p, ray, uLampAt, uLampTo) + (otherLamp > 0.0 ? otherLamp * headlights(p, ray, otherAt, otherTo) : 0.0));
+ return sum + vec3(1.0, 0.07, 0.04) * uLamp * uBrake * 1.1 * smoothstep(-4.0, 10.0, back) / (1.0 + d2 / 700.0);
+}`;
 const own = { transparent: true, depthWrite: false, blending: CustomBlending, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 
 /** update(parts) takes sim.state.parts: { x, y, h, l: age, m: lifetime, r: size, c: colour, a: strength }, and of tyre smoke also what physics/smoke.js adds. */
-export function createSmoke(cover = createCover()) {
+/** lamps: { uLamp, uLampAt, uLampTo, uTail, uBrake } from createSurfaces(): what the car's own lamps light up in the smoke. */
+export function createSmoke(cover = createCover(), lamps = DARK) {
+  const other = { otherAt: { value: new Vector3() }, otherTo: { value: new Vector3(1, 0, 0) }, otherLamp: { value: 0 } };
   const centre = instanced(4), tint = instanced(4), wind = instanced(2), shape = instanced(4), ground = instanced(3), dark = instanced(4);
   const map = { value: new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1) }, sun = { value: new Vector3(0, 1, 0) }, bright = { value: new Vector3(1, 1, 1) }, sky = { value: new Vector3(1, 1, 1) }, below = { value: new Vector3(0.4, 0.4, 0.4) };
   map.value.needsUpdate = true;
   const mesh = new Mesh(round({ centre, tint, wind, shape, ground }), new ShaderMaterial({
-    ...own, fog: true, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), billowMap: map, sun, bright, sky, below, ...cover.uniforms },
+    ...own, fog: true, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), billowMap: map, sun, bright, sky, below, ...lamps, ...other, ...cover.uniforms },
     vertexShader: `attribute vec4 centre, tint; attribute vec4 shape; attribute vec3 ground; attribute vec2 wind; uniform vec3 sun; uniform mat4 hullFrom; uniform vec4 hull; varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up; varying vec4 floorAt; varying vec2 turned;
 #include <fog_pars_vertex>
 void main() { at = position.xy; colour = tint;
@@ -65,7 +79,7 @@ vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, clamp(away - 13.0,
 gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 #include <fog_vertex>
 }`,
-    fragmentShader: `varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up; varying vec4 floorAt; varying vec2 turned; uniform vec3 sun, bright, sky, below; uniform sampler2D billowMap; ${HULL} ${BESIDE}
+    fragmentShader: `varying vec4 colour, place; varying vec2 at, on; varying vec4 kind; varying vec3 toSun, up; varying vec4 floorAt; varying vec2 turned; uniform vec3 sun, bright, sky, below; uniform sampler2D billowMap; ${HULL} ${BESIDE} ${LAMPS}
 #include <fog_pars_fragment>
 void main() { float out2 = dot(at, at); if (out2 >= 1.0 || kind.w <= 0.0) discard;
 float size = kind.x, deep = sqrt(1.0 - out2), from = -deep, to = deep; vec3 ray = normalize(place.xyz - cameraPosition);
@@ -94,6 +108,7 @@ vec3 n = normalize(vec3(at * 0.9 + lean * 0.9, deep * 0.8 + 0.5)); float facing 
 float sunny = kind.z * (0.12 + 0.88 * facing * facing) * (1.0 - 0.6 * under), facesSun = max(dot(ray, sun), 0.0), glow = facesSun * facesSun; glow = glow * glow * glow * clears * sqrt(clears) * kind.z; // towards the sun its thin edges light up
 vec3 lit = bright * (sunny + 0.35 * glow) + mix(below, sky, open * (0.45 + 0.55 * billow)) * (1.0 - 0.5 * under);
 if (colour.b >= colour.r) lit *= mix(vec3(1.0), vec3(0.86, 0.96, 1.1), clears * sqrt(clears)); // droplets this fine scatter blue light most: thin smoke is bluish, dust is not
+if (uLamp > 0.05) lit += lampsOn(place.xyz + ray * size * (from + to) * 0.5, ray) * (0.5 + 0.5 * open) * (1.0 - 0.7 * under);
 gl_FragColor = vec4(colour.rgb * lit, alpha);
 #include <colorspace_fragment>
 #include <fog_fragment>
@@ -186,6 +201,11 @@ gl_Position = projectionMatrix * mvPosition; vec4 nearer = projectionMatrix * (m
     },
     get count() { return list.length; },
     /** sky: from skyFor(). Smoke is as bright as the day. */
+    /** The other car whose headlights shine into the smoke: { x, y, a }, or nothing. z: height of the road there, power: of the lamps. */
+    partner(car, z, power) {
+      other.otherLamp.value = car ? power : 0;
+      if (car) { const c = Math.cos(car.a), s = Math.sin(car.a); other.otherAt.value.set(car.x + c * 20, z + 6, car.y + s * 20); other.otherTo.value.set(c, -0.07, s).normalize(); }
+    },
     light({ ambSky, ambGnd = ambSky, sunCol, sun: to = [0, 1, 0] }) {
       sun.value.set(...to).normalize();
       bright.value.set(...sunCol).multiplyScalar(0.5); sky.value.set(...ambSky).multiplyScalar(0.8); below.value.set(...ambGnd).multiplyScalar(0.8);

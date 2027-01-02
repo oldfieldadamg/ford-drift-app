@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { Matrix4, Vector3 } from 'three';
 import { isEndless } from '../src/physics/endless-door.js';
 import { data } from './load.js';
-import { createSim } from '../src/physics/sim.js';
 import { TRACKS, choose, filesFor, namesRun } from '../src/core/choose.js';
 import { CAMERAS, moveCamera } from '../src/render/camera.js';
 import { placeObject } from '../src/world/objects.js';
@@ -34,7 +33,7 @@ test('without an address, what was driven last comes back', () => {
 
 test('every track in the list has its data files', () => {
   const files = Object.keys(TRACKS).filter(t => !isEndless(t)); // the ground of the others is made while driving
-  assert.deepEqual(files.sort(), Object.keys(data.colliders).sort());
+  assert.deepEqual([...files, 'fair'].sort(), /* that one is only for tests, see load.js */ Object.keys(data.colliders).sort());
   for (const t of files) {
     const { touge, survey } = filesFor(t);
     assert.equal(survey, t in data.tracks.real, t);
@@ -45,9 +44,10 @@ test('every track in the list has its data files', () => {
 
 test('weather changes the sky and leaves the theme alone', () => {
   const before = JSON.stringify(THEMES);
-  const { cover, night, weather, ...fair } = skyFor(THEMES.fair, { sky: 'clear', tod: 'day' });
+  const { cover, night, weather, tod, ...fair } = skyFor(THEMES.fair, { sky: 'clear', tod: 'day' });
   assert.deepEqual(fair, THEMES.fair);
   assert.equal(weather, 'clear', 'says which clouds belong to it');
+  assert.equal(tod, 'day', 'says which colours of render/grade.js belong to it');
   assert.equal(night, 0, 'no stars by day');
   assert.ok(cover < skyFor(THEMES.fair, { sky: 'rain', tod: 'day' }).cover, 'more clouds when it rains');
   for (const theme of Object.values(THEMES)) for (const tod of ['day', 'golden', 'dusk', 'night']) for (const sky of ['clear', 'overcast', 'rain']) {
@@ -77,11 +77,4 @@ test('a sign falls over its own edge and a cone lies on the ground', () => {
   close(at(2, 10, 0), [112, 7, 50]); // the top lands ahead of it
   placeObject(m, { x: 0, y: 0, tilt: Math.PI / 2, dir: Math.PI / 2 }, 0);
   close(at(0, 10, 0), [0, 3.6, 10]);
-});
-
-test("the flags of v4.8's drift zones only stand there for its recordings", () => {
-  const flags = (as48, zones) => { const sim = createSim({ ...data, as48, save: { opts: { zones } } }); sim.start({ car: 'mustang', track: 'fair', mode: 'drift' }); return sim.state.props.filter(p => p.t === 'cap' && p.D?.t0 === 2.5).length; };
-  assert.ok(flags(true, true) > 0);
-  assert.equal(flags(true, false), 0);
-  assert.equal(flags(false, true), 0);
 });

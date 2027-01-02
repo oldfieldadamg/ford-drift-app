@@ -252,6 +252,7 @@
    "engine": "2.0 L four (3S-GE BEAMS, dual VVT-i), throttle bodies",
    "from": ["be", "bee", "bec", "bew", "aes", "aea"],
    "note": "A car that was rebuilt, so there is no maker's sheet: body and wheels are those of Adam's model, engine and gears the Altezza RS200's, the 4.3 final drive is the AE86's (Adam). Weight and times are estimates.",
+   "known": { "redline": "raised to 8,200 rpm as Adam asked; 7,700 is the limiter of the Altezza's own engine computer" },
    "real": { "length": 4217, "width": 1644, "height": 1338, "wheelbase": 2400, "trackFront": 1415, "trackBack": 1406, "mass": 985, "front": 54, "redline": 7700, "power": 207, "powerAt": 7600, "torque": 159, "torqueAt": 6400, "gears": [3.874, 2.175, 1.484, 1.223, 1, 0.869], "final": 4.3, "drive": "rwd", "tireFront": "195/60R14", "tireBack": "195/60R14", "rimFront": "14x8", "rimBack": "14x8", "offsetFront": -3, "offsetBack": -3, "lugs": 4, "boltCircle": 114.3, "discFront": "234x18", "discBack": "231x9", "springFront": 18.6, "springBack": 21.6, "leverFront": 0.95, "leverBack": 1, "barFront": "22", "barBack": "16", "camberFront": 0.25, "camberBack": 0, "caster": 2.75, "toeFront": 0.1, "psiFront": 27.5, "psiBack": 27.5 },
    "notes": {
     "ackermann": "estimate: Nissan's small cars with rear-wheel drive have 62 and 72% of true Ackermann",
@@ -357,6 +358,5 @@
     "caster": "estimate"
    }
   }
- },
- "notChecked": { "cartoon_sports_car_orig": "A drawn car, not a real one" }
+ }
 }

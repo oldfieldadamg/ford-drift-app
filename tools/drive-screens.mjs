@@ -108,10 +108,10 @@ function look([top, right, bottom, left]) {
 const W16 = 'Wilhelmina Wood9';
 /** A player who has been everywhere: long names, every kind of button, records on many tracks. */
 const SAVE = {
-  driver: W16, credits: 1234567, up: { engine: 2, tires: 5 }, grip53: 1, favs: { t: ['fair'], c: ['mustang'] },
-  presets: { mustang: [{ n: 'Custom (Sport / Track 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|fair': 1234567 }, laps: { 'mustang|fair': { t: 83.456 } }, bestT: { 'mustang|haruna': 283.4 },
+  driver: W16, up: { engine: 2, tires: 5 }, grip53: 1, dirt62: 1, road72: 1, favs: { t: ['depot'], c: ['mustang'] },
+  presets: { mustang: [{ n: 'Custom (Grip 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|depot': 1234567 }, laps: { 'mustang|depot': { t: 83.456 } }, bestT: { 'mustang|haruna': 283.4 },
   custom: { c9: { ...tracks.owncircuit.spec, name: 'My very long circuit name' }, broken: { name: 'Half a track', raw: [[1, 2]], opts: {}, theme: 'fair' } }, opts: { a2hs: 1, res: 0.5, time: 90, steerMode: 'tilt' },
-  lb: { 'ta|fair|3': Array.from({ length: 10 }, (_, i) => ({ n: W16, car: 'Porsche 911 GT3 RS (992)', dr: 'rwd', t: 200 + i })) },
+  lb: { 'ta|depot|3': Array.from({ length: 10 }, (_, i) => ({ n: W16, car: 'Porsche 911 GT3 RS (992)', dr: 'rwd', t: 200 + i })) },
 };
 
 async function one(tools, name) {
@@ -152,17 +152,17 @@ async function one(tools, name) {
     await show('home'); await page.waitForTimeout(300); await see('start screen'); await show('drive');
     await half(page, 'off'); await quiet(true);
     for (const m of ['race', 'roam', 'practice']) { await go(`mode-${m}`); await see(`off-road ${m}`, true); }
-    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
+    for (const p of ['car', 'track']) { await go(`show-${p}`); await see(`off-road pick ${p}`, true); }
     await half(page, 'on'); await quiet(false);
     for (const m of ['drift', 'race', 'ta', 'practice']) { await go(`mode-${m}`); await see(`drive ${m}`, true); }
     await go('mode-race'); await go('track-drag'); await see('drive drag strip', true);
     await go('mode-drift');
-    for (const p of ['car', 'mode', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
+    for (const p of ['car', 'track']) { await go(`show-${p}`); await see(`pick ${p}`, true); }
     await go('mode-practice'); await go('track-skid'); await see('pick skid pad', true); await go('mode-drift');
     await go('track-c9'); await see('pick own track', true);
     await go('track-grid'); await see('all tracks', true); await go('track-grid');
-    await page.evaluate(() => { game.sim.save.track = 'fair'; });
-    await go('track-fair');
+    await page.evaluate(() => { game.sim.save.track = 'depot'; });
+    await go('track-depot');
     await show('garage'); await page.waitForSelector(press('part-cars')); await page.waitForFunction(() => game.shopping.here, null, WAIT);
     for (const p of ['cars', 'paint', 'wheels']) {
       await go(`part-${p}`);
@@ -177,7 +177,7 @@ async function one(tools, name) {
     await show('tuning'); await page.waitForSelector(press('part-simple'));
     const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`setup ${what} ${g}`, true); } };
     await groups('stock');
-    await page.evaluate(() => { game.sim.save.credits += 1e5; for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.buy(id); game.menu.redraw(); });
+    await page.evaluate(() => { for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.fit(id); game.menu.redraw(); });
     await groups('parts');
     await go('part-mode');
     await pop('tune-save', 'popup name a tune');
@@ -197,13 +197,13 @@ async function one(tools, name) {
     await see('help', true);
   };
   const others = async () => {
-    await page.evaluate(() => game.online.look('fair', 'drift~fair~90'));
+    await page.evaluate(() => game.online.look('depot', 'drift~depot~90'));
     await show('boards'); await page.waitForSelector('#menu .board', WAIT); await see('online boards', true);
     await go('mode-ta').catch(() => {});
     await show('drive'); await go('mode-ta'); await show('bests'); await see('best times', true);
     await show('community'); await page.waitForSelector('.shared', WAIT); await see('community tracks', true);
     await show('workshop'); await see('workshop', true);
-    await go('w-copy'); await page.waitForFunction(() => document.querySelector('[data-key="w-name"]'), null, { timeout: 15000 }); await see('workshop with a car', true);
+    await go('w-copy'); await page.waitForFunction(() => document.querySelector('[data-key="w-name"]'), null, WAIT); await see('workshop with a car', true);
     await page.evaluate(() => { game.workshop.close(); }); await page.waitForTimeout(200);
     if (await page.$('dialog[open]')) { await see('popup put away'); await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].at(-1).click()); }
   };
@@ -229,7 +229,7 @@ async function one(tools, name) {
   const card = on => page.evaluate(o => { const c = document.querySelector('.songcard'); c.classList.remove('slim'); if (!o) { c.classList.remove('on'); c.style.cssText = ''; return; } c.innerHTML = '<div class="cover none"></div><div><small>BACKROAD COUNTRY<i> · NOW PLAYING</i></small><b>Acid Jazz Groove</b><span>alex-morgan</span></div>'; c.style.transition = 'none'; c.classList.toggle('on', game.sounds.card.place()); }, on);
   const over = change => page.evaluate(c => { const s = game.sim.state; s.cd = 0; Object.assign(s, c); game.pause(false); }, change).then(() => page.waitForSelector('[data-do="retry"]', WAIT));
   const runs = async () => {
-    await start('drift', 'fair');
+    await start('drift', 'depot');
     await page.evaluate(() => { game.sim.state.score = 1234567; game.sim.state.chain = 123456; game.sim.state.mult = 8; });
     await page.waitForTimeout(400);
     await page.evaluate(() => { game.sim.state.cd = 0; });
@@ -255,19 +255,19 @@ async function one(tools, name) {
   };
   const races = async () => {
     await start('ta', 'offroad'); await readouts('run time attack on dirt');
-    await start('ta', 'fair', { taLaps: 3 });
+    await start('ta', 'depot', { taLaps: 3 });
     await page.evaluate(() => { const c = game.sim.state; c.cd = 0; c.laps = 1; c.lap = { ...c.lap, n: 1, laps: [71.5], sbest: 71.5 }; });
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results time attack', '#shade');
-    await start('race', 'fair', { bots: 7, rLaps: 3 }); await readouts('run race');
+    await start('race', 'depot', { bots: 7, rLaps: 3 }); await readouts('run race');
     await page.evaluate(() => game.finish()).catch(() => {});
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results race', '#shade');
     await start('drag', null, { dOpp: 'same' }); await readouts('run drag');
     await page.evaluate(() => game.finish()).catch(() => {});
     await page.waitForSelector('[data-do="retry"]', WAIT); await see('results drag', '#shade');
-    await start('tandem', 'fair'); await readouts('run tandem');
+    await start('tandem', 'depot'); await readouts('run tandem');
     await page.evaluate(() => game.pause(true));
-    await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); await readouts('run rock trail in low range');
     await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); await readouts('run off-road park');
+    await page.evaluate(() => { game.sim.range(); for (let k = 0; k < 60; k++) game.sim.step(1 / 120, {}); game.drawOnce(0.01); }); await readouts('run off-road park in low range');
     await page.evaluate(() => { game.sim.state.trail = { id: 'fins', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, the longest text');
     await page.evaluate(() => { game.sim.state.trail = { ...game.sim.state.trail, strip: 'water' }; game.drawOnce(0.01); }); await see('run off-road park, on a strip of the Surface Lab');
     await page.evaluate(() => { game.sim.state.trail = { id: 'dunes', share: 1, t: 754.3, gates: [] }; game.drawOnce(0.01); }); await see('run off-road park, on the dunes');
@@ -280,11 +280,11 @@ async function one(tools, name) {
     if (!hand) return;
     for (const [truck, modes] of [[false, ['drift', 'ta', 'race', 'drag']], [true, ['drift', 'ta', 'race']]]) { // a car on the road, then a truck with a low range on dirt
     await page.evaluate(() => { document.querySelector('#menu').hidden = false; });
-    if (truck) await start('ta', 'rocktrail', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'fair', {}, 'mustang');
+    if (truck) await start('ta', 'park', {}, 'ford_bronco_4dr_2022'); else await start('drift', 'depot', {}, 'mustang');
     await page.evaluate(() => game.pause(true));
-    for (const hudStyle of ['clean', 'top', 'min', 'classic']) for (const mode of modes) for (const [steerMode, pedals, manual, swap] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true]]) {
-      await page.evaluate(([h, m, s, p, g, l]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap]);
-      const at = `${truck ? 'truck ' : ''}${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}`;
+    for (const hudStyle of ['clean', 'min']) for (const mode of modes) for (const [steerMode, pedals, manual, swap, footTwo = false] of [['tilt', 'slider', true, false], ['stick', 'slider', false, true], ['buttons', 'buttons', true, false], ['buttons', 'slider', true, true], ...(mode === 'drag' ? [] : [['tilt', 'slider', true, false, true], ['stick', 'slider', false, true, true], ['buttons', 'slider', true, false, true]])]) {
+      await page.evaluate(([h, m, s, p, g, l, two]) => { for (const s of ['#shade', '#menu']) document.querySelector(s).hidden = true; document.body.classList.remove('inmenu'); Object.assign(game.sim.save.opts, { hudStyle: h, steerMode: s, pedals: p, swap: l, footTwo: two }); game.layout(m, g); }, [hudStyle, mode, steerMode, pedals, manual, swap, footTwo]);
+      const at = `${truck ? 'truck ' : ''}${hudStyle} ${mode} ${steerMode} ${pedals}${manual ? ' manual' : ''}${swap ? ' left-handed' : ''}${footTwo ? ' two bars' : ''}`;
       if (truck) { await quiet(); await page.addStyleTag({ content: '.songcard { display: none !important; }' }).then(async tag => { n++; for (const f of await page.evaluate(look, safe)) (found[f] ||= []).push(`${at} without a message`); await tag.evaluate(t => t.remove()); }); }
       await say(...(mode === 'drag' ? DRAG : LONG));
       for (const song of [false, true]) {
@@ -293,7 +293,7 @@ async function one(tools, name) {
         n++;
         for (const f of list) (found[f] ||= []).push(at + (song ? ' with a new song' : ''));
       }
-      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${truck ? 'truck-' : ''}${hudStyle}-${mode}-${steerMode}-${pedals}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
+      if (tools.shots) await page.screenshot({ path: path.join(tools.shots, `${name}-hud-${truck ? 'truck-' : ''}${hudStyle}-${mode}-${steerMode}-${pedals}${footTwo ? '-two' : ''}.jpg`.replaceAll(' ', '_')), type: 'jpeg', quality: 80 });
     }
     await card(false);
     }
@@ -311,5 +311,5 @@ async function one(tools, name) {
 export async function screenChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
   const size = process.argv.find(a => a.startsWith('--size='))?.slice(7).split(','), queue = Object.keys(SCREENS).filter(n => !size || size.some(s => n === s || n.includes(s) && !Object.hasOwn(SCREENS, s)));
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const n = queue.shift(); await one(tools, n).catch(e => tools.check(`screens: ${n}`, false, e.message.split('\n')[0])); } }));
+  await Promise.all(Array.from({ length: +process.argv.find(a => a.startsWith('--jobs='))?.slice(7) || 4 }, async () => { while (queue.length) { const n = queue.shift(); await one(tools, n).catch(e => tools.check(`screens: ${n}`, false, e.message.split('\n')[0])); } }));
 }

@@ -12,8 +12,8 @@ const REAR = ['mustang', ...Object.values(data.cars).filter(p => (p.drive || 'rw
 const slip = c => Math.abs(Math.atan2(c.vy * Math.cos(c.a) - c.vx * Math.sin(c.a), c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a))) * DEG;
 
 /** Drives for some seconds. input: time => pedals and steering. see: called after every step. */
-function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, as48 = false, help, input, see = () => {} }) {
-  const sim = createSim({ ...data, anyCar: true, as48, save: { padLayout: 'open', opts: { time: 0, ...(help != null && { csHelp: help }) } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
+function drive({ car = 'mustang', mode = 'drift', track = 'skid', mph = 0, seconds, help, input, see = () => {} }) {
+  const sim = createSim({ ...data, anyCar: true, save: { padLayout: 'open', opts: { time: 0, ...(help != null && { csHelp: help }) } }, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
   const c = sim.state;
   Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });
@@ -70,11 +70,6 @@ for (const car of REAR) {
     }
   });
 }
-
-test('v4.8 smoked on the spot there', () => {
-  const c = drive({ mph: 40, seconds: 5, as48: true, input: flick({ throttle: 1 }) });
-  assert.ok(slip(c) > 40 && c.sp * MPH < 40);
-});
 
 test('the rear wheels never turn much faster than the gear allows', () => {
   for (const car of REAR) drive({ car, mph: 45, seconds: 4, input: flick({ throttle: 1, steer: 0.7 }), see(c, t) {
@@ -170,6 +165,18 @@ for (const help of [0.799, 0.9]) {
     }
   });
 }
+
+test('a tight drift stays tight, and the help does not steer it open', () => { // Adam, Jan 1: "basically impossible to do really tight drifts, like around the big electrical cable spools", "It's not just the burnyard"
+  for (const help of [0.799, 0.9]) for (const car of ['toyota_ae86_trueno_coupe_beams', 'nissan_silvia_s13_1992', 'mustang']) {
+    let tight = Infinity;
+    for (const steer of [0.75, 1]) for (const throttle of [0.25, 0.35, 0.45, 0.55]) { // pulled round by the handbrake, then steering and gas stay where they are
+      let n = 0, radius = 0, b = 0, low = 90, high = 0;
+      drive({ car, mph: 15, seconds: 6, help, input: t => ({ throttle, steer, hand: t > 0.2 && t < 0.6 }), see(c, t) { if (t > 4) { n++; radius += c.sp * UNIT / Math.max(0.05, Math.abs(c.av)); b += slip(c); low = Math.min(low, slip(c)); high = Math.max(high, slip(c)); } } });
+      if (low > 15 && high < 60) tight = Math.min(tight, radius / n);
+    }
+    assert.ok(tight < (car === 'mustang' ? 8.8 : 5.2), `${car} at ${help}: ${tight} m`); // 6.2 to 6.7 m for the light ones up to the first 7.2 on /test/, and the Mustang held none within 9
+  }
+});
 
 test('a little steering holds a shallow slide', () => { // Adam, Dec 30: "it's very difficult to get below 15* of slip ... it basically just snaps back"
   for (const car of ['toyota_ae86_trueno_coupe_beams', 'nissan_silvia_s13_1992']) {

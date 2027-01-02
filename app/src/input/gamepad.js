@@ -1,4 +1,4 @@
-// Gamepad: left stick steers, RT gas, LT brake, A handbrake, X or RB boost, LB clutch, Y and B change gear, START pauses, BACK changes the camera.
+// Gamepad: left stick steers, RT gas, LT brake, A handbrake, LB clutch, Y and B change gear, START pauses, BACK changes the camera.
 // D-pad during a run: up recovers the car, down opens live tuning, left turns the music on or off, right plays the next song.
 // Trucks off-road: a press on the left stick changes between high and low range, one on the right stick the lockers, RB the air in the tyres, X the winch, if there is one. The right stick turns the camera that goes around the truck.
 // In a menu: the D-pad or the stick moves, A presses, B goes back, LB and RB change the page, START drives, the right stick scrolls.
@@ -15,7 +15,7 @@ export function stickSteer(x, curve = 1) {
 /**
  * nav: navigator. onPress(name) gets a name of PRESS. Call poll() once per frame, also while paused.
  * inMenu(): is a menu open? Then onMenu(name) gets ok, back, before, after, go, up, down, left or right, and onScroll(share) the right stick, -1 to 1.
- * truck(): is it a truck with a low range, off-road? Then RB is for its tyres, and only X boosts.
+ * truck(): is it a truck with a low range, off-road? Then RB is for its tyres.
  * curve(): how gentle the stick is. onUse(id): called while a button or a stick is moved, with the name of the gamepad. onLost(): the gamepad in use is gone.
  */
 export function createGamepad(nav, onPress, { inMenu = () => false, onMenu = () => {}, onScroll = () => {}, truck = () => false, curve = () => 1, onUse = () => {}, onLost = () => {}, clock = () => performance.now() / 1000 } = {}) {
@@ -38,7 +38,7 @@ export function createGamepad(nav, onPress, { inMenu = () => false, onMenu = () 
       const [x = 0, y = 0, , down = 0] = pad?.axes || [], menu = inMenu();
       now = pad ? {
         steer: stickSteer(x, curve()),
-        throttle: pulled(7), brake: pulled(6), hand: held(0), boost: held(2) || (held(5) && !truck()), clutch: held(4),
+        throttle: pulled(7), brake: pulled(6), hand: held(0), clutch: held(4),
       } : null;
       if (pad && busy(pad)) onUse(pad.id);
       const before = was, list = menu ? MENU : PRESS;

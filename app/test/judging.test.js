@@ -9,7 +9,7 @@ import { trackQuery } from '../src/physics/track.js';
 import { data } from './load.js';
 
 const DEG = 180 / Math.PI, maps = Object.keys(TRACKS).filter(id => modesFor(id).includes('drift') && !TRACKS[id].pad);
-const start = (id, opts = {}) => { const sim = createSim({ ...data, anyCar: true, save: { opts: { time: 0, ...opts } } }); sim.start({ car: id === 'proving' ? 'ford_bronco_4dr_2022' : 'mustang', track: id, mode: 'drift' }); sim.state.cd = 0; return sim; };
+const start = (id, opts = {}, allZones = true) => { const sim = createSim({ ...data, anyCar: true, allZones, save: { opts: { time: 0, ...opts } } }); sim.start({ car: id === 'proving' ? 'ford_bronco_4dr_2022' : 'mustang', track: id, mode: 'drift' }); sim.state.cd = 0; return sim; };
 const judged = maps.map(id => ({ id, sim: start(id) })).filter(({ sim }) => sim.state.judged);
 
 /** Moves a car along the judged line without any physics. how: { angle: share of the line's angle, aside: units towards the middle, pose(q): more to change }. Returns the marks of its runs. */
@@ -29,9 +29,16 @@ function follow(sim, { angle = 1, aside = 0, spin } = {}, runs = 1) {
   return marks;
 }
 
-test('every drift map has judged runs, but not the skid pads and the Burn Yard', () => {
+test('players meet zones only on the courses of Formula Drift, and there only the real ones', () => {
+  const kinds = id => start(id, {}, false).state.judged?.layout.runs.map(r => r.zones.map(z => z.kind).join(''));
+  assert.deepEqual(maps.filter(kinds), ['roadatlanta', 'irwindale']);
+  assert.deepEqual([kinds('roadatlanta'), kinds('irwindale')], [['io'], ['oooioooi', 'iooo']]);
+  for (const id of ['depot', 'motorland', 'haruna']) { const { state: c, track: T } = start(id, {}, false); assert.deepEqual([c.zones, c.za], [[], null], id); assert.ok(c.props.filter(p => p.t === 'cone').every(p => T.cones.some(([x, y]) => x === p.x && y === p.y)), `${id}: a cone at a bend`); } // those on the start straight stay
+});
+
+test('with all of them worked out every drift map has judged runs, but not the skid pads and the Burn Yard', () => {
   const without = maps.filter(id => !judged.some(j => j.id === id));
-  assert.deepEqual(without.filter(id => !['skid', 'motorlandsp'].includes(id)), ['burnyard']);
+  assert.deepEqual(without.filter(id => id !== 'skid'), ['burnyard']);
 });
 
 test('zones lie on the road, one after the other, and long ones are judged in pieces', () => {

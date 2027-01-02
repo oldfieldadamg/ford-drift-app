@@ -24,9 +24,10 @@ const small = (d, style) => d < SMALL && style === 'te37', floorOf = (j, pad) =>
  * The TE37 of this size, by style:
  * te37: { floor, hub } in 14 and 15 inches; above that { face: 1 to 5, hub } for the TE37 SAGA S-plus, and where the offset is too low for it what te37v gives.
  * te37v: { rim: S, M, L or LL, sunk, hub }, the deep-rim TE37V, in any size.
+ * room: for the brake, from roomIn() in render/wheels/brake-room.js: the deep rims then are no deeper than it allows.
  * hub: metal between the floor around the bore and the mounting face, mm. sunk: how far the spokes lie behind the rim's edge.
  */
-export function shapeOf(d, j, et, style = 'te37') {
+export function shapeOf(d, j, et, style = 'te37', room) {
   if (small(d, style)) { const pad = j * HALF + 12 - et, floor = floorOf(j, pad); return { floor, hub: pad - floor }; }
   let hub = Infinity, face = 0;
   for (let f = 5; f > 0 && style !== 'te37v'; f--) {
@@ -36,11 +37,14 @@ export function shapeOf(d, j, et, style = 'te37') {
     if (hub >= THIN[f - 1]) break;
   }
   if (hub <= THICK) return { face, hub: Math.max(8, hub) };
-  const to = j * HALF + 12 - et - BOWL, i = SUNK.findIndex((s, n) => to - s <= UPTO[n] || n === 3); // 12: from the bead to the edge of the rim
-  return { rim: ['S', 'M', 'L', 'LL'][i], sunk: SUNK[i], hub: Math.max(8, to - SUNK[i]) };
+  const to = j * HALF + 12 - et - BOWL, most = room ? shallowest(room, d * HALF - 20) : Infinity, k = SUNK.findIndex((s, n) => to - s <= UPTO[n] || n === 3); // 12: from the bead to the edge of the rim
+  let i = k;
+  while (i > 0 && SUNK[i] > most) i--; // a large brake needs the spokes further out
+  return { rim: ['S', 'M', 'L', 'LL'][i], sunk: Math.max(12, Math.min(SUNK[i], most)), hub: Math.max(8, to - Math.max(12, Math.min(SUNK[i], most))) };
 }
+const shallowest = (room, to) => { let least = Infinity; for (let r = 90; r < to; r += 5) least = Math.min(least, room(r) - 20); return least; };
 /** The other wheels take every offset at which there is room for their disc: how far their mounting face lies behind the rim's edge, mm, at least and at most. */
-const ROOM = { watanabe: [60, 240], rpf1: [48, 180], bbsrs: [50, 240], meister: [50, 240] };
+const ROOM = { watanabe: [60, 240], rpf1: [48, 180], bbsrs: [50, 240], meister: [50, 240], equip01: [50, 240], equip03: [50, 240], equip40: [50, 240], xr4: [50, 240] };
 /** The smallest and largest offset there is for a width, mm. */
 export function offsets(d, j, style = 'te37') {
   const room = ROOM[style];
@@ -51,15 +55,20 @@ export function offsets(d, j, style = 'te37') {
   return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 72)), Math.floor(top)];
 }
 
-/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm. Sources and guesses: docs/vehicle-specs.md. */
+/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm; brake: how far the calipers stand out past the face that the wheel sits on, mm, where they do (a test compares it with the models). Sources and guesses: docs/vehicle-specs.md. */
 export const HUBS = {
-  mustang: { et: [25, 46] }, ford_mustang_dark_horse_2024: { et: [24, 48] }, ford_mustang_mach1_2021: { et: [40, 52] }, ford_mustang_gtd_2025: { et: [30, 50] }, ford_shelby_gt500_2020: { et: [32, 48] }, ford_gt_2017: { et: [45, 40] }, ford_gt40_1968: { et: [0, 0] },
-  chevrolet_corvette_c8: { et: [52, 64], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 }, bmw_525i_e34_1990: { et: [20, 20], pcd: 120 }, toyota_ae86_trueno_coupe_beams: { et: [-3, -3], lugs: 4 }, nissan_silvia_s13_1992: { et: [45, 45], lugs: 4 },
-  cartoon_sports_car_orig: { et: [22, 22], pcd: 130 }, f150_raptor_r: { et: [30, 30], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
+  mustang: { et: [25, 46], brake: [30, 16] }, ford_mustang_dark_horse_2024: { et: [24, 48], brake: [25, 0] }, ford_mustang_mach1_2021: { et: [40, 52], brake: [23, 16] }, ford_mustang_gtd_2025: { et: [30, 50], brake: [53, 52] }, ford_shelby_gt500_2020: { et: [32, 48], brake: [44, 42] }, ford_gt_2017: { et: [45, 40], brake: [46, 63] }, ford_gt40_1968: { et: [0, 0], brake: [11, 11] },
+  chevrolet_corvette_c8: { et: [52, 64], brake: [26, 34], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], brake: [34, 20], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], brake: [45, 7], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 }, bmw_525i_e34_1990: { et: [20, 20], brake: [6, 6], pcd: 120 }, toyota_ae86_trueno_coupe_beams: { et: [-3, -3], lugs: 4 }, nissan_silvia_s13_1992: { et: [45, 45], brake: [8, 8], lugs: 4 },
+  f150_raptor_r: { et: [30, 30], brake: [0, 28], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
 };
 export const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
+const SPOKE = 23; // mm: what a spoke needs between a caliper and the edge of the rim
+/** The largest offset at which a car's caliper still leaves room for spokes, mm. */
+export const clearing = (id, axle, j) => j * HALF + 12 - SPOKE - ((Object.hasOwn(HUBS, id) && HUBS[id].brake?.[axle === 'front' ? 0 : 1]) || 0);
+/** The smallest and largest offset of a wheel on a car. */
+export function offsetsOn(id, axle, d, j, style) { const [low, high] = offsets(d, j, style); return [low, Math.max(low, Math.min(high, Math.floor(clearing(id, axle, j))))]; }
 /** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. */
 export function mounting(id, axle, [, , d, j], wanted, style) {
-  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? (small(d, style) ? 0 : own), ...offsets(d, j, style));
+  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? (small(d, style) ? 0 : own), ...offsetsOn(id, axle, d, j, style));
   return { et, own, out: own - et, lugs: hub.lugs, pcd: hub.pcd };
 }

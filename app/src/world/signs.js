@@ -2,7 +2,6 @@
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
 import { NAME } from '../core/version.js';
 import billboard from '../../data/images/dark-horse.jpg?url';
-import flag from '../../data/images/ford-racing.jpg?url';
 import roadside from '../../data/images/go-like-hell.jpg?url';
 
 async function picture(url) {
@@ -23,15 +22,23 @@ function texture(source) {
   t.minFilter = LinearMipmapLinearFilter;
   return t;
 }
-function banner(logo) {
-  const [c, g] = canvas(1024, 256), shade = g.createLinearGradient(0, 0, 1024, 0), w = logo.width / logo.height * 256;
+/** The banner over the start: only the game's name, no maker's logo (Adam, Dec 31). */
+function banner() {
+  const [c, g] = canvas(1024, 256), shade = g.createLinearGradient(0, 0, 1024, 0);
   g.fillStyle = '#0131fd'; g.fillRect(0, 0, 1024, 256);
-  shade.addColorStop(0, 'rgba(0,10,80,0)'); shade.addColorStop(1, 'rgba(0,10,80,.55)');
+  for (const [at, dark] of [[0, 0.45], [0.5, 0], [1, 0.45]]) shade.addColorStop(at, `rgba(0,10,80,${dark})`);
   g.fillStyle = shade; g.fillRect(0, 0, 1024, 256);
-  g.drawImage(logo, 10, 0, w, 256);
-  g.textBaseline = 'middle';
-  g.fillStyle = '#fff'; g.font = 'italic 900 74px "Segoe UI",Arial,sans-serif'; g.fillText(NAME.toUpperCase(), w + 40, 92, 990 - w - 40);
-  g.fillStyle = '#bcd7ff'; g.font = '700 34px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', w + 44, 172);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.font = 'italic 900 104px "Segoe UI",Arial,sans-serif'; g.fillText(NAME.toUpperCase(), 512, 104, 940);
+  g.fillStyle = '#bcd7ff'; g.font = '700 40px "Segoe UI",Arial,sans-serif'; g.fillText('MUSTANG DARK HORSE SC', 512, 196);
+  return c;
+}
+/** The feather flags beside the older tracks, with the game's name as well (Adam, Jan 1). */
+function flag() {
+  const [c, g] = canvas(320, 400);
+  g.fillStyle = '#0131fd'; g.fillRect(0, 0, 320, 400);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = 'italic 900 84px "Segoe UI",Arial,sans-serif';
+  NAME.toUpperCase().replace(/ (?=\S+ \S+$)| (?=\S+$)/g, '\n').split('\n').forEach((t, i, all) => g.fillText(t, 160, 200 + (i - (all.length - 1) / 2) * 92, 260));
   return c;
 }
 /** The lettering inside a wider blue margin, its edges feathered so no seam shows. */
@@ -50,8 +57,8 @@ function framed(im) {
 
 /** Keys are the texture names used by world/build. */
 export async function loadSigns() {
-  const [fr, dh, glh] = await Promise.all([flag, billboard, roadside].map(picture));
-  return { fr: texture(fr), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner(fr)) };
+  const [dh, glh] = await Promise.all([billboard, roadside].map(picture));
+  return { fr: texture(flag()), dh: texture(dh), glh: texture(framed(glh)), arch: texture(banner()) };
 }
 
 const ROW = 128, ROWS = 32; // pixels for each board, 512 wide; so many below each other, then a new column: 8192 pixels are the most that every graphics card can take
@@ -67,6 +74,11 @@ function paintSmall(g, x, y, t) {
 function paintLarge(g, x, y, [title, line, kind]) {
   const [ground, ink] = SHOP[kind] || ['#f4b41a', '#17191c'];
   g.fillStyle = ground; g.fillRect(x, y, 512, ROW);
+  if (!line) { // one word painted by hand as large as the board, and worn
+    g.save(); g.fillStyle = ink; g.font = '900 120px "Segoe UI",Arial,sans-serif'; g.translate(x + 256, y + 68); g.scale(470 / g.measureText(title).width, 1.06); g.fillText(title, 0, 0); g.restore();
+    g.fillStyle = ground; for (let i = 0; i < 150; i++) g.fillRect(x + i * i * 7 % 503, y + i * 71 % 125, 3 + i % 11, 1 + i % 3);
+    return;
+  }
   g.strokeStyle = g.fillStyle = ink; g.lineWidth = 6; g.strokeRect(x + 9, y + 9, 494, ROW - 18);
   g.font = '900 52px "Segoe UI",Arial,sans-serif'; g.fillText(title, x + 256, y + 48, 470);
   g.font = '700 32px "Segoe UI",Arial,sans-serif'; g.fillText(line, x + 256, y + 95, 470);

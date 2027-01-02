@@ -129,7 +129,7 @@ async function shared(link, { newPage, check }) {
 /** Point by point on a phone, both ways up, then a drive with the thumb, and the drawing is there after a reload. */
 async function byThumb({ newPage, origin, check, shots }) {
   const { page, problems } = await newPage(844, 390, phone);
-  await page.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1', opts: { steerMode: 'stick', a2hs: 1 } })); });
+  await page.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('ford_racing_drift_next')) localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.2', opts: { steerMode: 'stick', a2hs: 1 } })); });
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   await page.tap(press('build'));
@@ -183,7 +183,7 @@ async function map({ newPage, origin, check, shots }) {
     if (!online) { await route.abort(); return; }
     await route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#3c5a32"/><circle cx="128" cy="128" r="70" fill="none" stroke="#777" stroke-width="16"/></svg>' });
   });
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.1' })));
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.2' })));
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   await page.click(press('build'));
@@ -221,7 +221,7 @@ async function map({ newPage, origin, check, shots }) {
 /** Dirt is for trucks: a test drive of a dirt track takes one, and afterwards everything is as it was. */
 async function truck({ newPage, origin, check }) {
   const { page, problems } = await newPage(640, 360);
-  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.1', car: 'redbull_rb22_2026', track: 'depot', home: 'motorland', custom: { owndirt: specOf('owndirt') } }));
+  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.2', car: 'redbull_rb22_2026', track: 'depot', home: 'motorland', custom: { owndirt: specOf('owndirt') } }));
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   await page.evaluate(() => game.builder.show({ id: 'owndirt' }));
@@ -233,10 +233,10 @@ async function truck({ newPage, origin, check }) {
   await page.click('[data-do="builder"]');
   await page.click(press('b-back'));
   await page.waitForFunction(() => game.choice.car === 'redbull_rb22_2026' && !document.querySelector('#menu.busy'), null, WAIT);
-  await page.evaluate(() => { document.querySelector('[data-key="track-fair"]').click(); });
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')).track === 'fair', null, { timeout: 10000 }).catch(() => {}); // it is written now and then
+  await page.evaluate(() => { document.querySelector('[data-key="track-depot"]').click(); });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')).track === 'depot', null, { timeout: 10000 }).catch(() => {}); // it is written now and then
   const s = await page.evaluate(() => { const { track, car } = JSON.parse(localStorage.getItem('ford_racing_drift_next')); return `${car} on ${track}`; });
-  check('a dirt track is tested in a truck, and then everything is as it was', said === 'ford_bronco_4dr_2022' && s === 'redbull_rb22_2026 on fair' && !problems.length, problems[0] || `${said}, then ${s}`);
+  check('a dirt track is tested in a truck, and then everything is as it was', said === 'ford_bronco_4dr_2022' && s === 'redbull_rb22_2026 on depot' && !problems.length, problems[0] || `${said}, then ${s}`);
   await page.close();
 }
 
@@ -244,7 +244,7 @@ async function truck({ newPage, origin, check }) {
 async function fits({ newPage, origin, check, shots }) {
   for (const [name, [width, height]] of Object.entries(SIZES)) { // one after the other: five at once are too slow without a graphics card
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : phone), bad = [];
-    await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.1', opts: { a2hs: 1 }, custom: { owndirt: specOf('owndirt'), ownstage: { ...specOf('ownstage'), name: 'A very long name for a mountain stage' }, broken: { name: 'Half', raw: [] } } }));
+    await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.2', opts: { a2hs: 1 }, custom: { owndirt: specOf('owndirt'), ownstage: { ...specOf('ownstage'), name: 'A very long name for a mountain stage' }, broken: { name: 'Half', raw: [] } } }));
     await page.goto(`${origin()}#test`);
     await inMenu(page);
     await page.evaluate(() => game.builder.show({ id: 'ownstage' }));
@@ -269,7 +269,7 @@ async function fits({ newPage, origin, check, shots }) {
 /** The scenery of the mountain roads is a file of its own, which a player's track can ask for too. */
 async function mountain({ newPage, origin, check, shots }) {
   const { page, problems } = await newPage(1280, 720);
-  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.1', opts: { a2hs: 1 }, car: 'mustang', track: 'owncircuit', gm: { mode: 'drift' }, sides: { side: 'road' }, custom: { owncircuit: { ...specOf('owncircuit'), theme: 'touge' } } }));
+  await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ seenVer: '7.2', opts: { a2hs: 1 }, car: 'mustang', track: 'owncircuit', gm: { mode: 'drift' }, sides: { side: 'road' }, custom: { owncircuit: { ...specOf('owncircuit'), theme: 'touge' } } }));
   await page.goto(`${origin()}#test`);
   await inMenu(page);
   await page.click(press('start'));

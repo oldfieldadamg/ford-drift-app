@@ -11,7 +11,7 @@ const text = (v, most, or = '') => String(v || or).slice(0, most);
 
 /** Returns { settings, mesh }: settings is what createSim takes in `cars`. Throws an Error with a message for the player. */
 export function readCarFile(p) {
-  if (!p || p.format !== FORMAT) throw new Error('That is not a Ford Racing Drift car package.');
+  if (!p || p.format !== FORMAT) throw new Error('That is not a car package of this game.');
   if (!p.mesh || !Array.isArray(p.mesh.parts) || !p.mesh.parts.length || typeof p.bin !== 'string') throw new Error('The car package is incomplete.');
   const list = v => (Array.isArray(v) ? v : []), isWheel = q => /^wheel\d$/.test(q?.name);
   let parts = p.mesh.parts.filter(q => q && typeof q === 'object');

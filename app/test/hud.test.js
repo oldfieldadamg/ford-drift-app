@@ -5,7 +5,7 @@ import { endRun } from '../src/core/results.js';
 import { lapTime, stageTime } from '../src/core/format.js';
 import { createSim } from '../src/physics/sim.js';
 import { createSharpness, mostSharp } from '../src/render/sharpness.js';
-import { hasBoost, readouts, revs, tachScale } from '../src/ui/readouts.js';
+import { readouts, revs, tachScale } from '../src/ui/readouts.js';
 import { data, seeded } from './load.js';
 
 function run({ track, mode, save, car = 'mustang' }, seconds, drive = () => ({ throttle: 1 })) {
@@ -19,11 +19,11 @@ test('times are written like in the live game', () => {
   assert.deepEqual([lapTime(65.432), lapTime(9), stageTime(125.06), lapTime(undefined)], ['1:05.43', '0:09.00', '2:05.1', '0:00.00']);
 });
 
-test('drift: score, time left, lap, slide, speed and gear', () => {
+test('drift: score, time left, slide, speed and gear', () => {
   const start = run({ track: 'depot', mode: 'drift' }, 0).read();
   assert.deepEqual([start.score.total, start.score.chain, start.clock, start.gear, start.speed, start.angle.text], ['0', '', '1:30', 'N', '0', '0°']);
   const { sim, read } = run({ track: 'depot', mode: 'drift' }, 6);
-  assert.match(read().laps, /^LAP 1 {2}0:0\d\.\d\d\nBEST -$/);
+  assert.equal(read().laps, ''); // one clock is enough
   assert.ok(+read().speed > 20, read().speed);
   assert.match(read().gear, /^[1-9]$/);
   Object.assign(sim.state, { chain: 1234.5, mult: 3, drifting: true });
@@ -42,10 +42,6 @@ test('every other kind of run has its own readouts', () => {
   assert.equal(run({ track: 'drag', mode: 'drag' }, 2).read().mode.label, 'DRAG 1/4 MILE');
 });
 
-test('boost shows only with nitrous fitted and outside Drift', () => {
-  assert.deepEqual([hasBoost({ gm: 'ta' }, 100), hasBoost({ gm: 'drift' }, 100), hasBoost({ gm: 'ta' }, 0), hasBoost({ gm: 'ta', crawl: {} }, 100)], [true, false, false, false]);
-});
-
 test('the tach: scale past the redline, idle when stopped, follows the engine', () => {
   assert.deepEqual([tachScale(7500).max, tachScale(7500).marks.length, tachScale(12000).max], [8000, 9, 14000]);
   assert.equal(revs({ sp: 0 }, 7500, 800, undefined, 0), 900);
@@ -54,24 +50,24 @@ test('the tach: scale past the redline, idle when stopped, follows the engine', 
   assert.equal(run({ track: 'depot', mode: 'drift', car: 'redbull_rb22_2026' }, 0).sim.redline, 12000);
 });
 
-test('a drift run ends with a score, a record and credits', () => {
-  const { sim, seen } = run({ track: 'depot', mode: 'drift', save: { credits: 100, opts: { time: 5 } } }, 20);
+test('a drift run ends with a score and a record', () => {
+  const { sim, seen } = run({ track: 'depot', mode: 'drift', save: { opts: { time: 5 } } }, 20);
   assert.deepEqual(seen.finish, { done: false });
   sim.state.score = 5000;
   const first = endRun(sim.state, sim.track, sim.save, false);
   assert.equal(first.title, 'NEW PERSONAL BEST!');
-  assert.deepEqual([sim.save.best['mustang|depot'], sim.save.credits], [5000, 600]);
+  assert.equal(sim.save.best['mustang|depot'], 5000);
   sim.state.score = 400;
   assert.equal(endRun(sim.state, sim.track, sim.save, false).title, 'RUN COMPLETE');
-  assert.deepEqual([sim.save.best['mustang|depot'], sim.save.credits], [5000, 640]);
+  assert.equal(sim.save.best['mustang|depot'], 5000);
 });
 
 test('time attack and stages keep their records, and giving up keeps none', () => {
-  const save = { credits: 0, wx: { sky: 'rain', tod: 'night' } }, car = { id: 'x' };
+  const save = { wx: { sky: 'rain', tod: 'night' } }, car = { id: 'x' };
   const laps = { gm: 'ta', noScore: true, track: 't', car, laps: 2, lbest: { t: 60 }, lap: { n: 2, laps: [61, 60], sbest: 60 } };
   const r = endRun(laps, {}, save, true);
   assert.equal(r.title, 'TIME TRIAL COMPLETE');
-  assert.deepEqual([save.ta['x|t|2'], save.credits, Object.fromEntries(r.rows)['Lap 2'], Object.fromEntries(r.rows).Conditions], [121, 120, '1:00.00  ★', 'Rain · Night']);
+  assert.deepEqual([save.ta['x|t|2'], Object.fromEntries(r.rows)['Lap 2'], Object.fromEntries(r.rows).Conditions], [121, '1:00.00  ★', 'Rain · Night']);
   assert.equal(endRun({ ...laps, lap: { n: 2, laps: [60, 60], sbest: 60 } }, {}, save, true).title, 'NEW TIME TRIAL RECORD!');
   const stage = { gm: 'ta', noScore: true, stage: true, track: 's', car, t: 90 };
   assert.equal(endRun(stage, { open: true, len: 4000 }, save, false).title, 'STAGE ABANDONED');

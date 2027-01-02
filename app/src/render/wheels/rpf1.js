@@ -1,6 +1,6 @@
 // The Enkei RPF1: six pairs of thin spokes that open towards the rim, a flat lip and the maker's name on the cone behind it. Our own shape, measured in Enkei's photos of the 15 x 8 and the 18 inch wheel, which differ: docs/wheels.md.
 // No three.js here. Millimetres and directions as in te37.js.
-import { TAU, along, barrel, centre, disc, drilled, mix, nuts, outside, read, smooth, start, valve, window } from './kit.js';
+import { TAU, along, barrel, centre, clear, disc, drilled, mix, nuts, outside, read, smooth, start, valve, window } from './kit.js';
 
 const { max, min } = Math;
 /** Half the angle of the slot between twin spokes and of the large window between two pairs, in degrees, from the hub's end (0) to the rim's (1): at 15 and at 18 inches. */
@@ -14,8 +14,8 @@ export function rpf1(size) {
   const o = start(size), { R, z, pad, total, seg, lugs, pcd, drill, bore, fine, car, paint, dark, letters } = o, { d } = size;
   const to15 = (18 - min(18, max(14, d))) / 3, P = max(mix(75, 72, to15), pcd / 2 + drill + 3), hub = min(50, max(17, 18 + (pad - 86) * 0.55)), floor = max(26, pad - hub), step = min(12, floor - 18);
   const top = R - mix(52, 44.5, to15), r1 = top + 6, low = P + 10, meets = 24.5; // the windows' two ends, the line where the cone begins, and its depth
-  const front = (x, y) => { const r = Math.hypot(x, y), t = min(1, max(0, (top - r) / (top - P - 2))); return r > top ? meets + 0.6 + (top - r) * 0.12 : mix(meets + 0.6, floor - step, 0.72 * t + 0.28 * t * t); };
-  const thick = r => read([[P, 34], [P + 14, 27], [mix(P, top, 0.5), 23], [top - 12, 23], [top, 26]], r), back = (x, y) => { const r = Math.hypot(x, y); return max(front(x, y) + 12, min(front(x, y) + thick(r), pad - 1)); };
+  const slope = (x, y) => { const r = Math.hypot(x, y), t = min(1, max(0, (top - r) / (top - P - 2))); return r > top ? meets + 0.6 + (top - r) * 0.12 : mix(meets + 0.6, floor - step, 0.72 * t + 0.28 * t * t); };
+  const thick = r => read([[P, 34], [P + 14, 27], [mix(P, top, 0.5), 23], [top - 12, 23], [top, 26]], r), [front, back] = clear(slope, (x, y) => { const r = Math.hypot(x, y); return max(slope(x, y) + 12, min(slope(x, y) + thick(r), pad - 1)); }, o.room, { thin: 15 });
   const cut = (table, corner) => { const list = u => [15, 18].map(k => read(table[k], u)), at = u => { const [a, b] = list(u); return mix(b, a, to15); };
     return window([[top, 0], [top, at(1), corner], ...[0.8, 0.6, 0.42, 0.28, 0.17, 0.09, 0.03].map(u => [mix(low, top, u), at(u)]), [low + 0.4, at(0.03) * 0.62], [low, 0]], fine > 0.6 ? 5 : 9); };
   const slot = cut(SLOT, 5), wide = cut(WIDE, 6), turned = TAU / 4 + TAU / 12;
@@ -29,7 +29,7 @@ export function rpf1(size) {
 
   const cone = R - r1; // from the lip's step to the spokes
   paint.turn(smooth([...FLANGE.slice(car ? 1 : 0), [cone - 1.5, meets - 0.4]], fine > 0.6 ? 3 : 2).concat([[cone + 0.2, meets + 1.4]]).map(([i, depth]) => [R - i, z(depth)]), seg(144));
-  barrel(paint, { R, z, total, seg: seg(72), from: [[R - top - 0.5, back(top, 0) - 3], [R - top - 2, back(top, 0) + 3], [mix(40, 44, to15), 62], [38, 72], [31, 84], [26.5, 96]] });
+  barrel(paint, { R, z, total, room: o.room, seg: seg(72), from: [[R - top - 0.5, back(top, 0) - 3], [R - top - 2, back(top, 0) + 3], [mix(40, 44, to15), 62], [38, 72], [31, 84], [26.5, 96]] });
   if (!car) outside(paint, { R, z, total, seg: seg(144) });
   valve(dark, { at: [R - 34, 19], axis: [0, 0.5, 0.87], z, seg, long: 0.75 });
   const up = r => z(read([...FLANGE.slice(-1), [cone - 1.5, meets - 0.4]], R - r));
