@@ -2,11 +2,13 @@
 
 Overwrite this file at the end of each session. One page at most: what is in flight, not history.
 
-**Updated:** Jan 1, 2027. **7.1 is live** (PR 35, main 6388e029, 2:19 PM ET). **7.2 is on `/test/`** from `claude/project-thread-ddwlg6` after Adam's "Yes and will do" (Dec 31) to "Should I join those four into one 7.2 test version?". That is a test version, not a go-ahead to release. Adam wants to try each version from one page, not many.
+**Updated:** Jan 2, 2027. **7.2 is live** (PR 36, Jan 2, after Adam picked "Release 7.2 now"). That go-ahead was for 7.2 only. Nothing is on trial on `/test/`: it holds the same game as 7.2. New work starts from `main`. Adam wants to try each version from one page, not many.
 
-## In 7.2, on trial
+Not in 7.2: the Endless Rockies' second round (`claude/project-thread-rvdlqy`, `/test-rockies/`), driving with friends (`/test-friends/`), `/test-controller/`, `/test-background/`.
 
-The four parts below: the simpler game with real grip, the prepped Drag Strip, USAIR and Grange, and the drawing of the Ackermann angles (`ui/ackermann-view.js`). Changes to them belong on `claude/project-thread-ddwlg6` now. `BOARDS` is 7.2: grip and drag times changed.
+## In 7.2, now live
+
+The four parts below: the simpler game with real grip, the prepped Drag Strip, USAIR and Grange, and the drawing of the Ackermann angles (`ui/ackermann-view.js`).  `BOARDS` is 7.2: grip and drag times changed.
 
 - Ford Racing is off everything (Adam, Dec 31 and Jan 1: "Just remove the ford racing specifically for now"): start banner, long signs, both towers, the flags beside the older tracks and the films of the start page's road car say the game's name. The Dark Horse billboards and the Go Like Hell signs stay.
 - The F1 car is out of Drift, tandem and the angle kit (Adam, Jan 1: "Remove f1 from drift just in case"): `garage.drifts()`, `suited()` in `core/sides.js`, `drive-next.mjs menu --only=formula`.
@@ -22,7 +24,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Close Chase keeps the tail in the picture whenever it is wider than high (`rise()` and `showTail()` in `render/camera.js`; Adam picked "Add it to /test/", Jan 1).
 - Eurobeat 12 dB below the other music, with the switch `euroQuiet` (`BEHIND` in `audio/music.js`). The music switch for runs with friends (`friendsMusic`) is there but does nothing until `createSounds()` gets `friends()`.
 - Database rules: nothing to publish for 7.2. `firebase/firestore.rules` is the file that is live since Jan 1, 7:25 PM ET (21677d99 of `08q6m9`, with Adam's "Publish it for me"): shortest laps of all tracks, and the rooms for friends of `/test-friends/`, whose code is not in 7.2. Never publish an older one, it would close those rooms.
-- Release pull request: 36, a draft until Adam's go-ahead for 7.2. Adam on the kept lap and the differential, Jan 2: "Keep a lap works great and diff is fine".
+- Adam on the kept lap and the differential, Jan 2: "Keep a lap works great and diff is fine".
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
@@ -63,7 +65,7 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 
 On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with a separate brake pedal, a smooth rival and one that can be beaten; all three are in since Dec 31, afternoon, not judged yet (with the shaders without `flat` values that ended the resets on the iPhone). The GT500 needs 10.61 s warm (real strips: 10.61 to 10.66) and 11.30 s cool. `docs/drag-strip.md`. Drag times get up to 0.7 s quicker. The strip's old made-up grip (x 2.2 in `effParams`) is out, no time changed with it. The stutter was in every other car, races and tandem too: `nextPose()` in `render/pose.js`; the live 7.0 has it.
 
-## In 7.1, now live
+## In 7.1
 
 - **Driver** (050c61ec of `claude/project-thread-stypd4`, `docs/driver.md`): gloves, arms, legs and boots in every cockpit, a driver behind the windows, GARAGE, Driver with the outfit, hands that shift, drift hands, the Silvia's new steering wheel (Adam: "Perfect"). Joined with crash damage here: under a roof that was pushed down the driver leans aside (`duck()`).
 - **Steering wheel that may be let go** (1f3144e8 of `claude/project-thread-877kah`, "When the driver lets go" in `docs/suspension.md`; Adam: "feels much more realistic"). With it come side changes from tires, weight and steering alone, and cars that resist turning as much as real ones.
