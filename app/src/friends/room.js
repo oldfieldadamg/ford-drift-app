@@ -56,6 +56,7 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
       const from = new DataView(b).getUint8(1);
       if (from === me || (l.n !== 0 || host) && from !== l.n) return; // nobody drives for somebody else; only the host passes cars on
       if (host) for (const [n, o] of links) if (n !== from) o.link.fast(b);
+      if (!clock?.known) return; // how old it is can't be said yet
       if (extra) late.push({ b, due: now() + extra * (0.9 + 0.2 * random()) }); else on.car(b);
     } else if (kind === ASKS && b.byteLength === 9) {
       const a = new DataView(new ArrayBuffer(17)); a.setUint8(0, ANSWERS); a.setFloat64(1, new DataView(b).getFloat64(1)); a.setFloat64(9, clock?.time ?? 0); l.link.fast(a.buffer);
@@ -178,7 +179,8 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
       }
       if (host && code && !looking && t - looked > (t - since > LONG || Object.keys(roster).length === MOST ? SLOWER : KNOCKS)) look();
     },
-    car(buffer) { for (const l of links.values()) if (l.opened) l.link.fast(buffer); },
+    /** Not before this device knows the room's time: what it sent would seem minutes old. */
+    car(buffer) { if (!clock?.known) return; for (const l of links.values()) if (l.opened) l.link.fast(buffer); },
     /** Everybody to the start, in an order of its own each time. wait: s until GO. */
     line(wait = 4) {
       if (!host) { say(links.get(0), { is: 'line' }); return; }

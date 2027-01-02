@@ -18,14 +18,14 @@ let bad = 0;
 const check = (what, good, said = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${said === '' ? '' : `: ${typeof said === 'string' ? said : JSON.stringify(said)}`}`); };
 const press = n => `[data-do="${n}"]`, text = t => `dialog button:text-is("${t}")`;
 
-async function open(server, size, more = {}, hash = '', who = 'Ann') {
+async function open(server, size, more = {}, hash = '', who = 'Ann', quality = 'auto') {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, ...more }), page = await context.newPage(), problems = [];
   page.setDefaultTimeout(90000);
   await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { problems.push(`asked ${r.request().url()}`); return r.abort(); });
   await page.route('http://online.test/**', r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: CORS }); const [status, body] = server.answer(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() }); return r.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }); });
   page.on('pageerror', e => problems.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) problems.push(m.text()); });
-  await page.addInitScript(([a, name, own]) => { for (const k of ['frd_next_server', `${own}_server`]) localStorage.setItem(k, JSON.stringify(a)); const key = own.replace('frd', 'ford_racing_drift'); const save = JSON.stringify({ seenVer: '7.2', home: 'motorland', driver: name, opts: { a2hs: 1, steerMode: 'stick', orbit: false } }); for (const k of [key, 'ford_racing_drift_next']) if (!localStorage.getItem(k)) localStorage.setItem(k, save); }, [server.address, who, `frd_${next.replace('-', '_')}`]);
+  await page.addInitScript(([a, name, own, quality]) => { for (const k of ['frd_next_server', `${own}_server`]) localStorage.setItem(k, JSON.stringify(a)); const key = own.replace('frd', 'ford_racing_drift'); const save = JSON.stringify({ seenVer: '7.2', home: 'motorland', driver: name, opts: { a2hs: 1, steerMode: 'stick', orbit: false, quality } }); for (const k of [key, 'ford_racing_drift_next']) if (!localStorage.getItem(k)) localStorage.setItem(k, save); }, [server.address, who, `frd_${next.replace('-', '_')}`, quality]);
   await page.goto(`${address}${hash}`);
   return { page, problems, context };
 }
@@ -65,7 +65,7 @@ async function alone() {
 }
 
 async function room() {
-  const server = createServer({ today: Date.now() }), people = ['Ann', 'Ben', 'Cleo', 'Dee'].slice(0, count), size = [320, 240], first = await open(server, size, {}, '#test', people[0]);
+  const server = createServer({ today: Date.now() }), people = ['Ann', 'Ben', 'Cleo', 'Dee'].slice(0, count), size = [320, 240], first = await open(server, size, {}, '#test', people[0], 'low');
   await first.page.click('[data-key="home-friends"]');
   await first.page.click(text('OPEN A ROOM'));
   const code = (await first.page.textContent('.friends .code')).trim();
@@ -75,12 +75,12 @@ async function room() {
   await driving(first.page);
   const all = [first];
   for (const name of people.slice(1)) {
-    const g = await open(server, size, {}, `#room=${code}`, name);
+    const g = await open(server, size, {}, `#room=${code}`, name, 'low');
     await g.page.waitForSelector(text('JOIN'));
     await g.page.evaluate(() => { location.hash = 'test'; });
     if (all.length === 1) await shot(g.page, 'join');
     await g.page.click(text('JOIN'));
-    await g.page.waitForFunction(() => document.body.classList.contains('inmenu') === false && !document.querySelector('dialog[open]'), null, { timeout: 60000 }).catch(async e => { console.log('the guest sees:', await g.page.evaluate(() => document.querySelector('dialog')?.innerText), g.problems, 'the host:', all[0].problems, await all[0].page.evaluate(() => ({ trouble: game.friends.game.room.trouble, paused: game.paused })), server.paths(), server.log.slice(-4).map(l => [l.url, l.method, l.body?.slice(0, 300)])); throw e; });
+    await g.page.waitForFunction(() => document.body.classList.contains('inmenu') === false && !document.querySelector('dialog[open]'), null, { timeout: 120000 }).catch(async e => { console.log('the guest sees:', await g.page.evaluate(() => document.querySelector('dialog')?.innerText), g.problems, 'the host:', all[0].problems, await all[0].page.evaluate(() => ({ trouble: game.friends.game.room.trouble, paused: game.paused })), server.paths(), server.log.slice(-4).map(l => [l.url, l.method, l.body?.slice(0, 300)])); throw e; });
     all.push(g);
   }
   const state = ({ page }) => page.evaluate(() => document.querySelectorAll('.friendtags div').length);

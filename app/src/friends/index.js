@@ -107,7 +107,7 @@ export function createGame(m) {
   /** One row for each friend, for the pause panel and the results that are sent. */
   const numbers = () => [...cars.friends].map(([n, f]) => {
     const { trip, way, direct } = room.to(n), sent = f.got + f.lost;
-    return { name: f.who.name, car: f.who.car, delay: Math.round(mean(f.old) * 1000), delay95: Math.round(part(f.old, 0.95) * 1000), trip: trip === undefined ? undefined : Math.round(trip * 1000), way: direct ? way : 'through the host', lost: sent ? Math.round(f.lost / sent * 1000) / 10 : 0, offCm: Math.round(mean(f.far) / 0.1017), off95Cm: Math.round(part(f.far, 0.95) / 0.1017), turnedDeg: Math.round(mean(f.turned) * 573) / 10, fps: f.ahead.last?.fps };
+    return { name: f.who.name, car: f.who.car, delay: Math.round(part(f.old, 0.5) * 1000), delay95: Math.round(part(f.old, 0.95) * 1000), trip: trip === undefined ? undefined : Math.round(trip * 1000), way: direct ? way : 'through the host', lost: sent ? Math.round(f.lost / sent * 1000) / 10 : 0, offCm: Math.round(mean(f.far) / 0.1017), off95Cm: Math.round(part(f.far, 0.95) / 0.1017), turnedDeg: Math.round(mean(f.turned) * 573) / 10, fps: f.ahead.last?.fps };
   });
   async function result() {
     const facts = { players: Object.keys(room.players).length, host: room.host, alone: !!room.alone, contact: room.rules.contact, added: room.extra * 1000, secs: Math.round(now() - began), fps: rate.fps, slowest: slowest === 999 ? undefined : slowest, hits: hits.slice(-20), friends: numbers().map(({ name, ...rest }) => rest) };
@@ -159,7 +159,7 @@ export function createGame(m) {
     },
     /** After a picture of the run. at: our car's pose. */
     draw(at) {
-      tags.update([...cars.friends].map(([n, { o, who: w, old }]) => ({ n, name: w.name, paint: w.paint, ms: old.length ? mean(old.slice(-60)) * 1000 : undefined, x: o.x, y: o.y, z: o.gh || at.z || 0, gone: o.gone })), m.renderer.place, at);
+      tags.update([...cars.friends].map(([n, { o, who: w, old }]) => ({ n, name: w.name, paint: w.paint, ms: old.length ? part(old.slice(-60), 0.5) * 1000 : undefined, x: o.x, y: o.y, z: o.gh || at.z || 0, gone: o.gone })), m.renderer.place, at);
     },
     /** What the pause panel has in place of a usual run's. */
     get panel() {

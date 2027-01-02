@@ -69,6 +69,19 @@ test('four players meet by one code, see each other\u2019s cars, have one time a
   assert.deepEqual(w.server.paths(), [], 'the room is gone too');
   w.end();
 });
+test('a guest sends nothing about its car before it knows the room\u2019s time', async () => {
+  const w = world(30), a = w.player('Ann'), code = await a.room.open(), g = w.player('Bo'), send = t => g.room.car(packCar({ from: 1, n: 1, t, x: 1, y: 2, a: 0 }));
+  await g.room.join(code);
+  send(g.room.time);
+  await sleep(60);
+  assert.equal(a.got.cars.length, 0);
+  await sleep(600);
+  send(g.room.time);
+  await sleep(60);
+  assert.ok(Math.abs(a.got.cars.at(-1).t - a.room.time) < 0.5);
+  w.end();
+});
+
 test('guests without a direct way get each other\u2019s cars through the host', async () => {
   const w = world(5, (x, y) => x !== 'Ann' && y !== 'Ann'), a = w.player('Ann'), code = await a.room.open(), b = w.player('Bo'), c = w.player('Cy');
   await b.room.join(code); await c.room.join(code);
