@@ -51,6 +51,7 @@ export function createStore({ server, fetch, storage, makeRoom = () => {}, now =
   /** { uid, id: the ticket for writing }. One id per device; it is made at the first need. */
   function signIn() { signing ||= enter().finally(() => { signing = undefined; }); return signing; }
 
+  const ticket = async () => ({ Authorization: `Bearer ${(await signIn()).id}` });
   const found = list => { if (Array.isArray(list)) return list; throw fault('the server\u2019s answer was cut off'); };
   const url = path => `${server.store}/${root}/${path.split('/').map(encodeURIComponent).join('/')}`;
   const split = path => { const at = path.lastIndexOf('/'); return at < 0 ? ['', path] : [`/${path.slice(0, at)}`, path.slice(at + 1)]; };
@@ -62,10 +63,10 @@ export function createStore({ server, fetch, storage, makeRoom = () => {}, now =
     projectId: server.projectId, signIn,
     /** Who the player is, if that is known already. */
     get uid() { return known()?.uid || ''; },
-    /** One entry with its id, or null when there is none. */
-    async get(path) { try { return read(await ask(url(path))); } catch (e) { if (e.status === 404) return null; throw e; } },
-    /** The first entries of a list: { by: field, down: largest first, most: how many }. */
-    async list(path, how) { return found(await ask(`${server.store}/${root}${split(path)[0]}:runQuery`, { structuredQuery: question(path, how) })).filter(x => x?.document).map(x => read(x.document)); },
+    /** One entry with its id, or null when there is none. asMe: only this player may read it. */
+    async get(path, asMe) { try { return read(await ask(url(path), undefined, asMe ? await ticket() : {})); } catch (e) { if (e.status === 404) return null; throw e; } },
+    /** The first entries of a list: { by: field, down: largest first, most: how many, asMe: as in get() }. */
+    async list(path, how) { return found(await ask(`${server.store}/${root}${split(path)[0]}:runQuery`, { structuredQuery: question(path, how) }, how.asMe ? await ticket() : {})).filter(x => x?.document).map(x => read(x.document)); },
     /** How many entries there are where [field, 'LESS_THAN' or 'GREATER_THAN', value]. */
     async count(path, where) {
       const [a] = found(await ask(`${server.store}/${root}${split(path)[0]}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: question(path, { where }), aggregations: [{ alias: 'n', count: {} }] } }));
@@ -75,7 +76,7 @@ export function createStore({ server, fetch, storage, makeRoom = () => {}, now =
     async write(writes) {
       const send = async () => ask(`${server.store}/${root}:commit`, { writes: writes.map(w => (w.gone ? { delete: `${root}/${w.path}` } : {
         update: { name: `${root}/${w.path}`, fields: packAll(w.fields) }, ...(w.stamp && { updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }), ...(w.fresh && { currentDocument: { exists: false } }),
-      })) }, { Authorization: `Bearer ${(await signIn()).id}` });
+      })) }, await ticket());
       try { await send(); } catch (e) {
         if (e.status !== 401 || !player) throw e;
         player = { ...player, exp: 0 }; // the ticket has run out after all, for example because the clock of the device is wrong
