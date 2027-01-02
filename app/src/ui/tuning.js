@@ -21,7 +21,7 @@ import './shop.css';
 openShelves(find);
 
 const PAIRS = { psi: 'Tire pressure', cam: 'Camber', spr: 'Springs', arb: 'Roll bars', dmp: 'Shocks' }; // sliders for front and rear that stand side by side
-const OTHERS = { cast: 'Caster', ride: 'Ride height', lockP: 'Differential lock', lockC: 'Differential lock', preload: 'Preload', bbias: 'Brake bias' };
+const OTHERS = { cast: 'Caster', ride: 'Ride height', lockP: 'Differential', lockC: 'Differential', preload: 'Differential', bbias: 'Brake bias' };
 const SEEN = ['ride', 'camF', 'camR', 'cast', 'psiF', 'psiR']; // what the picture of the car shows at once
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
 
@@ -102,17 +102,17 @@ function tuningPart(game, redraw, group, menu) {
   const text = el('textarea', { key: 'tune-text', rows: 4, spellcheck: false, 'aria-label': 'Tune as text', placeholder: 'EXPORT puts the tune here as text. Paste one and press IMPORT to use it.' });
   if (group === 'aids') return aidsPart();
   if (group === 'simple') {
-    const list = simple(tuning).sort((a, b) => !!a.needs - !!b.needs), five = list.map(({ id, name, low, high, help, value, needs, set }) => (needs ? locked(name, needs) : onTap(stepped({ label: name, help, key: `simple-${id}`, min: -STEPS, max: STEPS, step: 1, value, ends: [low, high], show: v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'), oninput: v => { set(v); if (id === 'height') game.dressed(); }, onchange: () => redraw() }), name)));
+    const list = simple(tuning).sort((a, b) => !!(a.needs || a.note) - !!(b.needs || b.note)), five = list.map(({ id, name, low, high, help, value, needs, note, set }) => (needs ? locked(name, needs) : note ? el('div.field.locked', {}, el('div.top', {}, el('b', {}, name)), el('span', {}, note)) : onTap(stepped({ label: name, help, key: `simple-${id}`, min: -STEPS, max: STEPS, step: 1, value, ends: [low, high], show: v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '0'), oninput: v => { set(v); if (id === 'height') game.dressed(); }, onchange: () => redraw() }), name)));
     return [
       el('div.lane', {}, menu && list.length > 0 && list.every(s => s.needs) && el('div.field.asis', {}, el('span', {}, 'This car is as it came. Parts open its settings, and Free build opens them all, but stays off the online boards.'), button('FREE BUILD', { key: 'go-free', onclick: () => { garage.setFree(true); again(); } })), el('div.rows', {}, five.length ? five : el('p.note', {}, 'There is nothing simple to set on this car.')),
-        el('div.buttons', {}, button(`\u21BA BACK TO ${tuning.reference.toUpperCase()}`, { key: 'revert-simple', disabled: !every.some(s => s.changed), onclick: () => { tuning.revertAll(); again(); } }))),
+        el('div.buttons', {}, button(`\u21BA BACK TO ${tuning.reference.toUpperCase()}`, { key: 'revert-simple', disabled: !tuning.changed, onclick: () => { tuning.revertAll(); again(); } }))),
       readout(tuning, 'body', game.sim.save.opts),
     ].filter(Boolean);
   }
   let kinds;
   if (group === 'power' && tuning.diff) {
     const { value, kinds: list } = tuning.diff;
-    kinds = onTap(choice({ label: 'Differential', key: 'diff', options: { ...(!value && { '': 'My own setting' }), ...list }, value, help: 'How the two driven wheels are tied together. Each kind sets the three sliders below it.', onchange: k => { tuning.setDiff(k); again(); } }), 'Differential');
+    kinds = onTap(choice({ label: 'Differential', key: 'diff', options: list, value, help: SETUP_HELP.diff, onchange: k => { tuning.setDiff(k); again(); } }), 'Differential');
   }
   if (group !== 'mode') {
     const boxes = [];
@@ -143,7 +143,7 @@ function tuningPart(game, redraw, group, menu) {
       el('div.chips', {}, mine && el('button.chip', { key: 'tune-mine', 'aria-pressed': tuning.mine, title: 'The sliders as you last left them without a drive mode', onclick: () => { tuning.use('mine'); again(); } }, 'My sliders'), presets.filter(p => p.own).map(chip), el('button.chip.add', { key: 'tune-save', onclick: keep }, '+ SAVE AS CUSTOM')),
       el('h2', {}, 'Set-up'),
       el('div.rows', {},
-        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !every.some(s => s.changed) && !kit.changed, onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
+        el('div.field', {}, button(`\u21BA REVERT ALL TO ${tuning.reference.toUpperCase()}`, { key: 'revert-all', disabled: !tuning.changed, onclick: () => { tuning.revertAll(); again(); } }), el('p', {}, '\u21BA beside a slider reverts just that one.')),
         garage.drifts() && check({ label: 'Angle kit', key: 'angle', value: kit.on, help: kitHelp, onchange: on => { tuning.setAngle(on); again(); } }),
         choice({ label: 'Units', key: 'units', options: { metric: 'Metric: N/mm, Nm, kg', us: 'US: lb/in, lb-ft, lb' }, value: game.sim.save.opts.units === 'us' ? 'us' : 'metric', help: 'Tire pressure stays in psi. SETTINGS, Game has it in bar too.', onchange: v => { game.set('units', v); redraw(); } }),
         check({ label: 'Free build', key: 'free', value: free, help: 'Opens every slider on this car without parts: power, weight, any tires and driven wheels. Runs in a free build stay off the online boards.', onchange: on => { garage.setFree(on); again(); } }),

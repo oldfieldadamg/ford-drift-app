@@ -17,11 +17,12 @@ const ends = ({ back, def: { min, max, easy = [min, max] } }) => ({ min: Math.mi
 const placeOf = s => { const { value, back } = s, { min, max } = ends(s); return (value >= back ? (max > back ? (value - back) / (max - back) : 0) : (back > min ? (value - back) / (back - min) : 0)) * STEPS; };
 const valueAt = (s, at) => { const { min, max } = ends(s); return s.back + (at >= 0 ? max - s.back : s.back - min) * clamp(at, -STEPS, STEPS) / STEPS; };
 
-/** tuning: from tuning.js. [{ id, name, low, high, help, value: -STEPS to STEPS, needs: the part that opens it, { id, n }, or null if there is none, set(value) }]. needs is undefined where it can be set. What nothing opens is left out. */
+/** tuning: from tuning.js. [{ id, name, low, high, help, value: -STEPS to STEPS, needs: the part that opens it, { id, n }, or null if there is none, note: why it cannot be set now, set(value) }]. needs and note are undefined where it can be set. What nothing opens is left out. */
 export function simple(tuning) {
   const sliders = Object.fromEntries(tuning.sliders().map(s => [s.def.k, s])), shut = tuning.shut();
   return FIVE.map(({ ways, ...about }) => {
     const way = ways.find(w => Object.keys(w).every(k => sliders[k])), opens = shut.find(p => Object.keys(ways[0]).some(k => p.opens.includes(k)));
+    if (!way && about.id === 'power' && tuning.diff) return { ...about, value: 0, note: `${tuning.diff.value === 'locked' ? 'The differential is locked' : 'The car has its own differential'}. Pick another type of differential to set this.` };
     if (!way) return opens && { ...about, value: 0, needs: opens };
     const keys = Object.entries(way), value = Math.round(keys.reduce((sum, [k, sign]) => sum + placeOf(sliders[k]) * sign, 0) / keys.length) || 0;
     return {

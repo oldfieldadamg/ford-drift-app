@@ -1,5 +1,6 @@
 // What a car can do while it slides, for the plans of the other car in tandem: the grip under it, how hard it turns and pushes at an angle. The car itself runs on the player's physics (second-car.js); this only tells its driver what to ask for.
 // The formulas and where they come from: docs/tandem.md.
+import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
 import { driftLine } from '../physics/drift-line.js';
 import { ONE_G } from '../physics/terrain.js';
 import { trackQuery } from '../physics/track.js';
@@ -35,4 +36,14 @@ export function reach({ rear: r, pushes = 1 }, mu, beta, across) {
 export function traction({ M, geo, rear, pushes = 1 }, mu) {
   const slip = mu * pushes, rises = slip * geo.h / geo.L;
   return (M.drive === 'awd' ? slip : slip * rear / Math.max(0.4, 1 - rises)) * ONE_G;
+}
+/** What the engine gives at each speed, units/s2, in its best gear: measured once per run. */
+export function engineOf(b) {
+  const S = v4pState(), list = [];
+  let v = 1, t = 0;
+  for (; t < 40 && v < 90; t += 1 / 30) { S.v = v; const a = v4pTick(b.M, S, 1, 1 / 30, { ...b.E, mu: 60, muCap: 0 }); list[Math.floor(v)] = Math.max(a, 0.2); v += Math.max(a, 0.2) / 30; }
+  for (let i = 1; i < 90; i++) if (list[i] === undefined) list[i] = list[i - 1] ?? 5;
+  // While it changes gear nothing pulls. That is over at once and belongs to no speed: a plan that finds next to no push at 50 mph never gets past it.
+  const pulls = list.map((a, i) => i < 1 || i > 88 ? a : Math.max(a, Math.min(Math.max(list[i - 1] ?? a, list[i - 2] ?? 0), Math.max(list[i + 1] ?? 0, list[i + 2] ?? 0))));
+  return u => (pulls[clamp(Math.floor(u * V4PU), 1, 89)]) / V4PU;
 }

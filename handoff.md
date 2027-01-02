@@ -25,6 +25,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
+## Your own lap as the lead car (`claude/project-thread-7c5csh`, joined into 7.2)
+
+Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". Adam on `/test-lap/`, Jan 2: "works great. and very smooth and easy to follow". Joined into 7.2 on `/test/`. `docs/tandem.md`.
+
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.

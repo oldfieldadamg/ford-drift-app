@@ -1,11 +1,12 @@
 // The Tuning Bay without a screen: sliders, drive modes, the player's own tunes, and which one each race type starts on.
 import { aidLevels, aidList, setAid } from './aids.js';
 import { CAR, PARAM_DEFS, TYRES } from './car-data.js';
-import { DIFFS, diffOf, placeOf, setupDefs, setupOf, SETUP_KEYS, setupTune, soldWith, trueAckermann } from './chassis.js';
+import { DIFFS, diffFor, LOCKS, placeOf, setOf, setupDefs, setupOf, SETUP_KEYS, setupTune, soldWith, trueAckermann } from './chassis.js';
 import { curCar, lookOf, setTune, tuneOf, v27DriveOf, v47Base, v48Allowed } from './cars.js';
+import { inWords, moved, moves, ofType, pick, typeOf, TYPES } from './diff-type.js';
 import { angleCounts, angleIn, angleOn } from './drift-mode.js';
 import { retuned, unused } from './garage.js';
-import { isFree, isOpen, kitOf, MADE_UP, partsFor, trial, tuneIn } from './parts.js';
+import { isFree, isOpen, kitOf, locksApart, MADE_UP, partsFor, trial, tuneIn } from './parts.js';
 import { suitsGround, V38_DEF, v26ApplyPreset, v38Find, v38Mode, v38Presets, v38State, v38Use, v48Key, v51Default, v51Next, v51Pick } from './presets.js';
 import { v26Ensure } from './settings.js';
 import { reads } from './units.js';
@@ -50,17 +51,29 @@ export function createTuning(sim) {
   const lifted = k => (k === 'ride' ? kitOf(sim, car()).ride : 0); // mm that the parts alone make
   /** Wheels and suspension as the car left the factory. */
   const sold = () => ({ ...soldWith(sim, car(), v27DriveOf(sim, car())), ride: +stock().ride || 0 });
+  /** Is the differential set by type (diff-type.js) here? */
+  const typed = () => unused(sim).setup && isOpen(sim, car(), 'lockP') && !locksApart(car());
+  /** The differential with these values, from values() or reference(): { lockP, lockC, preload, value: its type }. */
+  const diffIn = all => { const now = pick(setup(all)); return { ...now, value: typeOf(now, !kitOf(sim, car()).diff && LOCKS.every(k => all[k] == null)) }; };
+  const stockDiff = () => DIFFS[setOf(car()).diff].name;
+  /** now: { lockP, lockC, preload }, or nothing for what "revert" goes back to. What is as it was is not kept, so that it follows the game type. */
+  function setLocks(now) {
+    const was = reference().values, ref = diffIn(was), tune = tuneOf(sim, car().id), same = now && typeOf(now) === ref.value && LOCKS.every(k => !differs(now[k], ref[k]));
+    for (const k of LOCKS) { const v = now && !same ? now[k] : was[k]; if (v == null) delete tune[k]; else tune[k] = v; }
+    retuned(sim);
+  }
   const label = (k, p) => (k[0] === 'u' ? `${p.n} (custom)` : p.n);
 
   return {
     /** [{ def: from PARAM_DEFS, value, text, back: the value "revert" gives, backText, changed, sold: what the car left the factory with, soldText, asSold: it is there, all three only for SUSPENSION, idle: why it changes nothing in this race type, or '' }] */
     sliders() {
       const { list, where, setup: road } = unused(sim), base = values(), was = reference().values, now = { ...base, ...setup(base) }, ref = { ...was, ...setup(was) }, first = sold();
+      const diff = typed() && diffIn(base), wasDiff = diff && diffIn(was), fixed = diff && !moves(diff.value), wide = d => (diff && LOCKS.includes(d.k) ? { ...d, min: Math.min(d.min, diff[d.k]), max: Math.max(d.max, diff[d.k]) } : d); // an older tune may lie outside
       const here = { awdF: () => v27DriveOf(sim, car()) === 'awd', soft: () => !road }; // each spring and bar has a slider of its own, except with the older tyres in Drift (Settings, Developer)
-      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k)).map(d => {
-        const def = reads(d, sim.save.opts);
+      return [...PARAM_DEFS.filter(d => !here[d.k] || here[d.k]()).map(narrow), ...(road ? setupDefs(sim, car(), v27DriveOf(sim, car())) : [])].filter(d => isOpen(sim, car(), d.k) && !(fixed && LOCKS.includes(d.k))).map(d => {
+        const def = reads(wide(d), sim.save.opts);
         const value = clamp(+now[def.k] + lifted(def.k), def.min, def.max), back = +ref[def.k] + lifted(def.k), was = first[def.k];
-        return { def, value, text: paramText(def, value), back, backText: paramText(def, back), changed: differs(value, back), ...(SUSPENSION.includes(def.k) && { sold: was, soldText: paramText(def, was), asSold: !differs(value, was) }), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
+        return { def, value, text: paramText(def, value), back, backText: diff && LOCKS.includes(def.k) && !moves(wasDiff.value) ? inWords(wasDiff, wasDiff.value, stockDiff()) : paramText(def, back), changed: differs(value, back), ...(SUSPENSION.includes(def.k) && { sold: was, soldText: paramText(def, was), asSold: !differs(value, was) }), idle: list.includes(def.k) ? `Changes nothing in ${where}.` : '' };
       });
     },
     /** ABS, traction and stability control, as in aids.js, each with idle, why it changes nothing in this race type, or ''. Null for an old car, which has none. They stay with the car in every drive mode and tune. */
@@ -103,10 +116,16 @@ export function createTuning(sim) {
     set(k, v) {
       const d = narrow(DEFS[k]) || (SETUP_KEYS.includes(k) && setupDefs(sim, car(), v27DriveOf(sim, car())).find(s => s.k === k));
       if (!d || !Number.isFinite(+v) || !isOpen(sim, car(), k)) return;
+      if (LOCKS.includes(k) && typed()) { setLocks(moved(diffIn(values()), k, +v)); return; }
       tuneOf(sim, car().id)[k] = clamp(+v, d.min, d.max) - lifted(k);
       retuned(sim);
     },
     revert(k) {
+      if (LOCKS.includes(k) && typed()) {
+        const now = diffIn(values()), ref = diffIn(reference().values);
+        setLocks(Object.hasOwn(TYPES, ref.value) && moves(now.value) && k !== 'lockC' ? moved(now, k, ref[k]) : null); // else there is no slider to go back to, only the whole differential
+        return;
+      }
       const back = reference().values[k];
       if (!SETUP_KEYS.includes(k) || back != null) { this.set(k, back + lifted(k)); return; }
       delete tuneOf(sim, car().id)[k]; // as the car comes, also after it got heavier
@@ -120,14 +139,21 @@ export function createTuning(sim) {
       if (k === 'ride' || differs(setup(values())[k], was)) tune[k] = was - lifted(k); // else the car comes with it, also after it got heavier
       retuned(sim);
     },
-    /** The differential in use, where it can be set: { value: a name from DIFFS or '', kinds: { name: text } }, or null. */
-    get diff() { return unused(sim).setup && isFree(sim, car()) ? { value: diffOf(setup(values())), kinds: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, d.name])) } : null; },
-    setDiff(kind) {
-      const d = Object.hasOwn(DIFFS, kind) && DIFFS[kind];
-      if (!d) return;
-      Object.assign(tuneOf(sim, car().id), { lockP: d.power, lockC: d.coast, preload: d.preload });
+    /** The differential, where a part or Free build opens it and the car has no sliders of its own for it: { value: its type ('1-way', '1.5-way', '2-way', 'locked', 'stock' for the car's own, '' for an older tune that is none of them), kinds: { value: name } to choose from, text: in a few words, changed }, or null. The sliders lockP and preload are only there when it can be moved. */
+    get diff() {
+      if (!typed()) return null;
+      const now = diffIn(values()), was = diffIn(reference().values), own = !kitOf(sim, car()).diff && diffFor(car(), placeOf(sim)) !== DIFFS.welded;
+      return { value: now.value, text: inWords(now, now.value, stockDiff()), changed: now.value !== was.value || LOCKS.some(k => differs(now[k], was[k])), kinds: { ...(!now.value && { '': inWords(now, '') }), ...(own && { stock: inWords(now, 'stock', stockDiff()) }), ...Object.fromEntries(Object.keys(TYPES).map(t => [t, t])), locked: 'Locked' } };
+    },
+    setDiff(value) {
+      if (!typed() || !value || !Object.hasOwn(this.diff.kinds, value)) return;
+      const now = diffIn(values());
+      if (value !== 'stock') { setLocks(ofType(value, now, now.value, diffFor(car(), placeOf(sim)) === DIFFS.welded)); return; }
+      for (const k of LOCKS) delete tuneOf(sim, car().id)[k];
       retuned(sim);
     },
+    /** Is anything not as "revert all" would make it? */
+    get changed() { return this.sliders().some(s => s.changed) || !!this.diff?.changed || this.angle().changed; },
     revertAll() { delete sim.save.edits?.[car().id]?.[tag()]; setTune(sim, car().id, { ...reference().preset?.t }); retuned(sim); },
 
     /** Drive modes the car comes with, those for the ground that is picked, then the player's own: [{ key, name, about, own, on }] */

@@ -12,6 +12,7 @@ import { v28Start } from './props.js';
 import { bank, v26Start } from './score.js';
 import { v27GM } from './settings.js';
 import { PAD_LAYOUTS } from './track-data.js';
+import { createTape } from './tape.js';
 import { buildScene, prepTrack, trackQuery } from './track.js';
 import { clamp } from './util.js';
 
@@ -28,8 +29,9 @@ export function startSession(sim){
  const T=prepTrack(sim,sim.save.track);buildScene(sim,sim.save.track);refreshParams(sim);
  const c=sim.G=newRun(sim,T);c.free=!!sim.save.free?.[car.id];sim.cam.yaw=c.a;
  sim.mode='play';v26Start(sim,c,T);v27Start(sim,c,T);v28Start(sim,c,T);
- try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){if(v39Spawn(sim,c,T))v26Sub(sim,c.v39.b.chases?'You lead: they chase you':'You chase: stay at their door','#9fd0ff',3);}}catch(e){logError(sim,e);}
- if(c.gm==='drift'&&!c.stage&&!c.test&&timeOf(sim)===0)c.unl=true;
+ try{if(c.gm==='drift'&&v39On(sim)&&v39Ok(c.track)&&!T.open){if(v39Spawn(sim,c,T))v26Sub(sim,c.v39.b.taped?'You chase your own lap':c.v39.b.chases?'You lead: they chase you':'You chase: stay at their door','#9fd0ff',3);}}catch(e){logError(sim,e);}
+ if(c.gm==='drift'&&v39Ok(c.track)&&!T.open)c.tape=createTape(); // laps to keep: tape.js
+ if(c.gm==='drift'&&!c.stage&&!c.test&&(timeOf(sim)===0||c.v39?.b.taped))c.unl=true; // behind their own lap they practise for as long as they like
  try{c.v4p=v4pReal(sim,c);c.v4px=null;
   if(c.v4p){c.v4pM=v4pModelOf(sim,c.car);c.v4pS=v4pState();c.v4pE=v4pEnv(sim,c.car,c);}
   if(c.gm==='drag')v4pDragStart(sim,c);}catch(e){logError(sim,e);}

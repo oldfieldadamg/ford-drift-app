@@ -150,6 +150,8 @@ test('every spring, bar, pressure and lock changes how the car drives on asphalt
     const end = change => { const sim = make({ aidBy: { [car]: { tcs: 0, esc: 0 } } }); sim.start({ car, track: 'fair', mode: 'ta' }); drive(sim, 3.1, NOTHING); change?.(sim); drive(sim, 8, steer); return [sim.state.x, sim.state.y]; };
     const plain = end(), sim = make({});
     sim.choose({ car, track: 'fair', mode: 'ta' });
+    for (const [type, k] of [['1-way', 'lockC'], ['2-way', 'lockC'], ['locked', 'lockP']]) { const [x, y] = end(s => s.tuning.setDiff(type)); most[k] = Math.max(most[k], Math.hypot(x - plain[0], y - plain[1])); }
+    sim.tuning.setDiff('1.5-way'); // or the car's own, which has no preload to move
     for (const { def } of sim.tuning.sliders().filter(s => SETUP_KEYS.includes(s.def.k))) for (const v of [def.min, def.max]) {
       const [x, y] = end(s => s.tuning.set(def.k, v));
       most[def.k] = Math.max(most[def.k], Math.hypot(x - plain[0], y - plain[1]));
@@ -169,8 +171,8 @@ test('the test drive leaves the run and the tune alone, and gives sane figures f
 });
 
 test('the test drive finds what a set-up does', () => {
-  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) sim.tuning.set(k, tune[k]); const f = sim.tuning.test().start(testDrive); let out; while (!out) out = f(); return out; };
-  const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ lockP: 1, lockC: 1 }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
+  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) if (k === 'diff') sim.tuning.setDiff(tune[k]); else sim.tuning.set(k, tune[k]); const f = sim.tuning.test().start(testDrive); let out; while (!out) out = f(); return out; };
+  const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ diff: 'locked' }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
   assert.ok(stiff.side < usual.side && stiff.spare > usual.spare + 1 && loose.spare < usual.spare - 1, 'a front bar pushes wide');
   assert.ok(welded.lift < usual.lift - 3, 'a welded differential keeps it straight off the gas');
   assert.ok(low.stop < usual.stop && high.stop > usual.stop && high.side < usual.side, JSON.stringify({ low, usual, high }));

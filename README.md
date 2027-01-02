@@ -65,6 +65,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Other cars:** the cars of opponents, tandem partners and ghosts are made anew, with whole panels, round tires, real windows and lamps in the right places.
 - **Close Chase:** on tracks with hills the camera no longer cuts off the back of the car, on computers and on phones held sideways. It rises over a bank and tilts down in place of moving in.
 - **American spelling** in everything a player reads, tires above all (`app/test/spelling.test.js`).
+- **Differential:** a type (1-way, 1.5-way, 2-way, locked) and two sliders, lock on the gas and preload, in place of three sliders ("Differential: a type and two sliders" in `docs/suspension.md`).
+- **Chase your own lap:** KEEP A LAP in the pause menu of Drift keeps a lap, which then leads in Tandem as a real car ("Your own lap as the lead car" in `docs/tandem.md`).
 - **Ford GT cabin:** the 2017 Ford GT has a cabin of its own, made from 31 photos of the real car (`docs/ford-gt-cabin.md`).
 - **Quieter radio:** eurobeat only on the downhill touge (Mt. Haruna, Irohazaka downhill), jazz-rock and funk everywhere else, no country. While driving, all songs are equally loud, 12 dB below an engine at full gas. Switch: Music in the background, under RADIO and under Settings, Sound.
 ||||||| parent of e9cba4e9 (Eurobeat only on the downhill touge, jazz-rock and funk everywhere else, no country; all songs equally quiet behind the cars)

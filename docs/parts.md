@@ -9,6 +9,7 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Parts of each car, prices, sources | `app/src/physics/catalog.js`, loaded with the SHOP, or at the start if the save has parts |
 | What is fitted, what it opens, how it adds up | `physics/parts.js`: `kitOf()`, `isOpen()`, `within()` |
 | Where it reaches the car | power and weight in `drivetrain.js` and `cars.js`, springs, bars and differential in `chassis.js`, grip of tyres in `grip.js` and `road.js` |
+| The differential's type and its two sliders | `physics/diff-type.js`, "Differential: a type and two sliders" in `docs/suspension.md` |
 | The five simple settings | `physics/simple.js` |
 | Pages | `ui/shop.js`, `ui/tuning.js`, `ui/test-drive.js`, look in `ui/shop.css` |
 

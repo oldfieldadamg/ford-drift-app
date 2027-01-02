@@ -150,24 +150,23 @@ test('a parked car for the menu changes nothing in the save', () => {
 
 test('the set-up of a car: springs, bars, pressures and differential are kept, go into tunes and text, and go back', () => {
   const sim = make({}), t = sim.tuning, slider = k => t.sliders().find(s => s.def.k === k);
-  assert.ok(slider('sprF') && !slider('soft') && slider('psiF') && t.diff.value === 'welded' && t.test().on === 'drift', 'Drift starts with a welded differential');
+  assert.ok(slider('sprF') && !slider('soft') && slider('psiF') && t.diff.value === 'locked' && t.test().on === 'drift', 'Drift starts with a welded differential');
   sim.choose({ track: 'offroad', mode: 'ta', car: 'f150_raptor_r' });
-  assert.ok(slider('sprF') && !slider('psiF') && !slider('camF') && t.diff.value === 'welded' && t.test().on === 'dirt', 'trucks lock theirs on dirt, where pressure and camber have no known effect');
+  assert.ok(slider('sprF') && !slider('psiF') && !slider('camF') && t.diff.value === 'locked' && t.test().on === 'dirt', 'trucks lock theirs on dirt, where pressure and camber have no known effect');
   sim.choose({ car: 'mustang' });
-  assert.equal(t.diff.value, 'torsen');
+  assert.equal(t.diff.value, 'stock');
   sim.choose({ track: 'fair', mode: 'ta' });
   t.use('s:Grip');
   assert.ok(slider('sprF') && !slider('soft') && t.test());
   const usual = slider('sprF').value;
   assert.equal(slider('psiF').text, '33.0 psi');
-  assert.deepEqual([t.diff.value, slider('lockP').text], ['torsen', '40%']);
+  assert.deepEqual([t.diff.text, slider('lockP')], ['Torsen, as it came', undefined]);
   t.set('sprF', usual * 1.5);
   t.set('arbR', 0);
-  t.setDiff('welded');
-  assert.ok(slider('sprF').changed && slider('lockC').changed);
-  assert.equal(t.diff.value, 'welded');
-  t.set('preload', 50);
-  assert.equal(t.diff.value, '');
+  t.setDiff('1-way');
+  t.set('preload', 80);
+  assert.ok(slider('sprF').changed && slider('preload').changed);
+  assert.equal(t.diff.text, '1-way, 50%');
   assert.equal(t.save('Mine'), undefined);
   t.use('s:Drift');
   assert.ok(!slider('sprF').changed && slider('arbR').value > 0);

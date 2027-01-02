@@ -219,6 +219,8 @@ body:has(#live:not([hidden])) .songcard { display: none; }
 .pick-list .list button { min-width: 0; text-align: start; letter-spacing: 0; }
 .pick-list .list button[aria-pressed=true] { background: var(--a); border-color: var(--al); }
 .pick-list small { margin-top: 8px; font-weight: 600; color: var(--al); }
+.laps small { display: block; margin-top: 3px; }
+.laps [aria-pressed=true] small { color: #fff; }
 /* What the buttons of a gamepad do here, only while one is used. */
 .padhints { display: none; }
 .padded .padhints { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; font-size: 13px; color: var(--pale); }
