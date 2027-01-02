@@ -1,0 +1,118 @@
+// Driving with friends in real browsers, against a made-up server (app/test/online-server.js): nothing reaches the live one. node tools/drive-friends.mjs [alone] [room] [fits] [--next=test-friends] [--players=3] [--shots=folder]
+// alone: made-up friends on a phone. room: browsers that find each other by a link and drive together over real connections (WebRTC). fits: the page on small screens. Without a name all of them.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { createServer } from '../app/test/online-server.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = path.resolve(import.meta.dirname, '..'), option = (n, or) => process.argv.find(a => a.startsWith(`--${n}=`))?.split('=')[1] ?? or, next = option('next', 'next'), shots = option('shots'), count = +option('players', 2);
+const names = process.argv.slice(2).filter(a => !a.startsWith('--')), does = n => !names.length || names.includes(n), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.png': 'image/png' };
+const site = http.createServer((q, r) => { const f = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html')); if (!f.startsWith(path.join(root, next)) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
+await new Promise(done => site.once('listening', done));
+const address = `http://127.0.0.1:${site.address().port}/${next}/`, CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns', '--mute-audio'] });
+const PHONE = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
+let bad = 0;
+const check = (what, good, said = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${said === '' ? '' : `: ${typeof said === 'string' ? said : JSON.stringify(said)}`}`); };
+const press = n => `[data-do="${n}"]`, text = t => `dialog button:text-is("${t}")`;
+
+async function open(server, size, more = {}, hash = '', who = 'Ann') {
+  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, ...more }), page = await context.newPage(), problems = [];
+  page.setDefaultTimeout(90000);
+  await page.route(u => /(^|\.)googleapis\.com$/.test(u.hostname), r => { problems.push(`asked ${r.request().url()}`); return r.abort(); });
+  await page.route('http://online.test/**', r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: CORS }); const [status, body] = server.answer(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() }); return r.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }); });
+  page.on('pageerror', e => problems.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) problems.push(m.text()); });
+  await page.addInitScript(([a, name, own]) => { for (const k of ['frd_next_server', `${own}_server`]) localStorage.setItem(k, JSON.stringify(a)); const key = own.replace('frd', 'ford_racing_drift'); const save = JSON.stringify({ seenVer: '7.2', home: 'motorland', driver: name, opts: { a2hs: 1, steerMode: 'stick', orbit: false } }); for (const k of [key, 'ford_racing_drift_next']) if (!localStorage.getItem(k)) localStorage.setItem(k, save); }, [server.address, who, `frd_${next.replace('-', '_')}`]);
+  await page.goto(`${address}${hash}`);
+  return { page, problems, context };
+}
+const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
+const friend = (page, f) => page.evaluate(f);
+const driving = page => page.waitForFunction(() => window.game?.sim.mode === 'play' && game.friends.on && !game.paused, null, { timeout: 120000 });
+
+async function alone() {
+  const server = createServer(), { page, problems } = await open(server, [402, 760], PHONE, '#test');
+  await page.click('[data-key="home-friends"]');
+  await shot(page, 'page');
+  await page.click(text('2 FRIENDS'));
+  await driving(page);
+  await page.waitForFunction(() => game.sim.state.cd <= 0);
+  // as fast as the computer can, with the clock of the room running along: a slow computer's pictures say nothing about a phone's
+  const seen = await page.evaluate(async () => { const s = game.sim; for (let i = 0; i < 100 && s.state.bots.some(b => b.gone); i++) await new Promise(r => { setTimeout(r, 100); }); return s.state.bots.map(b => ({ gone: b.gone, apart: Math.round(Math.hypot(b.x - s.state.x, b.y - s.state.y) / 10.17) })); });
+  check('made-up friends stand ahead of us and behind us', seen.length === 2 && seen.every(b => !b.gone && b.apart > 4 && b.apart < 60), seen);
+  await page.waitForTimeout(3000);
+  await shot(page, 'alone');
+  await page.evaluate(() => game.pause(true));
+  await shot(page, 'paused');
+  check('the pause panel has what a room needs', await page.evaluate(() => ['lineup', 'contact', 'delay', 'sendresult', 'leaveroom'].every(n => document.querySelector(`#shade [data-do="${n}"]`))));
+  await page.click(press('delay'));
+  check('added delay', await page.textContent(press('delay')) === 'ADDED DELAY: 50 MS');
+  await page.click(press('sendresult'));
+  await page.waitForFunction(() => /SENT/.test(document.querySelector('#shade [data-do="sendresult"]').textContent));
+  const report = server.paths().find(p => p.startsWith('reports/'));
+  check('the result goes out as a report', !!report && !!JSON.parse(server.get(report).facts).friends, report && JSON.parse(server.get(report).facts).friends);
+  await page.click(press('lineup'));
+  await driving(page);
+  check('LINE UP starts again', await page.evaluate(() => game.sim.state.cd > 0 || Math.hypot(game.sim.state.vx, game.sim.state.vy) < 50));
+  await page.evaluate(() => game.pause(true));
+  await page.click(press('leaveroom'));
+  check('back in the menu, as it was', await page.evaluate(() => game.menu.open && !game.friends.on && !game.sim.save.gm?.plain), await page.evaluate(() => game.choice));
+  check('no errors', !problems.length, problems);
+  await page.context().close();
+}
+
+async function room() {
+  const server = createServer({ today: Date.now() }), people = ['Ann', 'Ben', 'Cleo', 'Dee'].slice(0, count), size = [320, 240], first = await open(server, size, {}, '#test', people[0]);
+  await first.page.click('[data-key="home-friends"]');
+  await first.page.click(text('OPEN A ROOM'));
+  const code = (await first.page.textContent('.friends .code')).trim();
+  await shot(first.page, 'room');
+  check('a room with a code', /^[0-9A-Z]{6}$/.test(code), code);
+  await first.page.click(text('START DRIVING'));
+  await driving(first.page);
+  const all = [first];
+  for (const name of people.slice(1)) {
+    const g = await open(server, size, {}, `#room=${code}`, name);
+    await g.page.waitForSelector(text('JOIN'));
+    await g.page.evaluate(() => { location.hash = 'test'; });
+    if (all.length === 1) await shot(g.page, 'join');
+    await g.page.click(text('JOIN'));
+    await g.page.waitForFunction(() => document.body.classList.contains('inmenu') === false && !document.querySelector('dialog[open]'), null, { timeout: 60000 }).catch(async e => { console.log('the guest sees:', await g.page.evaluate(() => document.querySelector('dialog')?.innerText), g.problems, 'the host:', all[0].problems, await all[0].page.evaluate(() => ({ trouble: game.friends.game.room.trouble, paused: game.paused })), server.paths(), server.log.slice(-4).map(l => [l.url, l.method, l.body?.slice(0, 300)])); throw e; });
+    all.push(g);
+  }
+  const state = ({ page }) => page.evaluate(() => document.querySelectorAll('.friendtags div').length);
+  for (let i = 0; i < 90 && (await Promise.all(all.map(state))).some(n => n < count - 1); i++) await first.page.waitForTimeout(1000);
+  const tags = await Promise.all(all.map(({ page }) => page.evaluate(() => [...document.querySelectorAll('.friendtags div')].map(t => t.textContent))));
+  check('everybody has everybody\u2019s name', tags.every(t => t.length === count - 1), tags);
+  await first.page.waitForTimeout(4000);
+  const numbers = await first.page.evaluate(() => game.friends.game.numbers());
+  check('their cars come in', numbers.every(f => f.delay >= 0 && f.delay < 200 + 4000 / Math.max(1, f.fps)), numbers);
+  await first.page.evaluate(() => { game.pause(true); game.friends.press.lineup(); });
+  await first.page.waitForTimeout(1500);
+  const bots = await first.page.evaluate(() => game.sim.state.bots.map(b => Math.round(Math.hypot(b.x - game.sim.state.x, b.y - game.sim.state.y) / 10.17)));
+  check('LINE UP brings all of them behind each other', bots.every(m => m > 10 && m < 15 * count), bots);
+  await Promise.all(all.map((g, i) => shot(g.page, `player${i}`)));
+  await all.at(-1).page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await first.page.waitForFunction(n => game.sim.state.bots.length === n, count - 2, { timeout: 30000 });
+  check('who closes the page is gone at once', true);
+  for (const g of all) check('no errors', !g.problems.length, g.problems);
+  check('nothing is left at the door', !server.paths().some(p => /joins|answers/.test(p)), server.paths());
+  for (const g of all) await g.context.close();
+}
+
+async function fits() {
+  for (const [w, h] of [[320, 568], [402, 760], [760, 360], [1280, 800]]) {
+    const { page, problems } = await open(createServer(), [w, h], w < 800 ? PHONE : {}, '#test');
+    await page.click('[data-key="home-friends"]');
+    const out = await page.evaluate(() => { const d = document.querySelector('dialog.friends'), b = d.getBoundingClientRect(); return { sideways: d.scrollWidth - d.clientWidth, high: Math.round(b.height), inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, small: [...d.querySelectorAll('button, input, select')].filter(e => e.getBoundingClientRect().height < 43).length }; });
+    check(`the page on ${w} x ${h}`, out.sideways <= 0 && out.inside && !out.small && !problems.length, { ...out, problems });
+    await shot(page, `fits-${w}`);
+    await page.context().close();
+  }
+}
+try { for (const [n, f] of Object.entries({ alone, room, fits })) if (does(n)) await f().catch(e => { check(n, false, String(e.stack).slice(0, 600)); }); } finally { await browser.close(); site.close(); }
+console.log(bad ? `${bad} FAILED` : 'all well');
+process.exitCode = bad ? 1 : 0;

@@ -1,0 +1,20 @@
+/* Driving with friends, see page.js and tags.js. */
+.friendtags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.friendtags[hidden], .friendtags [hidden] { display: none; }
+.friendtags div { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; will-change: transform; }
+.friendtags b { font-weight: 600; }
+.friendtags b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--car); box-shadow: 0 0 2px #000; }
+.ask.friends { width: min(460px, var(--free)); }
+.friends label { display: block; margin: 12px 0; color: var(--pale); font-size: 13px; }
+.friends label :is(input, select) { display: block; margin-top: 4px; }
+.friends select { width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--ctl); font-size: 16px; }
+.friends .row { display: flex; gap: 8px; margin: 10px 0; }
+.friends .row > * { flex: 1; }
+.friends .row > button { flex: none; }
+.friends .row.even > button { flex: 1; min-width: 0; padding-inline: 4px; }
+.friends strong:focus { outline: none; }
+.friends h3 { margin: 18px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .1em; color: var(--pale); }
+.friends .code { margin: 12px 0; font-size: 38px; font-weight: 300; letter-spacing: .16em; text-align: center; user-select: all; -webkit-user-select: all; }
+.friends ul { margin: 12px 0; padding: 0; list-style: none; }
+.friends li { padding: 7px 0; border-top: 1px solid var(--edge); }
+.friends li span { float: right; color: var(--pale); }

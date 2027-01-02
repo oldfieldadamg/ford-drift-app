@@ -121,9 +121,10 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     get state() { return sim.G; },
     get car() { return this.dressOf(curCar(sim)); },
     /** How a car looks: colour, look from the garage, ride height in millimetres, stands: camber, caster and tire pressure, see standsOf(). c: a car of a bot, for example. */
-    dressOf(c) {
-      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c), paint: colorOf(sim, c), ride: rideOf(sim, c), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
+    dressOf(c, own) {
+      return { id: c.id, builtin: !!c.builtin, look: lookOf(sim, c, own), paint: colorOf(sim, c), ride: rideOf(sim, c), tread: kitOf(sim, c).tread, extras: kitOf(sim, c).on, stands: standsOf(sim, c) };
     },
+    get inner() { return sim; }, // the state itself, for friends/, which comes later and works beside step.js
     get params() { return sim.P; },
     get lock() { return v45Lock(sim); }, // front wheel angle at full steering
     get drifts() { return driftOn(sim); }, // drives as a drift car, now or in the next run

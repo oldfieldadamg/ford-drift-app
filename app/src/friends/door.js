@@ -1,0 +1,26 @@
+// Stands in for index.js, which is loaded when the player opens the page for driving with friends, or a friend's link.
+const IN_LINK = /[#&]room=([0-9a-z-]+)/i;
+
+/** m: see index.js. failed(): the page could not be loaded. */
+export function createFriends(m) {
+  let game, coming;
+  const load = () => coming ||= import('./index.js').then(x => game = x.createGame(m), e => { coming = undefined; throw e; });
+  const does = name => () => game?.press[name]();
+  const door = {
+    get on() { return !!game?.on; }, get game() { return game; },
+    async show(code) { try { await load(); } catch (e) { m.failed(e); return; } await game.show(code); },
+    join(sim) { game?.join(sim); }, step(dt) { if (game?.on) game.step(dt); }, frame(seconds) { game?.frame(seconds); }, draw(at) { if (game?.on) game.draw(at); },
+    get panel() { return game.panel; },
+    press: Object.fromEntries(['lineup', 'invite', 'contact', 'delay', 'sendresult', 'leaveroom'].map(n => [n, does(n)])),
+    /** Was the page opened by a friend's link? */
+    shared() {
+      const code = location.hash.match(IN_LINK)?.[1];
+      if (!code) return false;
+      history.replaceState(null, '', location.pathname + location.search);
+      door.show(code);
+      return true;
+    },
+  };
+  window.addEventListener('pagehide', () => game?.bye());
+  return door;
+}

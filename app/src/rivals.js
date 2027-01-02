@@ -1,5 +1,5 @@
 // Everybody else on the road: bots, the car in the other lane of the Drag Strip, the lead car in tandem, and the ghost.
-// A single rival is drawn like the player's car. A field of them comes from small copies (render/others.js).
+// A single rival is drawn like the player's car, and so is one of the friends. A field of them comes from small copies (render/others.js).
 import { Group } from 'three';
 import { loadCar, loadShade, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
@@ -12,6 +12,8 @@ import { blendPose, firstPose, nextPose } from './render/pose.js';
 import { feetOf, onHills, standOn } from './render/stance.js';
 
 const listOf = state => (state.dg?.opp ? [state.dg.opp] : state.bots);
+/** Which of them is drawn like the player's car; -1: none. friends: a run with other players (friends/), where it is the one next to us in the train. */
+const fullOf = state => (state.dg?.opp || state.v39 ? 0 : state.friends?.full ?? -1);
 const hex = colour => `#${colour.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 const braking = (o, { dg }) => (dg ? dg.green == null || dg.clk < dg.green + o.rt : !!o.brk);
 
@@ -21,7 +23,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
   all.add(others.group, shade.mesh);
   all.userData = others.group.userData;
   scene.add(all);
-  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, lamps = 0, turn = 0, ghostAt = 0, dims = {};
+  let sim, garage, poses = [], ghost, ghostShown, single, field = '', ghostCar, env = null, lamps = 0, turn = 0, ghostAt = 0, dims = {}, shown = true;
 
   function dropSingle() {
     if (!single) return;
@@ -50,19 +52,20 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
   const since = () => { const was = clock; clock = performance.now(); return Math.min(0.1, (clock - was) / 1000); }; // s since the last picture, for the spokes
   /** poses: where to draw each of the others, at: the player's pose. */
   function draw(now, at) {
-    const { state, lock } = sim, list = listOf(state);
-    if (single && list.length) single.car.update(now[0], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(list[0], state), cgHeight: 5 });
-    else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
-    shade.update(now.map((pose, i) => ({ pose, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
+    const { state, lock } = sim, list = listOf(state), full = single && list.length ? fullOf(state) : -1, one = list[full];
+    if (single) single.car.group.visible = shown && !one?.gone;
+    if (one && !one.gone) single.car.update(now[full], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(one, state), cgHeight: 5 });
+    if (!one || list.length > 1) others.update(list.map((o, i) => o !== one && !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
+    shade.update(now.map((pose, i) => ({ pose, dims: list[i].friend !== undefined && list[i].gone ? undefined : list[i] === one ? single.model.meta.dims : dims[list[i].car.id] })), at);
   }
 
   return {
     /** Loads what this run needs. car: { id, model }. Quick when nothing has changed since the last run. */
     async prepare(run, car) {
-      const mine = ++turn, { state } = run, list = listOf(state), alone = !!state.dg || !!state.v39;
+      const mine = ++turn, { state } = run, list = listOf(state), full = list.length ? fullOf(state) : -1, one = list[full];
       if (ghostCar && ghostCar !== car.id) { ghostCar = undefined; others.setGhost(); }
-      if (alone && list.length) {
-        const id = list[0].car.id;
+      if (one) {
+        const id = one.car.id;
         if (single?.id !== id || single.model !== (id === car.id ? car.model : single.model)) {
           const model = id === car.id ? car.model : (await loadCar(id, Object.hasOwn(own, id))).model;
           if (mine !== turn) return;
@@ -72,15 +75,15 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id), Object.hasOwn(own, id) ? undefined : () => loadShade(id)) };
           scene.add(single.car.group);
         }
-        const { look, ride, builtin } = run.dressOf(list[0].car);
-        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), clearGlass: run.save.opts.clearGlass !== false });
+        const { look, ride, builtin } = run.dressOf(one.car, one.look);
+        single.car.dress({ look, ride, builtin, paint: hex(one.col), clearGlass: run.save.opts.clearGlass !== false });
       } else dropSingle();
-      const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
+      const rest = list.filter(o => o !== one), ids = [...new Set(rest.map(b => b.car.id))].sort(), key = [rest.length, ...ids].join();
       if (key !== field) {
         const models = await Promise.all(ids.map(id => small(id, car)));
         if (mine !== turn) return;
         dims = Object.fromEntries(ids.map((id, i) => [id, models[i].meta.dims]));
-        others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), list.length);
+        others.build(Object.fromEntries(ids.map((id, i) => [id, models[i]])), rest.length);
         field = key;
       }
     },
@@ -128,7 +131,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     /** One of the player's cars has changed: load everything again for the next run. */
     forget() { dropSingle(); field = ''; ghostCar = undefined; others.setGhost(); },
     /** Off while the player is in the menu. */
-    set visible(on) { all.visible = on; if (single) single.car.group.visible = on; },
+    set visible(on) { shown = all.visible = on; if (single) single.car.group.visible = on; },
     /** power: of the lamps, as in the stage. */
     setEnv(map, power) { env = map; lamps = power; others.setEnv(map); others.setLamps(power); single?.kinds.setEnv(map); single?.kinds.setLamps(power); },
   };

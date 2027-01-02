@@ -34,6 +34,7 @@ import { createBuilding } from './building.js';
 import { createConnecting } from './connecting.js';
 import { createController } from './controller.js';
 import { createCrafting } from './crafting.js';
+import { createFriends } from './friends/door.js';
 import { createCrawling } from './crawling.js';
 import { createShopping } from './shopping.js';
 import { liftButton } from './ui/lift-button.js';
@@ -118,33 +119,35 @@ async function start() {
     panel.show({ title: 'Loading' }); // under the loading screen; it holds back the keys
     await loading.show(want.draft ? 'Test drive' : trackName(want.track, sim), `${CARS[want.car] || own[want.car]?.name || 'Your car'} · ${typeName(want, sim.tracks.good)}`);
     onBytes(share => loading.step(0.1 + share * 0.5));
-    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model })), !want.draft && !free && bookends.load()]);
+    const [data, model] = await Promise.all([files || loadFor(want, sim.save), cars.shown?.id === want.car ? cars.shown : cars.load(want.car).then(c => ({ id: want.car, model: c.model })), !want.draft && !free && !want.friends && bookends.load()]);
     await loading.step(0.65, 'Building the track');
     if (want.draft) building.borrow();
-    const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem', practice: !!want.practice } };
+    const save = { ...sim.save, wx: { ...want.weather }, gm: { ...sim.save.gm, tandem: want.mode === 'tandem', practice: !!want.practice, ...(want.friends && { plain: true }) } };
     const next = newSim(save, { ...data, drafts: want.draft && { [want.track]: want.draft } });
     next.start({ car: want.car, track: want.track, mode: want.mode === 'tandem' ? 'drift' : want.mode, practice: want.practice });
+    if (want.friends) friends.join(next);
     await rivals.prepare(next, model);
     await cars.show(want.car, model);
     [sim, run] = [next, { ...want, weather: { ...want.weather }, counts: !free }]; // counts: a run of an address does not go online
-    if (!want.draft) Object.assign(choice, want);
+    if (!want.draft && !want.friends) Object.assign(choice, want);
     drawn = trackLook(save.opts);
     light(stage.setTrack(sim, want.track, want.weather, data.world));
     await renderer.warm(share => loading.step(0.85 + share * 0.14)); // one shader after the other, behind the loading screen
     if (savedCamera(save.opts, sim.state.gm).cockpit) await stage.sit(sim);
     warmed = true;
     begin();
-    if (!want.draft && !free) bookends.before();
+    if (!want.draft && !free && !want.friends) bookends.before();
   }
   function begin() {
     bookends.close(); // RETRY from the result
-    setTimeout(bookends.load, 4000); // for its end; not part of the start download
+    if (!run.friends) setTimeout(bookends.load, 4000); // for its end; not part of the start download
     sim.cam.pull = 1;
     crawling.begin();
     stage.dress(sim);
     denting.begin();
     ground.clear();
     replay.begin();
+    friends.join(sim);
     rivals.begin(sim, cars.shown);
     rivals.prepare(sim, cars.shown).catch(e => console.error(e)); // after RETRY: other bots than last time
     before = stage.settle(sim, readPose(sim.state));
@@ -177,7 +180,8 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ...(crawling.camping.on && { camp: 'PACK UP' }) } });
+    const room = friends.on && friends.panel;
+    panel.show({ title: 'Paused', facts: room ? room.facts : [], names: ['resume', ...(room ? room.names : ['restart']), ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : room ? room.leave : ['finish', 'settings', 'menu'], labels: { ...room?.labels, camera: `CAMERA: ${camera.name}`, ...(crawling.camping.on && { camp: 'PACK UP' }) } });
   }
   function results({ done }) {
     paused = true;
@@ -227,8 +231,8 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
-    get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, friends: () => friends.show(), get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
+    get canResume() { return !!run && !run.friends && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
       if (sun && sun !== choice.weather) change = { ...change, weather: sun };
@@ -309,6 +313,9 @@ async function start() {
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
   };
   const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts), online = createConnecting(parts);
+  const friends = createFriends({
+    get sim() { return sim; }, get paused() { return paused; }, get shown() { return cars.shown; }, lent, choice, storage: browserStorage(), panel, menu, hud, rivals, renderer, tapped, open, toMenu, pause, pickCar: game.pickCar, changed: game.changed, failed, report: reporting.send,
+  });
   const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); } },
     { hud, seat: seating, waits: () => paused && !panel.open && !menu.open, go: () => pause(false), thumbs: () => touch.on && at('touch') });
 
@@ -371,14 +378,14 @@ async function start() {
   }
 
   press = {
-    ...press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
+    ...press, ...friends.press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },
     retry() { tapped(); restart(); },
     replay() { replay.show(sim); },
     next() { tapped(); open(withTrack({ ...run }, afterThis(), sim.tracks.good)).catch(failed); },
-    restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
+    restart() { if (panel.open && !panel.main || friends.on) return; restart(); }, // not while loading
     restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
     reset() { sim.reset(); denting.repair(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
@@ -424,6 +431,7 @@ async function start() {
     if (sim.mode === 'play') { sounds.sound.step(dt, sim); reporting.trail.step(dt, sim, input); }
     stage.settle(sim, readPose(sim.state, after), dt);
     stage.step(dt, sim);
+    friends.step(dt);
     rivals.read();
     if (sim.mode === 'play') replay.step(sim, after);
   }
@@ -459,6 +467,7 @@ async function start() {
     denting.update(dt);
     stage.draw(sim, pose, view, dt, sounds.sound);
     hud.follow(stage.spot(), dt);
+    friends.draw(pose);
     loading.done();
   }
   function drawMenu(dt) {
@@ -476,6 +485,7 @@ async function start() {
     const seconds = Math.max(0, (now - (last ?? now)) / 1000);
     last = now;
     reporting.frame(seconds);
+    friends.frame(seconds);
     if (coming) return; // nobody sees it, and a picture would make all its shaders at once
     rate.show(!menu.open && !replay.open && !building.builder.open);
     pad.poll(); // also while paused, for the START button
@@ -498,12 +508,12 @@ async function start() {
     flush();
   }
   window.addEventListener('pagehide', () => { unsaved ||= behind; flush(); building.builder.flush(); });
-  window.addEventListener('hashchange', () => building.shared());
+  window.addEventListener('hashchange', () => building.shared() || friends.shared());
   if (location.hash === '#test') { // for tools/drive-next.mjs
     const { createTestHooks } = await import('./test-hooks.js');
     window.game = createTestHooks({
       get sim() { return sim; }, get paused() { return paused; }, get choice() { return choice; }, get camera() { return camera; }, set camera(c) { camera = c; }, get sharp() { return sharp; }, get shown() { return cars.shown; },
-      renderer, touch, hud, rivals, stage, denting, bookends, crawling, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
+      friends, renderer, touch, hud, rivals, stage, denting, bookends, crawling, seating, shopping, replay, sounds, menu, builder: building.builder, workshop: crafting, online, pause, finish: press.finish, advance, draw, drawMenu, toMenu,
       open(want) { free = true; return open(want); },
       stand() { before = stage.settle(sim, readPose(sim.state)); after = { ...before }; return after; },
     });
@@ -530,7 +540,7 @@ async function start() {
   unsaved = true;
   if (news) await whatsNew();
   if (tip) await ask({ title: 'Play in full screen', detail: TIP, cancel: '' });
-  if (!building.shared()) menu.focusStart();
+  if (!building.shared() && !friends.shared()) menu.focusStart();
 }
 
 start().catch(e => { console.error(e); loading.done();

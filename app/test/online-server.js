@@ -19,15 +19,22 @@ export function possible(board, v) {
 }
 
 /** season: the only one that may be written. at: its address, for a page; without it use fetch. */
-export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}) {
+export function createServer({ season = 'v0.0', at = 'http://online.test', today = 1.7e12 } = {}) {
   const docs = new Map(), log = []; // docs: path -> { fields as sent, at }
-  let players = 0, clock = 1.7e12, broken = null, expired = false;
+  let players = 0, clock = today, broken = null, expired = false;
   const plain = path => { const d = docs.get(path); return d && Object.fromEntries(Object.entries(d).map(([k, x]) => [k, value(x)])); };
   const doc = path => ({ name: `${ROOT}/${path}`, fields: docs.get(path) });
 
   function may(w, me, all) {
     const path = (w.delete || w.update.name).slice(ROOT.length + 1), [kind, id] = path.split('/'), old = plain(path);
     if (!me) return false;
+    if (kind === 'rooms') { // docs/friends.md
+      const [, , slips, one] = path.split('/'), hosts = plain(`rooms/${id}`)?.uid === me, own = one?.startsWith(`${me}_`);
+      if (w.delete) return slips ? own || hosts : old?.uid === me;
+      const stamped = w.updateTransforms?.some(t => t.fieldPath === 'at');
+      if (!slips) return !old && /^[0-9A-HJKMNP-TV-Z]{6}$/.test(id) && stamped && value(w.update.fields.uid) === me;
+      return !old && stamped && docs.has(`rooms/${id}`) && (slips === 'joins' ? own : hosts) && text(value(w.update.fields.text), 12000, 10);
+    }
     if (w.delete) return ['names', 'tracks', 'trackData'].includes(kind) && old?.uid === me;
     const stamp = w.updateTransforms?.some(t => t.fieldPath === 'at' && t.setToServerValue === 'REQUEST_TIME'), d = { ...Object.fromEntries(Object.entries(w.update.fields).map(([k, x]) => [k, value(x)])), ...(stamp && { at: clock }) };
     const mine = n => text(n, 16, 3) && plain(`names/${n.toLowerCase()}`)?.uid === me;
@@ -63,6 +70,8 @@ export function createServer({ season = 'v0.0', at = 'http://online.test' } = {}
     if (path === '/token/token') { const uid = new URLSearchParams(init.body).get('refresh_token').replace(/^rt-/, ''); if (uid === 'gone') return [400, { error: { code: 400, message: 'USER_NOT_FOUND', status: 'INVALID_ARGUMENT' } }]; const p = enter(uid); return [200, { user_id: uid, id_token: p.id, refresh_token: p.rt, expires_in: '3600' }]; }
     const [, inside, verb] = path.match(/^\/store\/projects\/made-up\/databases\/\(default\)\/documents\/?([^:]*)(?::(\w+))?$/) || [], body = init.body && JSON.parse(init.body);
     if (inside === undefined) return [404, {}];
+    const slip = inside.match(/^rooms\/(\w+)\/(joins|answers)(?:\/(.+))?$/) || (verb === 'runQuery' && inside.startsWith('rooms/') && [0, inside.split('/')[1], 'joins']);
+    if (slip && !(me && (slip[2] === 'answers' ? slip[3]?.startsWith(`${me}_`) : plain(`rooms/${slip[1]}`)?.uid === me)) && verb !== 'commit') return [403, { error: { message: 'refused' } }];
     if (!verb) return docs.has(inside) ? [200, doc(inside)] : [404, {}];
     if (inside === '' && /^run/.test(verb) && (body.structuredQuery || body.structuredAggregationQuery.structuredQuery).from[0].collectionId === 'reports') return [403, { error: { message: 'refused' } }];
     if (verb === 'runQuery') { const found = query(inside, body.structuredQuery); return [200, found.length ? found.map(p => ({ document: doc(p) })) : [{ readTime: '' }]]; }

@@ -354,6 +354,8 @@ export function createRenderer(canvas) {
       const [w, h] = [canvas.clientWidth, canvas.clientHeight], at = new Vector3(...last[1]), far = at.distanceTo(camera.position), roof = new Vector3(at.x, at.y + tall, at.z).project(camera), { x, y, z } = at.project(camera);
       return z > 1 ? null : { x: (x + 1) * w / 2, y: (1 - y) * h / 2, unit: h / 2 / far / Math.tan(camera.fov * Math.PI / 360), top: (1 - roof.y) * h / 2 };
     },
+    /** Where a place of the scene is on the screen in the last picture: { x, y }, or nothing behind the camera. */
+    place(x, y, z) { const p = new Vector3(x, y, z).project(camera); return p.z > 1 ? undefined : { x: (p.x + 1) * canvas.clientWidth / 2, y: (1 - p.y) * canvas.clientHeight / 2 }; },
     /** One picture into a stack of them, at place k; after the last one the smaller copies are made. from: a Texture, into: a DataArrayTexture. */
     put(from, into, k, last) { gl.initTexture(into); into.generateMipmaps = last; gl.copyTextureToTexture(from, into, null, new Vector3(0, 0, k)); into.generateMipmaps = true; },
     /** Small pictures of something beside each other, for what is far away. count: how many, across: in a row, wide and high: of one in pixels. each(k) gets the next one ready. Returns what they were drawn into. */

@@ -86,6 +86,7 @@ export function step(sim, c, T, dt) {
   else driveLead(sim, c, line, b, tv, dt, tv.me);
   b.dist = b.s;
   tv.air = Math.abs(tv.gap) < 40 * M ? air(b, c.x - b.x, c.y - b.y, b.a, c.a) : Math.abs(tv.gap); // between the two cars, units
+  if (tv.alone) return; // a made-up friend: friends/alone.js
   touch(sim, c, b);
   score(sim, c, b, dt);
   lines(sim, c, T, b);
