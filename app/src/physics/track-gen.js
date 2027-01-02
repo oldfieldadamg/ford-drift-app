@@ -88,7 +88,7 @@ export function genTrack(raw,o){
  const R2=trkRad(pts,4,open);let mr=1e9;for(const r of R2)mr=Math.min(mr,r);
  const len=trkLen(pts,open);
  if(mr<minR*0.9)warn.push('Tightest corner is about '+Math.round(mr)+' units, below your minimum of '+Math.round(minR)+'. It will be a hairpin.');
- if(mr<o.width*0.5)warn.push('Some corners are tighter than half the road width. Expect hairpins and kerb overlap.');
+ if(mr<o.width*0.5)warn.push('Some corners are tighter than half the road width. Expect hairpins and curb overlap.');
  // does the road come close to itself?
  let near=1e18,cross=0;const st=Math.max(1,Math.round(n/700)),pp=[];for(let i=0;i<n;i+=st)pp.push(pts[i]);
  const m=pp.length,sep=Math.max(8,Math.round(m*0.04));
@@ -100,8 +100,8 @@ export function genTrack(raw,o){
   const cc=(P,Q,Rr)=>(Rr[1]-P[1])*(Q[0]-P[0])-(Q[1]-P[1])*(Rr[0]-P[0]);
   if(cc(a,c,d)*cc(b,c,d)<0&&cc(a,b,c)*cc(a,b,d)<0)cross++;}
  if(cross>0)warn.push('The track crosses itself '+cross+' time'+(cross>1?'s':'')+'. It is drivable (it becomes a flat crossroads) but can be confusing.');
- else if(near<o.width*1.05)warn.push('Two parts of the road overlap or touch (closest centre-lines are '+Math.round(near)+' units apart). Lower the size or width, or spread the line out.');
- else if(near<o.width+120)warn.push('Two parts of the road run very close together ('+Math.round(near)+' units between centre-lines). Scenery and barriers are skipped there.');
+ else if(near<o.width*1.05)warn.push('Two parts of the road overlap or touch (closest center-lines are '+Math.round(near)+' units apart). Lower the size or width, or spread the line out.');
+ else if(near<o.width+120)warn.push('Two parts of the road run very close together ('+Math.round(near)+' units between center-lines). Scenery and barriers are skipped there.');
  if(len<2500)warn.push('Very short '+(open?'stage':'lap')+' (about '+Math.round(len)+' units). Increase the size.');
  // extra routes (shortcuts / alternates): ends snap onto the finished main road
  const branches=[];let bn=0;

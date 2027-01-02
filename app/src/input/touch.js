@@ -16,7 +16,7 @@ const ICONS = {
   right: '<path d="M9 4l8 8-8 8"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
-const NAMES = { pause: 'PAUSE', camera: 'CAM', centre: 'RECENTRE TILT', reset: 'RECOVER', gas: 'Gas', brake: 'Brake', hand: 'Handbrake', clutch: 'Clutch', left: 'Left', right: 'Right' };
+const NAMES = { pause: 'PAUSE', camera: 'CAM', centre: 'RECENTER TILT', reset: 'RECOVER', gas: 'Gas', brake: 'Brake', hand: 'Handbrake', clutch: 'Clutch', left: 'Left', right: 'Right' };
 const NARROW = 390; // screens narrower than this get smaller controls, so they still fit side by side
 
 function make(className, parent, html = '') {

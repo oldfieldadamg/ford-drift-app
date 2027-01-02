@@ -133,7 +133,7 @@ export function createTuning(sim) {
     /** Drive modes the car comes with, those for the ground that is picked, then the player's own: [{ key, name, about, own, on }] */
     presets() {
       const now = tag();
-      return v38Presets(sim, car()).filter(([key]) => key === now || suitsGround(sim, key)).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tyres` : '') }));
+      return v38Presets(sim, car()).filter(([key]) => key === now || suitsGround(sim, key)).map(([key, p]) => ({ key, name: p.n, own: key[0] === 'u', on: key === now, about: p.d || (TYRES[p.ty] ? `${TYRES[p.ty].n} tires` : '') }));
     },
     /** The drive modes this car may use, for the next run: [{ key, name, about, own, on, isDefault }]. isDefault: the race type starts on it. */
     driveModes() {

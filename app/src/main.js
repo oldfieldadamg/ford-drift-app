@@ -388,7 +388,7 @@ async function start() {
     restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
     reset() { sim.reset(); denting.repair(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
-    centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
+    centre() { tilt.centre(); hud.toast({ text: 'TILT CENTERED' }); if (paused) pause(false); },
     camera() {
       const next = nextCamera(camera, sim.hasLow), from = run;
       if (sitting) return;

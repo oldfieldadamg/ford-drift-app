@@ -112,7 +112,7 @@ const loadSkin = (id, lot) => import('../render/skins.js').then(m => m.loadSkins
 export function loadSmall(id, model) {
   if (!model && small.has(id)) return small.get(id);
   const file = `../../data/models-small/${id}`, [meta, bin] = trafficFile(id) || [smallFiles[`${file}.json`], smallBins[`${file}.bin`]];
-  const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s)))
+  const job = model ? Promise.all([import('three/addons/libs/meshopt_simplifier.module.js'), import('./simple-model.js')]).then(([{ MeshoptSimplifier: s }, { simpleModel }]) => s.ready.then(() => simpleModel(model, s, { points: 320 })))
     : Promise.all([meta(), bin().then(bytes), trafficFile(id) && loadSkin(id)]).then(([meta, buffer, skin]) => ({ meta, buffer, skin }));
   if (!model) { small.set(id, job); job.catch(() => small.delete(id)); }
   return job;

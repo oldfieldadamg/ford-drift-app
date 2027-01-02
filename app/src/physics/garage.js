@@ -108,7 +108,7 @@ export function createGarage(sim) {
     /** The parts of the shop for this car: [{ id, n: name, g: group, usd: its real price, on, off: names of the parts that come off when it goes on, brings: the name of what it is bolted to, if that goes on with it, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
     parts() {
       const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
-      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tyres.' : p.air && dirt ? 'Changes nothing on dirt.' : '');
+      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tires.' : p.air && dirt ? 'Changes nothing on dirt.' : '');
       return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), brings: p.needs && !own[p.needs] ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
     },
     /** Puts a part on, with what it is bolted to, or takes it off. Any part, whenever the player wants it. Says whether there is such a part. */
@@ -167,7 +167,7 @@ export function createGarage(sim) {
       const rows = [
         ['0-60 mph', sp.t60 ? `${sp.t60} s` : '-', secs(stock.t60)], ['0-100 mph', sp.t100 ? `${sp.t100} s` : '-', secs(stock.t100)],
         ['1/4 mile', sp.q ? `${sp.q} s${sp.trap ? ` @ ${sp.trap}` : ''}` : '-', stock.q ? `${stock.q.toFixed(2)} s @ ${stock.trap.toFixed(0)}` : '-'],
-        ['0-60 on drift tyres', '-', secs(drift.t60)], ['0-100 on drift tyres', '-', secs(drift.t100)],
+        ['0-60 on drift tires', '-', secs(drift.t60)], ['0-100 on drift tires', '-', secs(drift.t100)],
         ['Top speed', sp.vmax ? `${Math.round(sp.vmax)} mph${sp.lim ? ' (limited)' : ''}` : '-', `${Math.round(v4pRun(M, 90, { full: true }).vmax)} mph`],
       ];
       if (M.bd) for (const mph of [70, 60]) rows.push([`${mph}-0 mph`, M.bd[`b${mph}`] ? `${M.bd[`b${mph}`]} ft` : '-', `${Math.round(v4pStop(M, mph, M.mub))} ft`]);

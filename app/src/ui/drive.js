@@ -162,7 +162,7 @@ export function drivePage(game, redraw, view) {
       el('button.pick', { key: `track-${id}`, 'aria-pressed': id === now.track, onclick: () => pick(id) },
         c.own ? picture(c) : ownPicture(id, layoutOf(id, save)), el('b', {}, name), el('span.tags', {}, c.tags.map(t => el(`i.${t}`, {}, TAGS[t])), c.real && el('i.real', { title: c.src }, `REAL · ${c.real}`), c.own && el('i.mine', {}, 'MINE')),
         el('small', {}, `${'\u2605'.repeat(c.stars)}${'\u2606'.repeat(3 - c.stars)}`), el('small.best', {}, records(id, save))),
-      el('button.star', { key: `fav-${id}`, 'aria-label': `Favourite: ${name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', base); redraw(); } }, fav ? '\u2605' : '\u2606'));
+      el('button.star', { key: `fav-${id}`, 'aria-label': `Favorite: ${name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('t', base); redraw(); } }, fav ? '\u2605' : '\u2606'));
   };
   const inList = filter => listTracks({ now, view: { q: '', filter }, save, garage, tracks: sim.tracks }).length, groups = Object.keys(GROUPS).filter(inList), few = side === 'off' && inList('all') < 7; // nothing to search
   if (few) view.q = '';

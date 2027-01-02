@@ -14,7 +14,7 @@ import { ROLES } from './source.js';
 
 const FIRST = ['power', 'mass', 'maxSpeed', 'front'], MANY = 60; // sliders at the top, and materials in the list
 const FACES = Object.fromEntries(Object.keys(AXES).map(k => [k, `${k[0] === '+' ? '+' : '\u2212'}${k[1].toUpperCase()}`]));
-const WHEELS = { auto: 'Find them by themselves', names: 'Parts called wheel, tyre or rim', shape: 'By their round shape', off: 'Part of the body: they do not turn' };
+const WHEELS = { auto: 'Find them by themselves', names: 'Parts called wheel, tire or rim', shape: 'By their round shape', off: 'Part of the body: they do not turn' };
 const SEATS = { auto: 'Auto, from the name', left: 'Left', right: 'Right' };
 const other = axis => (axis[0] === '+' ? '-' : '+') + axis[1], metres = v => `${(v / 10).toFixed(2)} m`, count = n => n.toLocaleString('en-US');
 const hex = c => `#${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
@@ -40,7 +40,7 @@ function start(w, redraw, view) {
   return [
     el('h2', {}, 'Make a car'),
     el('div.buttons', {}, fileButton('OPEN A 3D MODEL', { key: 'w-model', accept: MODEL_TYPES, multiple: true, take: w.importFiles }, 'main')),
-    el('p', {}, '.glb, .gltf, .obj (pick its .mtl file too) or .stl. The game finds the wheels, sets the size and makes heavy models lighter. Use only models whose licence allows it.'),
+    el('p', {}, '.glb, .gltf, .obj (pick its .mtl file too) or .stl. The game finds the wheels, sets the size and makes heavy models lighter. Use only models whose license allows it.'),
     choice({ label: 'Or start from a car of the game', key: 'w-from', options: games, value: view.from, onchange: id => { view.from = id; } }),
     el('div.buttons', {}, button('MAKE A COPY', { key: 'w-copy', onclick: () => w.copy(view.from) })), // below, not beside: the arrow keys change the list
     el('h2', {}, 'My cars'),
@@ -72,7 +72,7 @@ function bench(game, w, draft, redraw, view) {
       choice({ label: 'Kind', key: 'w-kind', options: Object.fromEntries(Object.entries(VKINDS).map(([k, v]) => [k, v.n])), value: file.kind, help: 'SUVs and trucks are softer and roll more. Open-wheel cars are stiff and have a formula cockpit.', onchange: v => { file.kind = v; w.touch(); } }),
       choice({ label: 'Driven wheels', key: 'w-drive', options: DRIVES, value: file.drive, help: 'RWD drifts on the throttle, AWD needs more commitment, FWD slides with the handbrake.', onchange: v => { file.drive = v; w.touch(); redraw(); } }),
       choice({ label: 'Driver\u2019s seat', key: 'w-seat', options: SEATS, value: SEATS[file.seat] ? file.seat : 'auto', help: 'Where the steering wheel is in the cockpit view. Auto: on the right for Japanese and British makes.', onchange: v => { if (v === 'auto') delete file.seat; else file.seat = v; w.touch(); redraw(); } }),
-      el('div.field', {}, el('div.top', {}, el('b', {}, 'Paint')), el('label.own', {}, el('input', { type: 'color', key: 'w-color', value: file.color, 'aria-label': 'Paint', oninput: e => { file.color = e.target.value; w.dress(); } })), el('p', {}, 'Its first colour. Anybody can repaint it in the garage.'))),
+      el('div.field', {}, el('div.top', {}, el('b', {}, 'Paint')), el('label.own', {}, el('input', { type: 'color', key: 'w-color', value: file.color, 'aria-label': 'Paint', oninput: e => { file.color = e.target.value; w.dress(); } })), el('p', {}, 'Its first color. Anybody can repaint it in the garage.'))),
     file.credit && el('p.note', {}, file.credit),
 
     el('h2', {}, 'Model'),

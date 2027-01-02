@@ -7,7 +7,7 @@ export const STEPS = 5; // to each side of the car as the drive mode has it
 const FIVE = [
   { id: 'balance', name: 'Balance', low: 'Runs wide', high: 'Tail out', ways: [{ arbF: -1, arbR: 1 }, { sprF: -1, sprR: 1 }, { camF: -1, camR: 1 }], help: 'Which end of the car lets go first. It moves the roll bars if they can be set, or else the springs or the camber: stiffer in front makes the nose run wide, stiffer behind makes the tail come round.' },
   { id: 'firm', name: 'Stiffness', low: 'Softer', high: 'Firmer', ways: [{ sprF: 1, sprR: 1, dmpF: 1, dmpR: 1 }], help: 'Springs and shocks, front and rear together. Firmer: the car leans less and answers sooner. Softer: it rides bumps better and slides more gently.' },
-  { id: 'height', name: 'Ride height', low: 'Lower', high: 'Higher', ways: [{ ride: 1 }], help: 'Lower: less load goes over to the outer wheels in a bend, which grips better. Higher: more room over kerbs and dirt.' },
+  { id: 'height', name: 'Ride height', low: 'Lower', high: 'Higher', ways: [{ ride: 1 }], help: 'Lower: less load goes over to the outer wheels in a bend, which grips better. Higher: more room over curbs and dirt.' },
   { id: 'brakes', name: 'Brakes', low: 'To the rear', high: 'To the front', ways: [{ bbias: 1 }], help: 'Where the brakes work. To the rear: the car turns in on the brakes, too far and the tail comes round. To the front: steady, too far and the front wheels lock.' },
   { id: 'power', name: 'Power to the wheels', low: 'One wheel slips', high: 'Both push', ways: [{ lockP: 1, preload: 1 }, { lockP: 1 }], help: 'How hard the differential ties the two driven wheels together. Less: the inner wheel spins, and the nose turns in easily. More: it pulls harder out of bends, and full gas swings the tail out.' },
 ];

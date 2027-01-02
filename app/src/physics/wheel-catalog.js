@@ -1,6 +1,6 @@
 // The sizes in which each wheel is really made: rim diameter x width in inches, offset in mm and the bolt pattern it is drilled for. From the makers' own tables where there are any; the sources are in docs/wheels.md. Loaded with the garage's page or with the first of these wheels.
 import { onRim } from './tyre-size.js';
-import { HUBS, clearing } from './wheel-offset.js';
+import { HUBS, clearing, inside, offsets } from './wheel-offset.js';
 
 /** One line for each bolt pattern, one part for each rim diameter: width and offset. */
 const MADE = {
@@ -77,19 +77,25 @@ export const LISTED = Object.keys(MADE);
 export const boltsOf = id => { const { lugs = 5, pcd = 114.3 } = HUBS[id] || {}; return `${lugs}x${pcd}`; };
 
 const FOUR = ['equip01', 'equip03', 'equip40']; // these have four spokes or seats for the nuts, and are not sold for anything else
-/** The made sizes that go onto an axle of a car: never smaller than the rim it comes with (Adam, Jan 1), and with room for its calipers. stock: its own sizes, { front, back }. */
+const SPACER = 35; // mm: the thickest that is sold to be bolted on
+/** The largest offset with which a rim clears both the calipers and, with the tire the car would get for it, struts, arms and the wheel well, mm. */
+const most = (style, id, axle, d, j) => Math.floor(Math.min(clearing(id, axle, j, d, style), inside(id, axle, [0, 0, d, j])));
+/**
+ * The made sizes that go onto an axle of a car: [{ d, j, et, bolts, spacer }]. Never smaller than the rim it comes with (Adam, Jan 1), and clear of its calipers, struts, arms and wheel well.
+ * Where a maker has none that is clear, they come with a spacer, as owners of small cars do it: et is then the offset with the spacer, spacer how thick it is, mm (0: none). stock: the car's own sizes, { front, back }.
+ */
 export function fitting(style, id, axle, stock) {
   if (FOUR.includes(style) && (HUBS[id]?.lugs || 5) !== 4) return [];
-  return sizesMade(style).filter(s => s.d >= stock[axle][2] && s.et <= clearing(id, axle, s.j));
+  const all = sizesMade(style).filter(s => s.d >= stock[axle][2]).map(s => ({ ...s, spacer: Math.max(0, s.et - most(style, id, axle, s.d, s.j)) })), clear = all.filter(s => !s.spacer);
+  return clear.length ? clear : all.filter(s => s.spacer <= SPACER).map(s => ({ ...s, et: s.et - s.spacer })).filter(s => s.et >= offsets(s.d, s.j, style)[0]);
 }
 /** Whether a real wheel is offered for a car: on one axle, or without one on both. */
 export const offered = (style, id, stock, axle) => (axle ? [axle] : ['front', 'back']).every(a => fitting(style, id, a, stock).length > 0);
 /** The sizes for one axle of a car: { fit: those with its own bolt pattern, other: the rest, without the ones that are in fit too }, both sorted. */
 export function choices(style, id, axle, stock) {
-  const bolts = boltsOf(id), all = fitting(style, id, axle, stock), order = (a, b) => a.d - b.d || a.j - b.j || b.et - a.et, key = s => `${s.d}x${s.j}${s.et}`, seen = new Set();
-  const fit = all.filter(s => s.bolts === bolts).sort(order);
-  for (const s of fit) seen.add(key(s));
-  return { fit, other: all.filter(s => s.bolts !== bolts).sort(order).filter(s => !seen.has(key(s)) && seen.add(key(s))) };
+  const bolts = boltsOf(id), all = fitting(style, id, axle, stock), order = (a, b) => a.d - b.d || a.j - b.j || b.et - a.et || a.spacer - b.spacer, key = s => `${s.d}x${s.j}${s.et}`, seen = new Set();
+  const once = list => list.sort(order).filter(s => !seen.has(key(s)) && seen.add(key(s))), fit = once(all.filter(s => s.bolts === bolts)); // with spacers several end up at the same place
+  return { fit, other: once(all.filter(s => s.bolts !== bolts)) };
 }
 
 const STANDARD = { te37: { below: 16, j: 7, et: 0 } }; // Adam's choice: small TE37s start as 7J \u00b10, the wheel they were measured on
@@ -101,12 +107,14 @@ export function dressedAt(style, id, axle, size, stock) {
   const far = s => Math.abs(s.d - size[2]) * 2 + Math.abs(s.j - size[3]) + Math.abs(s.et - own) / 25 + Math.max(0, s.et - own - 8) / 10 + (s.bolts === bolts ? 0 : 2);
   let best = list.reduce((a, b) => (far(b) < far(a) ? b : a));
   if (usual && size[2] < usual.below) best = { d: Math.max(size[2], stock[axle][2]), j: usual.j, et: usual.et };
-  return { fit: onRim(size, best.d, best.j), et: best.et };
+  return { fit: tireFor(id, axle, size, best, stock), et: best.et };
 }
+/** The tire for another rim on an axle: like the one it has now, or like the car's own where that one would be too wide for this offset. */
+export function tireFor(id, axle, size, { d, j, et }, stock) { const like = onRim(size, d, j); return inside(id, axle, like) < et ? onRim(stock[axle], d, j) : like; }
 /** The same for both axles: { fit: { front, back }, et: { front, back } }, or null. */
 export function dressed(style, id, sizes, stock) {
   const [front, back] = ['front', 'back'].map(a => dressedAt(style, id, a, sizes[a], stock));
   return front && back ? { fit: { front: front.fit, back: back.fit }, et: { front: front.et, back: back.et } } : null;
 }
-/** The size of the list that a wheel has now, or undefined. */
+/** The size of the maker's list that a wheel has now, or undefined. */
 export const listed = (style, [, , d, j], et) => sizesMade(style).find(s => s.d === d && s.j === j && s.et === et);

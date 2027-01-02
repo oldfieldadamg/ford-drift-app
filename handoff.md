@@ -23,15 +23,19 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Eurobeat 12 dB below the other music, with the switch `euroQuiet` (`BEHIND` in `audio/music.js`). The music switch for runs with friends (`friendsMusic`) is there but does nothing until `createSounds()` gets `friends()`.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
-- Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+- **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
 ## Your own lap as the lead car (`claude/project-thread-7c5csh`, source only, on top of 7.2)
 
-Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". On trial at `/test-lap/`, not judged, not tried on a phone. `docs/tandem.md`.
+Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". Adam on `/test-lap/`, Jan 2: "works great. and very smooth and easy to follow". On trial at `/test-lap/`, not judged, not tried on a phone. `docs/tandem.md`.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
+
+## The Ford GT's cabin (`claude/project-thread-p8jank`, joined into 7.2)
+
+Adam, Jan 1: "Also the Ford GT needs interior work BAD". Made new after 31 photos (`docs/ford-gt-cabin.md`), joined into 7.2 on `/test/`. Adam, Jan 1: "great ship". Not measured on a phone.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
 
@@ -97,7 +101,7 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - **Start screen** of 6.0 with On-road and Off-road and the camera shots behind it: not judged by Adam yet.
 - Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
-- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22. Since Jan 2 the garage only lists sizes that clear brakes, struts, arms and wheel well, Adam said yes to the pictures the same night, and had our seven made-up styles removed: saves that have one get the car's own wheels.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

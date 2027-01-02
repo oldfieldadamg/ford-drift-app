@@ -11,7 +11,7 @@ import { v4pAutoCls } from './drivetrain.js';
 import { beside, dirt, tow } from './trailer.js';
 import { askWinch, winchStep } from './winch.js';
 
-export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Chassis', tyres: 'Tyres', brakes: 'Brakes', weight: 'Weight', trail: 'Trail', camp: 'Camp' };
+export const GROUPS = { engine: 'Engine', drive: 'Drivetrain', body: 'Chassis', tyres: 'Tires', brakes: 'Brakes', weight: 'Weight', trail: 'Trail', camp: 'Camp' };
 const SPRINGS = ['sprF', 'sprR', 'dmpF', 'dmpR', 'ride'], BARS = ['arbF', 'arbR'], CAMBER = ['camF', 'camR'], LOCK = ['lockP', 'lockC', 'preload'];
 
 // Parts that several cars share.
@@ -29,9 +29,9 @@ const mustang = {
   plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price of the rear arms', opens: CAMBER, range: { camF: [-2.8, -0.3], camR: [-2.8, 0] }, d: 'Steeda plates, \u22120.3 to \u22122.8\u00b0 in front, and arms behind. Opens camber.', src: 'Steeda 555-8174' },
   arms: arms(),
 };
-const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: -4.3, d: 'One piece of aluminium for the two of steel: 9 to 10 lb less.', src: 'Steeda' };
-const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tyres, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track test 2025' });
-const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', tread: 're71rs', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tyres, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track tests 2024 and 2025' });
+const shaft = { n: 'Light driveshaft', g: 'weight', usd: 900, est: 'price', kg: -4.3, d: 'One piece of aluminum for the two of steel: 9 to 10 lb less.', src: 'Steeda' };
+const A055 = (more, than) => ({ n: 'Yokohama ADVAN A055', g: 'tyres', slot: 'tyres', tread: 'a055', usd: 1900, est: 'price', grip: 1 + more / 100, d: `Track-day tires, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track test 2025' });
+const RE71 = (more, than, est) => ({ n: 'Bridgestone RE-71RS', g: 'tyres', slot: 'tyres', tread: 're71rs', usd: 1300, est: est || 'price', grip: 1 + more / 100, d: `Sticky road tires, ${more}% more grip than its ${than}. On asphalt, in Drift too.`, src: 'Tire Rack track tests 2024 and 2025' });
 // Mud-terrain tyres in the size the truck has. kg: four of them against four all-terrains. Against an all-terrain: on asphalt the lap of a test took 1.3% longer, on dirt 2.9%, and pulling away on dirt took 9% more way
 const KM3 = (kg, usd, more) => ({ n: 'BFGoodrich Mud-Terrain', g: 'tyres', slot: 'tyres', tread: 'mud', usd, est: 'price', kg, grip: 0.975, loose: 0.93, rolls: 1.12, d: `T/A KM3, tread 18/32 inch deep. Digs through mud and cleans itself, but holds 7% less on hard dirt and 2.5% less on asphalt. ${more}`, src: 'Tyre Reviews, Tire Rack, tiresize.com' });
 
@@ -72,7 +72,7 @@ const AE86 = {
   bars: { n: 'Adjustable roll bars', g: 'body', usd: 620, arb: [(24 / 22) ** 4, (18 / 16) ** 4], arbs: [[(24 / 22) ** 4, 1.75], [(18 / 16) ** 4, 2]], est: 'how far they can be set', opens: BARS, d: 'Whiteline, 24 and 18 mm for the 22 and 16 the car has. Opens both bars.', src: 'Whiteline, club4ag' },
   plates: { n: 'Camber plates', g: 'body', usd: 300, est: 'price', opens: ['camF'], range: { camF: [-4, 0] }, d: 'Opens camber in front. The rear axle is one beam.', src: 'our own estimate' },
   arms: arms(false),
-  re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias,
+  re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tire'), bias,
   empty: { n: 'Spare and underseal out', g: 'weight', usd: 50, est: 'price', kg: -37.3, nose: 0.2, d: '17 kg of spare wheel and 20 of sound deadening.', src: 'aeu86.org' },
   doors: { n: 'Fibreglass doors', g: 'weight', usd: 1200, est: 'price', kg: -31.4, d: '5.5 kg each for 21.', src: 'aeu86.org' },
   battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 },
@@ -80,37 +80,37 @@ const AE86 = {
 
 const CARS = {
   mustang: {
-    pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 181, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 litre engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
+    pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 181, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 liter engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT 13 hp more at the wheels.', src: 'MotoIQ' },
     ...mustang, a055: A055(2, 'Cup 2 R'), bias, battery, seats, shaft,
   },
   ford_mustang_dark_horse_2024: {
-    whipple: { n: 'Whipple supercharger', g: 'engine', usd: 10595, est: 'weight', hp: 310, kg: 68, nose: 1, d: '3.0 litres, from Ford Performance: 810 hp on 91 octane for the 500 it has. 150 lb more over the front wheels.', src: 'Ford Performance M-6066-M8800' },
+    whipple: { n: 'Whipple supercharger', g: 'engine', usd: 10595, est: 'weight', hp: 310, kg: 68, nose: 1, d: '3.0 liters, from Ford Performance: 810 hp on 91 octane for the 500 it has. 150 lb more over the front wheels.', src: 'Ford Performance M-6066-M8800' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1945, hp: 9, kg: -10.7, nose: 0.1, d: 'AWE Track Edition: 8 hp more at the wheels, 23 lb less than its own.', src: 'AWE' },
     ...mustang, a055: A055(2, 'Trofeo RS'), bias,
-    rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminium middles, 19 lb less. The stop itself is up to the tyres.', src: 'Steeda' },
+    rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminum middles, 19 lb less. The stop itself is up to the tires.', src: 'Steeda' },
     battery, seats, shaft,
     rear: { n: 'Rear seats out', g: 'weight', usd: 50, est: 'price', kg: -16, nose: 0.2, d: '30 to 40 lb less.', src: 'Steeda' },
     wheels: { n: 'Carbon wheels', g: 'weight', usd: 8995, kg: -9.1, d: 'Ford\u2019s own option, by Carbon Revolution: 20 lb less in all. The look of the wheels stays with GARAGE.', src: 'Ford Authority' },
   },
   ford_mustang_mach1_2021: {
-    whipple: { n: 'Whipple supercharger', g: 'engine', usd: 9200, hp: 285, kg: 68, nose: 1, d: '3.0 litres, stage 1: up to 765 hp on 93 octane. 150 lb more over the front wheels.', src: 'Whipple WK-2627' },
+    whipple: { n: 'Whipple supercharger', g: 'engine', usd: 9200, hp: 285, kg: 68, nose: 1, d: '3.0 liters, stage 1: up to 765 hp on 93 octane. 150 lb more over the front wheels.', src: 'Whipple WK-2627' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT with this engine 13 hp more at the wheels.', src: 'MotoIQ' },
     ...mustang, re71rs: RE71(5, 'Cup 2'), a055: A055(6, 'Cup 2'), bias,
-    rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminium middles, 19 lb less. The stop itself is up to the tyres.', src: 'Steeda' },
+    rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminum middles, 19 lb less. The stop itself is up to the tires.', src: 'Steeda' },
     battery, seats, shaft,
     rear: { n: 'Rear seats out', g: 'weight', usd: 50, est: 'price', kg: -16, nose: 0.2, d: '30 to 40 lb less.', src: 'Steeda' },
     wheels: { n: 'Forged wheels', g: 'weight', usd: 2800, est: 'price', kg: -15, d: 'Up to 33 lb less in all. The look of the wheels stays with GARAGE.', src: 'Steeda' },
   },
   ford_mustang_gtd_2025: {
-    pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 186, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 litre engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
+    pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 186, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 liter engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },
     a055: A055(2, 'Cup 2 R'), bias,
     carbon: { n: 'Bare carbon body', g: 'weight', usd: 40000, est: 'price', kg: -5.9, d: 'Clear coat over the carbon, as on the Liquid Carbon: 13 lb of paint less.', src: 'Ford' },
     battery,
   },
   ford_shelby_gt500_2020: {
     pulley: { n: 'Smaller pulley and E85', g: 'engine', slot: 'engine', usd: 2500, est: 'price', hp: 174, d: 'Turns the supercharger faster, with larger injectors and a tune: 828 hp at the wheels for 674, measured on this car.', src: 'Ford Muscle' },
-    whipple: { n: 'Whipple, 3.8 litres', g: 'engine', slot: 'engine', usd: 9100, est: 'weight', hp: 275, kg: 10, nose: 1, d: 'For the 2.65 litres the car has. Up to 1,035 hp on 93 octane, with the engine and exhaust left alone.', src: 'Whipple WK-2550' },
+    whipple: { n: 'Whipple, 3.8 liters', g: 'engine', slot: 'engine', usd: 9100, est: 'weight', hp: 275, kg: 10, nose: 1, d: 'For the 2.65 liters the car has. Up to 1,035 hp on 93 octane, with the engine and exhaust left alone.', src: 'Whipple WK-2550' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 1500, est: 'price, and that it does here what it does on a Mustang GT', hp: 15, kg: -3.2, nose: 0.1, d: 'A Borla gave a Mustang GT 13 hp more at the wheels.', src: 'MotoIQ' },
     lsd: mustang.lsd, gears: mustang.gears,
     coilovers: { ...mustang.coilovers, slot: undefined, spr: [514 / 251, 1], est: 'rear springs: as the car\u2019s own', d: '\u00d6hlins Road & Track, 514 lb/in in front for 251. Opens springs, shocks and ride height.' },
@@ -118,7 +118,7 @@ const CARS = {
     a055: A055(6, 'Cup 2'), bias, battery,
   },
   ford_gt40_1968: {
-    boss: { n: 'Boss 363 engine', g: 'engine', usd: 12250, hp: 82, d: 'Ford Performance\u2019s small block of today, with 6.0 litres and 507 hp, for the race engine of 1968.', src: 'Ford Performance M-6007-Z2363FT' },
+    boss: { n: 'Boss 363 engine', g: 'engine', usd: 12250, hp: 82, d: 'Ford Performance\u2019s small block of today, with 6.0 liters and 507 hp, for the race engine of 1968.', src: 'Ford Performance M-6007-Z2363FT' },
     final: { n: 'Shorter final drive', g: 'drive', usd: 1500, est: 'price and ratio', final: 1.1, d: 'For tracks without a Mulsanne straight: each gear pushes 10% harder and ends sooner.', src: 'our own estimate' },
     coilovers: { n: 'Stiffer springs', g: 'body', usd: 1800, est: 'price and stiffness', spr: [1.25, 1.25], ride: -10, opens: SPRINGS, range: { ride: [-15, 20] }, d: 'Coil springs over shocks that can be set. Opens springs, shocks and ride height.', src: 'our own estimate' },
     bars: { n: 'Adjustable roll bars', g: 'body', usd: 900, est: 'price and stiffness', arb: [1.2, 1.2], arbs: [[0.8, 2], [0.8, 2]], opens: BARS, d: 'With several holes for the links. Opens both bars.', src: 'our own estimate' },
@@ -135,7 +135,7 @@ const CARS = {
   },
   bmw_525i_e34_1990: {
     chip: { n: 'Chip and pulleys', g: 'engine', slot: 'engine', usd: 600, est: 'price; the maker claims up to 31 hp, taken as 20', hp: 20, d: 'A Conforti chip, and smaller pulleys for alternator and water pump.', src: 'Turner Motorsport' },
-    m5: { n: 'M5 engine, 3.8 litres', g: 'engine', slot: 'engine', usd: 15000, est: 'price and weight', hp: 151, kg: 45, nose: 1, d: 'The straight six of the E34 M5 with six throttles: 340 hp for 189.', src: 'BMW, by unixnerd.co.uk' },
+    m5: { n: 'M5 engine, 3.8 liters', g: 'engine', slot: 'engine', usd: 15000, est: 'price and weight', hp: 151, kg: 45, nose: 1, d: 'The straight six of the E34 M5 with six throttles: 340 hp for 189.', src: 'BMW, by unixnerd.co.uk' },
     exhaust: { n: 'Cat-back exhaust', g: 'engine', usd: 900, est: 'price, and that it does here what it does on a Mustang', hp: 5, kg: -3.2, nose: 0.1, d: '3% more power.', src: 'MotoIQ' },
     lsd: { n: 'Limited-slip differential', g: 'drive', usd: 1988, est: 'how it locks', diff: 'race', opens: LOCK, d: 'Two discs, for the open one the car has. Opens lock on and off the gas, and preload.', src: 'Diffsonline, BimmerWorld' },
     final: { n: '4.10 final drive', g: 'drive', usd: 500, est: 'price', final: 4.1 / 3.23, d: 'For the 3.23 the car has: each gear pushes 27% harder and ends sooner.', src: 'our own estimate' },
@@ -144,7 +144,7 @@ const CARS = {
     bars: { ...ANY_BARS, est: 'price and stiffness' },
     plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price and range', opens: CAMBER, range: { camF: [-3.5, 0], camR: [-3, -0.5] }, d: 'Opens camber.', src: 'our own estimate' },
     arms: arms(),
-    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias, battery, seats,
+    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tire'), bias, battery, seats,
   },
   nissan_silvia_s13_1992: {
     pipes: { n: 'Exhaust and downpipe', g: 'engine', usd: 1100, est: 'price, and that it does here what it does on an S15', hp: 24, kg: -3.2, nose: 0.1, d: 'Tanabe\u2019s gave a later Silvia with the same engine 21 hp more at the wheels, most of it from the downpipe.', src: 'DSport' },
@@ -157,7 +157,7 @@ const CARS = {
     bars: { ...ANY_BARS, usd: 638, est: 'stiffness', d: 'Whiteline, 27 mm in front and 22 behind. Opens both bars.', src: 'Whiteline' },
     plates: { n: 'Camber plates and arms', g: 'body', usd: 690, est: 'price and range', opens: CAMBER, range: { camF: [-4, 0], camR: [-3, 0] }, d: 'Opens camber.', src: 'our own estimate' },
     arms: arms(),
-    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tyre'), bias, battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 }, seats,
+    re71rs: RE71(10, 'ordinary ones', 'price and the 10%: 5.4 of them are measured, against a sports tire'), bias, battery: { ...battery, usd: 300, est: 'price and weight', kg: -9 }, seats,
   },
   ford_gt_2017: {
     calib: { n: '2020 engine update', g: 'engine', slot: 'engine', usd: 5000, est: 'price', hp: 13, d: 'The 660 hp of the later cars: stronger ignition and larger intercoolers.', src: 'Ford' },
@@ -187,26 +187,26 @@ const CARS = {
     blacktop: { n: '20-valve 4A-GE', g: 'engine', slot: 'engine', usd: 3500, est: 'price', hp: 45, d: 'The \u201cblacktop\u201d of the AE111 with four throttles: 165 PS for 120.', src: 'Toyota, by Wikipedia' },
     gze: { n: 'Supercharged 4A-GZE', g: 'engine', slot: 'engine', usd: 4500, est: 'price and weight', hp: 50, kg: 25, nose: 1, d: 'The engine of the MR2 and the AE101: 170 PS.', src: 'Toyota, by Wikipedia' },
     ...AE86,
-    panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price', kg: -36.5, nose: 0.48, d: 'Bonnet, hatch and both bumpers.', src: 'aeu86.org' },
+    panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price', kg: -36.5, nose: 0.48, d: 'Hood, hatch and both bumpers.', src: 'aeu86.org' },
   },
   toyota_ae86_trueno_coupe_beams: {
     cams: { n: 'TODA street cams', g: 'engine', slot: 'engine', usd: 923, est: 'what they gain: TODA gives no figure', hp: 14, d: 'Open 268 and 264 degrees for 248 and 236, lift 12 and 11 mm. Idles on the car\u2019s own computer.', src: 'TODA, by Battle Garage' },
     race: { n: 'Race cams, header, ECU', g: 'engine', slot: 'engine', usd: 5500, est: 'price', hp: 43, d: 'As on Motegi Racing\u2019s AE86 with this engine: 52 mm throttles, a 4-into-1 header and its own computer, about 250 hp at 8,000 rpm.', src: 'MotoIQ' },
     turbo: { n: 'Garrett turbo, 17 psi', g: 'engine', slot: 'engine', usd: 14000, est: 'price and weight', hp: 222, kg: 30, nose: 1, d: 'As on an Australian AE86 with this engine: TRD internals, the car\u2019s own head and cams, 320 kW.', src: 'HP Academy' },
     ...AE86,
-    panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price, and that the trunk lid saves what the hatch does', kg: -36.5, nose: 0.48, d: 'Bonnet, trunk lid and both bumpers.', src: 'aeu86.org' }, seats,
+    panels: { n: 'Fibreglass panels', g: 'weight', usd: 1500, est: 'price, and that the trunk lid saves what the hatch does', kg: -36.5, nose: 0.48, d: 'Hood, trunk lid and both bumpers.', src: 'aeu86.org' }, seats,
   },
   f150_raptor_r: {
     tune: { n: 'Engine tune', g: 'engine', slot: 'engine', usd: 1500, est: 'price', hp: 122, d: '622 hp at the wheels for 532.', src: 'Palm Beach Dyno' },
     pulley: { n: 'Smaller pulley and tune', g: 'engine', slot: 'engine', usd: 2200, est: 'price', hp: 164, d: 'A 2.7 inch pulley: 653 hp at the wheels for 532.', src: 'Palm Beach Dyno' },
-    whipple: { n: 'Whipple supercharger', g: 'engine', slot: 'engine', usd: 9500, est: 'price', hp: 180, d: 'With 3.0 litres, as on Ford Performance\u2019s own truck: over 900 hp.', src: 'Ford Performance' },
-    whipple38: { n: 'Whipple, 3.8 litres', g: 'engine', slot: 'engine', usd: 20000, est: 'price', hp: 323, d: 'The 1,043 hp of Hennessey\u2019s VelociRaptoR 1000.', src: 'Hennessey' },
+    whipple: { n: 'Whipple supercharger', g: 'engine', slot: 'engine', usd: 9500, est: 'price', hp: 180, d: 'With 3.0 liters, as on Ford Performance\u2019s own truck: over 900 hp.', src: 'Ford Performance' },
+    whipple38: { n: 'Whipple, 3.8 liters', g: 'engine', slot: 'engine', usd: 20000, est: 'price', hp: 323, d: 'The 1,043 hp of Hennessey\u2019s VelociRaptoR 1000.', src: 'Hennessey' },
     mud: KM3(20.7, 2000, 'Four weigh 46 lb more.'),
     lift: { n: 'Lift springs', g: 'body', usd: 798, est: 'stiffness: as the truck\u2019s own', ride: 51, d: 'Eibach: 2.5 inches higher in front, 1.5 behind.', src: 'Eibach' },
     bias, battery, seats,
     ...onTrucks({
       winchbar: { usd: 2495, kg: 31.8, d: 'Bodyguard Freedom: folded plate, about 150 lb, with a grille for the air and lamps in the wings. Higher and shorter than the truck\u2019s own.', src: 'Bodyguard' },
-      rearbar: { usd: 1899, est: 'weight of the bumper that comes off, 70 lb', kg: 14, d: 'ADD Bomber, 101 lb of steel and aluminium. It ends higher above the ground.', src: 'Addictive Desert Designs' },
+      rearbar: { usd: 1899, est: 'weight of the bumper that comes off, 70 lb', kg: 14, d: 'ADD Bomber, 101 lb of steel and aluminum. It ends higher above the ground.', src: 'Addictive Desert Designs' },
       sliders: { usd: 1400, est: 'price, and 65 lb of running boards that come off', kg: 65.8, d: 'As White Knuckle builds them: a 2 x 3 inch tube along the sill, a round one outside it, about 105 lb a side.', src: 'White Knuckle' },
       skids: { usd: 960, kg: 39.9, d: 'RCI, 10 gauge steel under engine and gearbox: 88 lb, as low as weight can be.', src: 'RCI' },
       snorkel: { usd: 697, est: 'weight, and that the Mishimoto for the Raptor of 2017 to 2020 fits', d: 'On the left, where a Raptor\u2019s air box is. The engine breathes at roof height and not at the wing. Engines do not drown in this game, so here it is for the look.', src: 'Mishimoto' },
@@ -222,7 +222,7 @@ const CARS = {
     bumper: { n: 'Steel bumper and skids off', g: 'weight', clash: ['winchbar', 'skids'], usd: 100, est: 'price', kg: -63.5, nose: 0.7, d: '80 lb of bumper, 60 of steel under the truck.', src: 'Ford' },
     bias, battery, seats,
     ...onTrucks({
-      winchbar: { usd: 1850, kg: 41.7, d: 'ARB Summit, 172 lb, with a hoop around the grille and room for a winch. Its lower edge climbs towards the wheels.', src: 'ARB 3480010B' },
+      winchbar: { usd: 1850, kg: 41.7, d: 'ARB Summit, 172 lb, with a hoop around the grille and room for a winch. Its lower edge climbs toward the wheels.', src: 'ARB 3480010B' },
       rearbar: { usd: 1300, est: 'weight of the bumper that comes off, 45 lb', kg: 49.9, d: 'ARB, 155 lb, lower in the middle for the spare wheel. It ends higher above the ground.', src: 'ARB 5680010B' },
       sliders: { usd: 1061, kg: 48, d: 'As LOD builds them: a 2 inch tube along the sill and a 1 3/4 inch one outside it that takes the rock, about 53 lb a side.', src: 'LOD Offroad' },
       skids: { usd: 1100, kg: 51.7, d: 'RCI, 3/16 inch steel from the nose to the transfer case: 114 lb, as low as weight can be.', src: 'RCI' },

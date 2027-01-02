@@ -2,7 +2,7 @@
 import { door } from './door.js';
 
 /** The groups of the set-up, and which sliders are in them. A slider that is in none goes under Springs. Simple: five settings that move several sliders at once (physics/simple.js). */
-export const GROUPS = { simple: 'Simple', mode: 'Mode', grip: 'Tyres', body: 'Springs', power: 'Power', brakes: 'Brakes', aids: 'Aids' }; // more than seven are too narrow for a thumb
+export const GROUPS = { simple: 'Simple', mode: 'Mode', grip: 'Tires', body: 'Springs', power: 'Power', brakes: 'Brakes', aids: 'Aids' }; // more than seven are too narrow for a thumb
 export const IN = { body: ['sprF', 'sprR', 'arbF', 'arbR', 'dmpF', 'dmpR', 'ride'], power: ['lockP', 'lockC', 'preload', 'awdF', 'power', 'maxSpeed', 'drag'], grip: ['psiF', 'psiR', 'camF', 'camR', 'cast', 'ack'], brakes: ['brake', 'bbias', 'hbGrip'] };
 export const groupOf = k => Object.keys(IN).find(g => IN[g].includes(k)) || 'body';
 

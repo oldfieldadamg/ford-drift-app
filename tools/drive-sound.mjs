@@ -58,7 +58,7 @@ async function visit({ newPage, origin, check, shots }) {
 
   await page.click('[data-do="radio"]');
   await page.click('[data-key="r-on"]');
-  const drift = await until(page, () => game.sounds.radio.station === 'drift' && game.sounds.radio.audio.currentTime > 0.2);
+  const drift = await until(page, () => game.sounds.radio.station === 'race' && game.sounds.radio.audio.currentTime > 0.2);
   if (shots) await page.screenshot({ path: path.join(shots, 'radio-panel.png') });
   const songs = await page.locator('.songs button').count();
   await page.locator('.songs button').nth(3).click();
@@ -69,9 +69,9 @@ async function visit({ newPage, origin, check, shots }) {
   const eurobeat = await loudest(page);
   await page.selectOption('[data-key="r-station"]', 'auto');
   await page.click('[data-key="r-done"]');
-  const level = quiet => page.evaluate(q => { game.sounds.set('euroQuiet', q); }, quiet).then(() => page.waitForTimeout(1500)).then(() => loudest(page, 2));
+  const level = quiet => page.evaluate(q => { game.sounds.set('quietMusic', q); }, quiet).then(() => page.waitForTimeout(1500)).then(() => loudest(page, 2));
   const loud = await level(false), behind = await level(true);
-  check('eurobeat stays in the background until the player wants it loud', behind > 0 && behind < loud * 0.75, `${behind.toFixed(3)}, loud ${loud.toFixed(3)}`);
+  check('music stays in the background until the player wants it loud', behind > 0 && behind < loud * 0.75, `${behind.toFixed(3)}, loud ${loud.toFixed(3)}`);
   check('the radio panel: on, a song, the built-in music, back', drift && picked && songs > 5 && synth === 'synth' && eurobeat > 0.02 && (await now(page)).source === 'radio', `${songs} songs, built-in music at ${eurobeat.toFixed(2)}`);
   await page.keyboard.press('KeyM');
   await page.waitForTimeout(400);
@@ -145,15 +145,15 @@ async function stations({ newPage, origin, check }) {
   await page.goto(`${origin()}?track=depot#test`);
   await there(page);
   await page.keyboard.press('ShiftLeft');
-  for (const [car, track, mode] of [['mustang', 'depot', 'drift'], ['mustang', 'depot', 'tandem'], ['mustang', 'depot', 'ta'], ['mustang', 'suzuka', 'race'], ['mustang', 'drag', 'drag'], ['f150_raptor_r', 'offroad', 'drift'], ['f150_raptor_r', 'offroad', 'race']]) {
+  for (const [car, track, mode] of [['mustang', 'depot', 'drift'], ['mustang', 'depot', 'tandem'], ['mustang', 'depot', 'ta'], ['mustang', 'suzuka', 'race'], ['mustang', 'drag', 'drag'], ['mustang', 'haruna', 'drift'], ['mustang', 'haruna', 'ta'], ['mustang', 'irohadown', 'drift'], ['mustang', 'irohaup', 'drift'], ['f150_raptor_r', 'offroad', 'race']]) {
     await page.evaluate(w => game.open({ ...w, weather: { sky: 'clear', tod: 'day' } }), { car, track, mode });
     await until(page, () => game.sounds.radio.now);
     const s = await now(page);
     found.push(`${mode} on ${track}: ${s.station}${s.song.startsWith(s.station) && s.voices + s.crowds >= 0 ? '' : ' WRONG SONG'}`);
   }
-  const want = 'drift on depot: drift, tandem on depot: drift, ta on depot: race, race on suzuka: race, drag on drag: race, drift on offroad: offroad, race on offroad: offroad';
+  const want = 'drift on depot: race, tandem on depot: race, ta on depot: race, race on suzuka: race, drag on drag: race, drift on haruna: drift, ta on haruna: drift, drift on irohadown: drift, drift on irohaup: race, race on offroad: race';
   const crowds = await page.evaluate(() => game.open({ car: 'mustang', track: 'depot', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => game.sounds.sound.state.crowds));
-  check('every race type has its station', found.join(', ') === want && crowds > 0 && !problems.length, problems[0] || found.join(', '));
+  check('eurobeat on the downhill touge, jazz-rock and funk everywhere else', found.join(', ') === want && crowds > 0 && !problems.length, problems[0] || found.join(', '));
   await page.close();
 }
 
@@ -213,11 +213,11 @@ async function background({ newPage, origin, check }) {
 /** Songs that are missing, and no network at all. */
 async function broken({ newPage, origin, check }) {
   const { page } = await newPage(320, 180), errors = []; // seven missing songs one after another take 12 s and more on a slow computer
-  let missing = f => f.includes('/drift/');
+  let missing = f => f.includes('/kissan4'); // the first of the eurobeat
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/music/**', r => (missing(r.request().url()) ? r.abort() : r.continue()));
-  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { radioAuto: 1, musicSrc: 'radio', radioStation: 'all', radioShuffle: false } })));
-  await page.goto(`${origin()}?track=skid#test`);
+  await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ opts: { radioAuto: 1, musicSrc: 'radio', radioStation: 'auto', radioShuffle: false } })));
+  await page.goto(`${origin()}?track=haruna#test`);
   await there(page);
   await page.keyboard.press('ShiftLeft');
   const on = await page.waitForFunction(() => game.sounds.radio.audio.currentTime > 0.2, null, { timeout: 60000 }).then(() => true, () => false), first = await now(page);
@@ -226,6 +226,6 @@ async function broken({ newPage, origin, check }) {
   const last = await now(page);
   let eurobeat = 0;
   for (let i = 0; i < 10 && eurobeat <= 0.02; i++) eurobeat = await loudest(page, 1); // on a busy computer its first note comes late
-  check('missing songs are skipped, and without any the built-in music plays', on && !first.song.startsWith('drift/') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${on ? '' : 'nothing played; '}${first.song}, then ${last.title} from the ${last.source}, loudness ${eurobeat.toFixed(3)}`);
+  check('missing songs are skipped, and without any the built-in music plays', on && first.song.startsWith('drift/ZTMusic') && last.source === 'synth' && eurobeat > 0.02 && !errors.length, errors[0] || `${on ? '' : 'nothing played; '}${first.song}, then ${last.title} from the ${last.source}, loudness ${eurobeat.toFixed(3)}`);
   await page.close();
 }

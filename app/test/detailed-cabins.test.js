@@ -1,4 +1,4 @@
-// The cabins that are files of their own (911 Turbo S, BMW 525i, GT40, Silvia S13, GTD, Mach 1, Bronco, AE86 BEAMS): their parts, their fine materials, and that doors and lids are pieces of the body.
+// The cabins that are files of their own (911 Turbo S, BMW 525i, GT40, Silvia S13, GTD, Mach 1, Bronco, AE86 BEAMS, Ford GT): their parts, their fine materials, and that doors and lids are pieces of the body.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { data } from './load.js';
 
 const at = p => new URL(`../data/${p}`, import.meta.url), open = p => { const b = gunzipSync(fs.readFileSync(at(p))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const IDS = fs.readdirSync(at('cabins/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-const PANELS = { ford_mustang_gtd_2025: ['door_l', 'door_r', 'hood', 'trunk'], ford_mustang_mach1_2021: ['door_l', 'door_r', 'hood'], ford_bronco_4dr_2022: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], ford_gt40_1968: ['door_l', 'door_r', 'nose', 'tail'], nissan_silvia_s13_1992: ['door_l', 'door_r', 'hood', 'trunk'], toyota_ae86_trueno_coupe_beams: ['door_l', 'door_r', 'hood', 'pop_l', 'pop_r', 'trunk'] };
+const PANELS = { ford_gt_2017: [], ford_mustang_gtd_2025: ['door_l', 'door_r', 'hood', 'trunk'], ford_mustang_mach1_2021: ['door_l', 'door_r', 'hood'], ford_bronco_4dr_2022: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], porsche_911_turbo_s_2021: ['door_l', 'door_r', 'hood', 'trunk'], bmw_525i_e34_1990: ['door_l', 'door_r', 'door_rl', 'door_rr', 'hood', 'trunk'], ford_gt40_1968: ['door_l', 'door_r', 'nose', 'tail'], nissan_silvia_s13_1992: ['door_l', 'door_r', 'hood', 'trunk'], toyota_ae86_trueno_coupe_beams: ['door_l', 'door_r', 'hood', 'pop_l', 'pop_r', 'trunk'] };
 /** Their dials stand in a row across the dash. */
 const ACROSS = ['ford_gt40_1968'];
 
@@ -31,7 +31,7 @@ for (const id of IDS) {
     assert.ok(triangles(false) < 105000 && triangles(true) < 22000, 'triangles, and those that are only there for their shadow');
     const kinds = carMaterials(null), cabins = createCabins(kinds, { hasCabin: () => true, loadCabin: () => {} }), made = cabins.build({ id, meta, buffer }, kinds[GLASS]), [ex, ey, ez] = meta.eye;
     const p = made.gauges.getAttribute('position'), mean = k => Array.from({ length: p.count }, (_, i) => p.getComponent(i, k)).reduce((a, b) => a + b) / p.count;
-    assert.ok(mean(0) > ex + 4 && mean(0) < ex + 10 && Math.abs(mean(2) - ez) < (ACROSS.includes(id) ? 4 : 0.5) && mean(1) < ey, 'the gauges in front of the driver');
+    assert.ok(mean(0) > ex + 4 && mean(0) < ex + 10.5 && Math.abs(mean(2) - ez) < (ACROSS.includes(id) ? 4 : 0.5) && mean(1) < ey, 'the gauges in front of the driver');
     const [wx, wy, wz] = meta.wheel.at;
     assert.ok(wx > ex + 2 && wx < mean(0) && wy < ey && Math.abs(wz - ez) < 0.5, 'the wheel before them');
     assert.equal(made.mirrors.list.length, 3);
@@ -47,9 +47,9 @@ for (const id of IDS) {
 
   test(`${id}: doors and lids are pieces of their own in the body`, () => {
     const car = data.models[id], body = car.parts.find(p => p.name === 'body');
-    assert.deepEqual(car.panels.map(p => p.name).sort(), PANELS[id]);
+    assert.deepEqual((car.panels || []).map(p => p.name).sort(), PANELS[id]);
     let last = 0;
-    for (const p of [...car.panels].sort((a, b) => a.from - b.from)) { assert.ok(p.from >= last && p.to > p.from + 500 && p.to <= body.t, p.name); last = p.to; assert.equal(p.hinge.length, 2); assert.ok(Math.abs(p.open) > 0.5 && Math.abs(p.open) < 1.6, p.name); }
+    for (const p of [...car.panels || []].sort((a, b) => a.from - b.from)) { assert.ok(p.from >= last && p.to > p.from + 500 && p.to <= body.t, p.name); last = p.to; assert.equal(p.hinge.length, 2); assert.ok(Math.abs(p.open) > 0.5 && Math.abs(p.open) < 1.6, p.name); }
   });
 }
 

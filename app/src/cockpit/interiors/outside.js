@@ -9,13 +9,14 @@ const BLACK = [0.1, 0.1, 0.108], INLAY = [0.15, 0.15, 0.16], DARK = [0.05, 0.05,
 
 /**
  * By the car's id. x forward, y up, z right. room: { space: [back x, front x, lowest y, half the width] and wing, the door mirrors: [back x, front x, from y, from z] }: in the space the inner side of the painted body is dark. half: half the width of floor and dash. door: the lining of the doors: from x, to x, its top and its z. floor: its y. wall: x of the back wall and its top.
- * rear: the seats behind, their place and how high their backs are. shelf: from x, to x and y, under a sloping rear window. small: how tall the front seats are, compared with a truck's.
+ * chairs: only two seats, for a model that has the rest. rear: the seats behind, their place and how high their backs are. shelf: from x, to x and y, under a sloping rear window. small: how tall the front seats are, compared with a truck's.
  */
 const CABINS = {
   f150_raptor_r: { room: { space: [-11.2, 17.3, 6.5, 11.6], wing: [10.2, 17, 14.2, 11] }, half: 10.2, door: [-10, 12, 13.6, 10.3], floor: 8.5, wall: [-10.1, 15.2], rear: { x: -7.6, y: 12.1, z: [-6, 0, 6], tall: 0.92, wide: 2.75 }, small: 1 },
   mustang: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], shelf: [-19.5, -13.2, 10.7], small: 0.92 }, // the SC with its Track Pack has no rear seats
   ford_mustang_dark_horse_2024: { room: { space: [-20, 9.4, 2.6, 10.6], wing: [2, 5.5, 10, 10.25] }, half: 8.2, door: [-8.5, 7.5, 9.3, 9], floor: 3.6, wall: [-13.4, 10.7], rear: { x: -11.4, y: 6.3, z: [-3.3, 3.3], tall: 0.74, wide: 2.5 }, shelf: [-19.5, -13.2, 10.7], small: 0.92 },
   chevrolet_corvette_c8: { room: { space: [-20, 12, 1.6, 10.8], wing: [3.4, 6.8, 9, 10.45] }, half: 8, door: [-7.5, 9, 8.8, 7.6], floor: 2.6, wall: [-7.5, 11.2], small: 0.9 },
+  ford_gt_2017: { room: { space: [-9, 1.5, 2.4, 7.4], wing: [4, 6, 8, 9.5] }, chairs: { x: -1.1, y: 3.1, z: 2.874, tall: 0.95, wide: 2.3 } }, // its model has dash, wheel and doors, in the car's paint and without seats
 };
 
 /** A closed shape through rings around it: rows of [middle, half across, half deep]. to(across, deep, i): the place in the car. */
@@ -48,9 +49,15 @@ function plainWheel() {
   return k.a;
 }
 
-/** car: { id, len, wid, h }. Returns undefined, or { room, solid and wheel: 12 numbers a point, at, tilt and lock of the wheel }. */
+/** car: { id, len, wid, h }. Returns undefined, or { room, solid and wheel: 12 numbers a point, at, tilt and lock of the wheel }; without a wheel where the model has its own. */
 export function insideOf(car) {
   if (!Object.hasOwn(CABINS, car.id)) return undefined;
+  const { chairs } = CABINS[car.id];
+  if (chairs) {
+    const k = new Kit();
+    for (const s of [-1, 1]) chair(k, chairs.x, chairs.y, s * chairs.z, chairs.tall, chairs.wide);
+    return { room: CABINS[car.id].room, solid: k.a };
+  }
   const { room, half, door, floor, wall: [back, top], rear, shelf, small } = CABINS[car.id], plan = planOf(car.id), q = plan?.seat || seatFor(car), k = new Kit();
   if (plan) k.a = plan.dash(); else plainDash(k, q, half - 0.6);
   if (plan?.chairs) plan.chairs(k); else for (const s of [-1, 1]) chair(k, q.ex - 0.8, q.ey - 6.6 * small, s * Math.abs(q.ez), small);
