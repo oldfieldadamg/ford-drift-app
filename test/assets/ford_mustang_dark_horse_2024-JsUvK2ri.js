@@ -1,0 +1,1 @@
+var e=new URL(`ford_mustang_dark_horse_2024-4oCVrnFm.bin`,import.meta.url).href;export{e as default};
