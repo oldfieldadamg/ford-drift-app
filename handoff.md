@@ -26,6 +26,10 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
 
+## The Ford GT's cabin (`claude/project-thread-p8jank`, source only, on top of 7.2)
+
+Adam, Jan 1: "Also the Ford GT needs interior work BAD". Made new after 31 photos (`docs/ford-gt-cabin.md`), on trial at `/test-fordgt/`. Not judged by Adam, not measured on a phone.
+
 ## The simpler game (`claude/project-thread-gh6wmu`)
 
 Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the game on Dec 31" and "Picture quality is one choice" in `CLAUDE.md`.

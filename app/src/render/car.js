@@ -151,7 +151,7 @@ export function createCar(model, kinds, inside, shade) {
   steering.matrixAutoUpdate = false;
   cabin.name = 'cabin';
   if (inside) {
-    for (const [a, parent] of [[inside.solid, cabin], [inside.wheel, steering]]) { const m = new Mesh(toGeometry(a), inside.material); m.receiveShadow = true; parent.add(m); used.push(m.geometry); }
+    for (const [a, parent] of [[inside.solid, cabin], [inside.wheel, steering]]) if (a) { const m = new Mesh(toGeometry(a), inside.material); m.receiveShadow = true; parent.add(m); used.push(m.geometry); }
     cabin.add(steering);
     inner.add(cabin);
   }
@@ -357,7 +357,7 @@ export function createCar(model, kinds, inside, shade) {
       }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
-      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
+      if (inside?.wheel) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !w.custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs

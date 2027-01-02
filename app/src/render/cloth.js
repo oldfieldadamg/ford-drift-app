@@ -7,7 +7,7 @@ import file from '../../data/cloth/cloth.webp?url';
 
 const SIZE = 512, COUNT = Object.keys(CLOTHS).length;
 /** By order: how steep the slopes are (height of the pattern in its own pixels), how rough the surface is, how much light its hairs catch at a flat angle, and how much of the pattern's own brightness is used. */
-const FEEL = { leather: [1.5, 0.5, 0, 1], holes: [3.6, 0.55, 0, 1], seam: [7, 0.62, 0.1, 1], rug: [4.5, 0.97, 0.5, 1], suede: [1.5, 0.95, 0.75, 1], mesh: [5, 0.42, 0, 1], carbon: [2.6, 0.24, 0, 1], belt: [3, 0.62, 0.12, 1], tweed: [4, 0.92, 0.3, 1] };
+const FEEL = { leather: [1.5, 0.5, 0, 1], holes: [3.6, 0.55, 0, 1], seam: [7, 0.62, 0.1, 1], rug: [4.5, 0.97, 0.5, 1], suede: [1.5, 0.95, 0.75, 1], mesh: [5, 0.42, 0, 1], carbon: [2.6, 0.24, 0, 1], belt: [3, 0.62, 0.12, 1], tweed: [4, 0.92, 0.3, 1], rib: [9, 0.9, 0.35, 1], nap: [1.5, 0.95, 0.75, 1] };
 
 async function load() {
   const r = await fetch(file);
@@ -22,9 +22,11 @@ async function load() {
 let pictures;
 
 const HEAD = `
-uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uFeel[${COUNT}]; varying vec2 vCloth; varying float vKind; vec4 feel; vec3 weave; float nap = 0.0;`;
+uniform sampler2DArray uCloth; uniform float uFiner; uniform vec4 uFeel[${COUNT}]; varying vec2 vCloth, vRubbed; varying float vKind; vec4 feel; vec3 weave; float nap = 0.0;`;
 const LOOK_UP = `#include <color_fragment>
-{ int k = int(vKind + 0.5) - ${CLOTH_FROM}; feel = uFeel[clamp(k, 0, ${COUNT - 1})]; weave = texture(uCloth, vec3(vCloth, float(clamp(k, 0, ${COUNT - 1}))), uFiner).rgb; diffuseColor.rgb *= weave.b * weave.b * 1.25; }`;
+{ int k = int(vKind + 0.5) - ${CLOTH_FROM}; feel = uFeel[clamp(k, 0, ${COUNT - 1})]; weave = texture(uCloth, vec3(vCloth, float(clamp(k, 0, ${COUNT - 1}))), uFiner).rgb; if (k == ${CLOTHS.nap - CLOTH_FROM}) weave.b = texture(uCloth, vec3(vRubbed, float(k))).b; diffuseColor.rgb *= weave.b * weave.b * 1.25; }`; // nap: suede with the marks that hands leave in it; they go by the place in the car, so that they run on over every edge (the points of a part are whole numbers, its matrix has their size)
+/** The Ford GT's greys (rib, nap) stay neutral, as a camera shows them: in sun they would turn brown and in shade blue. As in race-cloth.js. */
+const BALANCE = `if (vKind > ${CLOTHS.rib}.0 - 0.5) outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.985, 1.0, 1.02), 0.72);`;
 // The pattern's own directions on the surface, from how its place changes over the picture: no tangents in the file.
 const TILT = `
 {
@@ -42,9 +44,9 @@ export async function clothMaterial(plain) {
   own.onBeforeCompile = (shader, renderer) => {
     plain.onBeforeCompile(shader, renderer);
     Object.assign(shader.uniforms, { uCloth: { value: map }, uFeel: { value: Object.values(FEEL).map(f => new Vector4(...f)) } });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying vec2 vCloth; varying float vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = uv * ${TILES}.0; vKind = kind;`);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying vec2 vCloth, vRubbed; varying float vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = uv * ${TILES}.0; vKind = kind; vRubbed = (position.xz + position.y * vec2(0.7, 0.55)) * length(modelMatrix[0].xyz) * 0.27;`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${HEAD}`).replace('#include <color_fragment>', LOOK_UP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(1.0, feel.y + fract(vKind + 0.002));')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${TILT}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 + 2.0 * nap; reflectedLight.directDiffuse *= 1.0 + nap; if (feel.z > 0.2) { reflectedLight.indirectSpecular *= 0.15; reflectedLight.directSpecular *= 0.15; }');
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${TILT}`).replace('#include <opaque_fragment>', `${BALANCE}\n#include <opaque_fragment>`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 + 2.0 * nap; reflectedLight.directDiffuse *= 1.0 + nap; if (feel.z > 0.2) { reflectedLight.indirectSpecular *= 0.15; reflectedLight.directSpecular *= 0.15; }');
   };
   own.customProgramCacheKey = () => `${plain.customProgramCacheKey()}, cloth`;
   Object.defineProperty(own, 'envMap', { get: () => plain.envMap, set() {} }); // the sky can change while the driver sits there
