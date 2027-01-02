@@ -2,7 +2,7 @@
 import cards from '../../data/track-cards.json';
 import { CARS, HOME, PAIRS, cardFor, modesFor, oneCard } from '../core/choose.js';
 import { courseOf, isReversed, turned } from '../core/layouts.js';
-import { TYPES, carFits, drifter, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
+import { TYPES, carFits, drifter, hasGhost, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
@@ -140,7 +140,9 @@ export function drivePage(game, redraw, view) {
       ];
     },
   };
-  const rules = options[type]();
+  const ghostKey = now.mode === 'drift' || now.mode === 'tandem' ? 'ghostDr' : 'ghost';
+  const ghost = hasGhost(now, gm.plain) && choice({ label: `Ghost of your best ${cards[now.track].open ? 'run' : 'lap'}`, key: 'ghost', options: [[false, 'Off'], [true, 'On']], value: ghostKey === 'ghostDr' ? opts.ghostDr === true : opts.ghost !== false, onchange: v => { game.set(ghostKey, v); redraw(); } });
+  const rules = [...options[type](), ghost];
 
   const pick = id => { game.pick(withTrack({ ...now }, id, own)); redraw(); };
   const card = id => {

@@ -13,6 +13,7 @@ import { aidsOf } from './road.js';
 import { gear, kitOf } from './parts.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
+import { createGhostSwitch } from './score.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
@@ -58,6 +59,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
 
   return {
     tracks: createOwnTracks(sim), // the tracks the player drew
+    ghost: createGhostSwitch(sim), // the ghost of the best run: { can, on, show() }
     guide: createGuide(sim), // the racing line and where to brake
     garage: createGarage(sim), tuning: createTuning(sim), // for the menu; both work on the car in sim.save
     /** Puts a car on a track without a run, for the menu to stand behind. Nothing in the save changes. */

@@ -64,6 +64,9 @@ export function withType(choice, type, recent = [], own = {}) {
   return tidy({ ...choice, track, mode, practice: type === 'practice' }, own);
 }
 
+/** Can a run of this choice have the ghost of the best run? As canGhost() in physics/score.js says of the run itself. plain: save.gm.plain. */
+export const hasGhost = ({ track, mode, practice }, plain) => !['race', 'drag'].includes(mode) && !PADS.includes(track) && !isEndless(track) && !Object.hasOwn(CRUISES, track) && !(practice && mode === 'drift' && plain);
+
 const slides = mode => mode === 'drift' || mode === 'tandem';
 /** Formula cars do not drift (garage.drifts()). What the choice becomes when such a car is in Drift: a time trial on the same track, and Practice goes on with grip. The same choice if there is nothing to change. */
 export function suited(garage, choice, own = {}) {
