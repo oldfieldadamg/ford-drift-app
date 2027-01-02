@@ -16,6 +16,7 @@ import { installWorkshopRecorder } from './golden-workshop.mjs';
 import { installCockpitRecorder } from './golden-cockpit.mjs';
 import { DRIVE } from '../app/test/cockpit-drive.js';
 import { CAR_FILES, MODELS } from '../app/test/own-cars.js';
+import { americanCar } from './american.mjs';
 import { NEXT, RUNS, VALUES } from '../app/test/online-cases.js';
 import * as own from '../app/test/own-tracks.js';
 
@@ -65,7 +66,7 @@ const lines = a => '[\n' + a.map(x => JSON.stringify(x)).join(',\n') + '\n]';
 
 try {
   const first = await openGame();
-  for (const id of Object.keys(CARS).filter(wanted)) put('cars', id, JSON.stringify(await first.evaluate(p => window.__car(p), CARS[id])) + '\n');
+  for (const id of Object.keys(CARS).filter(wanted)) put('cars', id, JSON.stringify(americanCar(await first.evaluate(p => window.__car(p), CARS[id]))) + '\n');
   if (wanted('wheels')) put('live', 'wheels', JSON.stringify(await first.evaluate(p => window.__wheels(p), [CARS.f150_raptor_r, CARS.ford_gt_2017]), null, 0).replace(/\},\{"car"/g, '},\n{"car"') + '\n');
   if (wanted('menu')) put('live', 'menu', lines(await first.evaluate(p => window.__menu(p), Object.values(CARS))) + '\n');
   if (wanted('sound')) put('live', 'sound', '{\n' + Object.entries(await first.evaluate(() => window.__sound())).map(([k, v]) => `"${k}":${lines(v)}`).join(',\n') + '\n}\n'); // last: it leaves the page's sound in pieces

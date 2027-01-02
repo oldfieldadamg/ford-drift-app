@@ -19,9 +19,9 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
   t:{grip:D.grip.min,oversteer:cl('oversteer',clamp(Math.max(b.oversteer*1.2,b.oversteer+0.08),0.6,1)),steerRate:cl('steerRate',b.steerRate*1.12),hbGrip:cl('hbGrip',Math.min(b.hbGrip,1.0)),
    stability:0,yawResp:cl('yawResp',b.yawResp*1.1),front,bbias:cl('bbias',Math.round(v47BbIdeal(front,b.cgh)*100))}}]; // keep the brakes balanced when a mode moves the weight
  const off=v48HasOffMode(car);
- if(off)L.push({n:'Off-road',s:1,ty:truck?'mt':'rally',d:'Loose surfaces: mud-terrain tyres, stability control off, softer suspension, 40/60 front/rear torque split on AWD cars.',
+ if(off)L.push({n:'Off-road',s:1,ty:truck?'mt':'rally',d:'Loose surfaces: mud-terrain tires, stability control off, softer suspension, 40/60 front/rear torque split on AWD cars.',
   t:{offroad:cl('offroad',Math.max(b.offroad+0.35,0.6)),grip:cl('grip',b.grip*0.92),oversteer:cl('oversteer',b.oversteer*1.1),stability:0,awdF:cl('awdF',40),soft:cl('soft',s0+0.15)}});
- L.push({n:'Dirt',s:1,ty:'rally',d:'Gravel and packed dirt: rally tyres, soft suspension, '+(off?'':'lifted 60 mm, ')+'stability control off.'+(off?'':' An off-roader is still quicker on rough ground.'),
+ L.push({n:'Dirt',s:1,ty:'rally',d:'Gravel and packed dirt: rally tires, soft suspension, '+(off?'':'lifted 60 mm, ')+'stability control off.'+(off?'':' An off-roader is still quicker on rough ground.'),
   t:{offroad:cl('offroad',Math.max(b.offroad+0.3,0.55)),grip:cl('grip',b.grip*0.95),oversteer:cl('oversteer',b.oversteer*1.1),stability:0,...(off?{}:{ride:60}),soft:cl('soft',s0+(off?0.1:0.3)),awdF:cl('awdF',40)}});
  L.push({n:'Grip',s:1,ty:soldOn(car),d:'The car as it comes, with the cornering and braking measured in road tests. Tires and other parts from the SHOP change that.',t:{}});
  return v48NoKit(car)?L.filter(p=>p.n==='Grip'):L;

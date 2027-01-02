@@ -9,7 +9,7 @@ const METRIC = {
 const US = {
   mass: () => ({ label: 'Vehicle weight (lb)', f: LB, dstep: 20 }),
   ride: () => ({ label: 'Ride height (in)', f: 1 / INCH, dstep: 0.05, unit: ' in' }),
-  cgh: () => ({ label: 'Centre of gravity height (in)', f: 1000 / INCH, dstep: 1 }),
+  cgh: () => ({ label: 'Center of gravity height (in)', f: 1000 / INCH, dstep: 1 }),
 };
 const BAR = { psi: () => ({ f: 0.0689476, dstep: 0.05, unit: ' bar' }) };
 export const isUS = opts => opts?.units === 'us';

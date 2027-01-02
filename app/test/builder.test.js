@@ -13,8 +13,9 @@ import { createSim } from '../src/physics/sim.js';
 const { tracks, edits, texts, traces } = live.tracks;
 function same(a, b, what, by = 1e-9) {
   if (typeof b === 'number') assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, v4.8 ${b}`);
-  else if (b && typeof b === 'object') { assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), what); for (const k in b) same(a[k], b[k], `${what} ${k}`, by); } else assert.equal(a, b, what);
+  else if (b && typeof b === 'object') { assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), what); for (const k in b) same(a[k], b[k], `${what} ${k}`, by); } else assert.equal(a, typeof b === 'string' ? american(b) : b, what);
 }
+const american = text => text.replace(/centre/g, 'center').replace(/kerb/g, 'curb'); // the spelling since 7.2
 /** Runs the steps of own-tracks.js. */
 function play(steps, each = () => {}) {
   const s = createSketch();

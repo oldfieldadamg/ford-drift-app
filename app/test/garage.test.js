@@ -39,6 +39,7 @@ test('a save from v4.8 gives the same numbers, tunes and words for every car', t
   TRACK_PACK.mustang = 1900; // v4.8's weight of the Dark Horse SC
   t.after(() => { TRACK_PACK.mustang = mustang; });
   for (const want of live.menu.filter(m => m.save.car !== 'cartoon_sports_car_orig')) { // it left the game
+    for (const k of ['perf', 'about']) if (want[k]) want[k] = JSON.parse(JSON.stringify(want[k]).replace(/tyre/g, 'tire')); // American spelling since 7.2
     const sim = make(want.save), { garage, tuning } = sim;
     Object.assign(sim.save.gmTune, want.save.gmTune); // 5.1 starts every race type on its own mode once
     const own = Object.keys(want.save.tune || {}).length || Object.keys(want.save.presets || {}).length ? real : P => P;

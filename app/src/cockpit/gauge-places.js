@@ -4,13 +4,12 @@ import { GLASS, ray, trianglesOf } from './interior.js';
 
 export const WIDE = 768, HIGH = 288; // the real screens have 1920 x 720 dots, the same shape
 /** Cars whose cabin is a model of its own, with the glass of its gauges in it: see cabin-model.js. */
-const CABINS = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022'];
+const CABINS = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022', 'ford_gt_2017'];
 /** Whether gauge-faces.js draws the real screen of a car. That file is only loaded for one of them. */
 export const hasScreen = id => ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r'].includes(id) || CABINS.includes(id) || Object.hasOwn(SCREENS, id);
 
 /** The screens of the cars in gauge-faces.js: at: its middle, w: its width, lean and turn: see screen() in gauges.js. */
 const SCREENS = {
-  ford_gt_2017: { at: [6.4, 7.68, -2.87], w: 2.5, lean: 0.25 },
   ford_shelby_gt500_2020: { at: [4.82, 9.15, -3.7], w: 2.95, lean: 0.2 },
   toyota_ae86_trueno: { at: [5.89, 8.63, 3.98], w: 3.06, lean: 0.15 },
 };

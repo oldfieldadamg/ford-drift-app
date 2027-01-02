@@ -96,7 +96,7 @@ export function traceRoad(pixels, at, tolerance) {
   }
   if (!road[from]) throw new Error('That spot does not look like road. Tap the middle of the road, or raise the tolerance.');
   const part = fill(from, road), m = new Uint8Array(N);
-  if (part.length > N * 0.6) throw new Error('Almost the whole picture has that colour. Lower the tolerance and try again.');
+  if (part.length > N * 0.6) throw new Error('Almost the whole picture has that color. Lower the tolerance and try again.');
   for (const i of part) m[i] = 1;
   const rest = m.map(v => 1 - v); // small holes are cars and markings, the large ones are the infield
   for (let i = 0; i < N; i++) {

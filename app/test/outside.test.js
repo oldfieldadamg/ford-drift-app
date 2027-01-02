@@ -44,8 +44,16 @@ for (const id of IDS) test(`${id}: seats, dash and wheel are inside the body`, (
   assert.ok(out.length <= 7, `sticks out at ${out.join(' ')}`); // of about 700: the models have small gaps, such as below the windscreen
 });
 
+test('the Ford GT only gets its seats: dash, wheel and doors are in its model', () => {
+  const { solid, wheel, room } = insideOf(carOf('ford_gt_2017')), ys = solid.filter((_, i) => i % 12 === 1);
+  assert.equal(wheel, undefined);
+  assert.ok(solid.length / 36 > 500 && solid.length / 36 < 5000 && solid.every(Number.isFinite), `${solid.length / 36} triangles`);
+  assert.ok(Math.min(...ys) > 2 && Math.max(...ys) < 10.2, 'between floor and roof');
+  for (const a of [room.space, room.wing]) assert.equal(a.length, 4);
+});
+
 test('other cars have no such inside: their models have one, or it is not known where things are', () => {
-  for (const id of ['ford_gt_2017', 'toyota_ae86_trueno']) assert.equal(insideOf(carOf(id)), undefined);
+  assert.equal(insideOf(carOf('toyota_ae86_trueno')), undefined);
   assert.equal(insideOf({ id: 'constructor', len: 50, wid: 20, h: 14 }), undefined);
 });
 

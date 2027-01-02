@@ -1,0 +1,33 @@
+// How loud each song of the music folder is as a file, in LUFS: ffmpeg -i song.mp3 -af ebur128 -f null -
+// The radio brings them all to one level with it. A song that is not here counts as USUAL.
+export const USUAL = -9.6;
+export const LOUD = {
+  'drift/ZTMusic - Chasing.mp3': -9.6,
+  'drift/ZTMusic - Dangerous Love.mp3': -9.9,
+  'drift/ZTMusic - Live on!.mp3': -9.4,
+  'drift/ZTMusic - Midnight Love Drive.mp3': -9.2,
+  'drift/ZTMusic - Midnight Run.mp3': -11.3,
+  'drift/ZTMusic - Monochrome Velocity.mp3': -9.6,
+  'drift/kissan4 - Arcade Drift.mp3': -13.5,
+  'lobby/Kevin MacLeod - Airport Lounge.mp3': -16.4,
+  'lobby/Kevin MacLeod - Apero Hour.mp3': -16.4,
+  'lobby/Kevin MacLeod - Backbay Lounge.mp3': -16.4,
+  'lobby/Kevin MacLeod - Backed Vibes (clean).mp3': -16.4,
+  'lobby/Kevin MacLeod - Bossa Antigua.mp3': -16.5,
+  'lobby/Kevin MacLeod - Cool Vibes.mp3': -17.2,
+  'lobby/Kevin MacLeod - Jazz Brunch.mp3': -16.5,
+  'lobby/Kevin MacLeod - Lobby Time.mp3': -16.5,
+  'lobby/Kevin MacLeod - Smooth Lovin.mp3': -16.5,
+  'lobby/alex-morgan - Jazz Fusion Smooth Coffee Shop.mp3': -16.2,
+  'lobby/u_ws28pxievn - Kickn Back.mp3': -16.2,
+  'race/331music - Racing Cars Rock.mp3': -8.8,
+  'race/ArtManzh - Jazz Funk Groove.mp3': -14.9,
+  'race/AudioCoffee - Left to Right.mp3': -8.7,
+  'race/DavidJBarrios - Modern Jazz Rock Fusion.mp3': -11.5,
+  'race/Looptape - Driving Stylish Funk Rock.mp3': -6.7,
+  'race/NickPanek - Modern Funk Rock Instrumental.mp3': -11.0,
+  'race/PWLPL - Explosive Jazz-Rock Fusion Anthem.mp3': -13.2,
+  'race/SolvikMusic - City Pop.mp3': -15.2,
+  'race/alex-morgan - Acid Jazz Groove.mp3': -9.1,
+  'race/bearstockmusic - Funk Fusion.mp3': -10.6,
+};

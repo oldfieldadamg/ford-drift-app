@@ -148,10 +148,10 @@ export function roundTyre(bit, share = 0.805) {
 }
 
 /** How many metres of the real thing one repeat of a pattern covers. */
-const REPEAT = { [CLOTH.leather]: 0.108, [CLOTH.holes]: 0.08, [CLOTH.rug]: 0.08, [CLOTH.suede]: 0.09, [CLOTH.mesh]: 0.05, [CLOTH.carbon]: 0.026, [CLOTH.belt]: 0.044, [CLOTH.tweed]: 0.036 };
-/** The pattern of a fine surface laid on from the nearest of three sides. */
-export function clothed(b) {
-  const wide = REPEAT[b.mat];
+const REPEAT = { [CLOTH.leather]: 0.108, [CLOTH.holes]: 0.08, [CLOTH.rug]: 0.08, [CLOTH.suede]: 0.09, [CLOTH.mesh]: 0.05, [CLOTH.carbon]: 0.026, [CLOTH.belt]: 0.044, [CLOTH.tweed]: 0.036, [CLOTH.rib]: 0.0704, [CLOTH.nap]: 0.06 };
+/** The pattern of a fine surface laid on from the nearest of three sides. fine: its size beside the usual one. */
+export function clothed(b, fine = 1) {
+  const wide = REPEAT[b.mat] * fine;
   if (!wide) return [b];
   const sides = [[], [], []], p = i => [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]];
   for (let t = 0; t < b.idx.length; t += 3) { const [q, r, s] = [0, 1, 2].map(j => p(b.idx[t + j])), e = r.map((v, j) => v - q[j]), f = s.map((v, j) => v - q[j]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]].map(Math.abs); sides[n.indexOf(Math.max(...n))].push(b.idx[t], b.idx[t + 1], b.idx[t + 2]); }

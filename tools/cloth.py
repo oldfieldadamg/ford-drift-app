@@ -173,7 +173,34 @@ def make_tweed():
     return unit(h), np.clip(0.30 + 0.66 * light * lump ** 1.6 + 0.05 * twist * lump + 0.03 * hair, 0, 1)
 
 
-KINDS = (make_leather, make_holes, make_seam, make_rug, make_suede, make_mesh, make_carbon, make_belt, make_tweed)
+def make_rib():
+    """Seat cloth of the Ford GT: eight round ribs of knitted cloth, each a flat bow with a narrow deep gap, with the small loops of the knitting on top."""
+    k, rows, loops = 8, 72, 88
+    u = Y * k % 1 - 0.5
+    bow = np.clip(1 - np.abs(u * 2.12) ** 3.4, 0, 1) ** 0.5
+    line = np.floor(Y * rows)
+    a, b = (X * loops + 0.5 * (line % 2)) % 1 - 0.5, Y * rows % 1 - 0.5
+    loop = np.sqrt(np.clip(1 - (a * 1.9) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (b * 1.9) ** 2, 0, 1))
+    uneven = noise(16, 91)
+    h = bow * (0.84 + 0.13 * loop) + 0.012 * uneven * bow
+    return unit(h, 0, 100), np.clip(0.14 + 0.66 * bow ** 1.3 + 0.14 * loop * bow + 0.02 * uneven + 0.02 * noise(0.8, 92), 0, 1)
+
+
+def make_nap():
+    """Suede that hands have brushed: the fine surface of make_suede(), and lighter and darker strokes with soft ends, which cloth.js draws half a metre wide."""
+    fine, _ = make_suede()
+    strokes = flat(0)
+    r = np.random.default_rng(101)
+    for _ in range(70):
+        cy, cx, a, long, wide = r.random(), r.random(), r.uniform(-0.9, 0.9), r.uniform(0.08, 0.24), r.uniform(0.025, 0.07)
+        ey, ex = (Y - cy + 0.5) % 1 - 0.5, (X - cx + 0.5) % 1 - 0.5
+        u, v = ex * np.cos(a) + ey * np.sin(a), ey * np.cos(a) - ex * np.sin(a)
+        strokes += r.choice((-1, 1)) * np.exp(-(u / long) ** 4 - np.abs(v / wide) ** 3)
+    strokes = smooth(strokes + 0.5 * noise(22, 102), 3)
+    return fine, np.clip(0.77 + 0.085 * strokes / strokes.std(), 0, 1)
+
+
+KINDS = (make_leather, make_holes, make_seam, make_rug, make_suede, make_mesh, make_carbon, make_belt, make_tweed, make_rib, make_nap)
 sheet = np.zeros((N * len(KINDS), N * 2), np.uint8)
 for i, make in enumerate(KINDS):
     height, bright = make()

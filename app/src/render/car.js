@@ -151,7 +151,7 @@ export function createCar(model, kinds, inside, shade) {
   steering.matrixAutoUpdate = false;
   cabin.name = 'cabin';
   if (inside) {
-    for (const [a, parent] of [[inside.solid, cabin], [inside.wheel, steering]]) { const m = new Mesh(toGeometry(a), inside.material); m.receiveShadow = true; parent.add(m); used.push(m.geometry); }
+    for (const [a, parent] of [[inside.solid, cabin], [inside.wheel, steering]]) if (a) { const m = new Mesh(toGeometry(a), inside.material); m.receiveShadow = true; parent.add(m); used.push(m.geometry); }
     cabin.add(steering);
     inner.add(cabin);
   }
@@ -189,7 +189,7 @@ export function createCar(model, kinds, inside, shade) {
       const on = only.filter(i => key(sizes[i]) === k), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
-      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
+      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tires', e))); // only the player's
     }
   }
   const colorOf = (fin, paint) => WFINS[fin]?.[1] || paint; // of a wheel: its finish, or the car's paint
@@ -262,7 +262,7 @@ export function createCar(model, kinds, inside, shade) {
       tilted = stands && { camber: stands.camber.map(d => d / DEG), back: [-Math.sin(stands.caster / DEG), Math.cos(stands.caster / DEG), 0] };
       drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels; it also knows what a wider tire has to clear
-      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tyres', e)); // until then it keeps its own
+      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tires', e)); // until then it keeps its own
       if (spare && spare.kind !== tread()) addSpare(tread());
       if (on.length && !bolted) import('./accessories/index.js').then(m => { bolted = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No accessories', e));
       else bolt(model.mounts || id, on);
@@ -348,7 +348,7 @@ export function createCar(model, kinds, inside, shade) {
       }
       if (spare) spare.mesh.visible = !state.inside;
       cabin.visible = clear && !state.inside;
-      if (inside) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
+      if (inside?.wheel) steering.matrix.makeTranslation(...inside.at).multiply(move.makeRotationZ(inside.tilt)).multiply(move.makeRotationX((state.wheel ?? pose.vsteer) * inside.lock));
       for (const m of [...styled, ...tyres.map(t => t.mesh)]) m.visible = wheelsSeen;
       for (const w of wheels) { w.turning.visible = wheelsSeen && !w.custom; w.caliper.visible = wheelsSeen; }
       const soft = tyres.length > 0, low = i => (soft && !pose.own ? pose[`give${i}`] || 0 : 0); // tyres that give way let the car down; crawler.js has that in the height of its hubs

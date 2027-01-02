@@ -1,7 +1,7 @@
 // The radio: finds the songs of the website's music folder and plays them one after another. Which ones is in stations.js.
 import { siteFolder } from '../core/site.js';
 import { fetchTag } from './id3.js';
-import { createHeard, createQueue, songList, songsOf, stationFor } from './stations.js';
+import { STATIONS, createHeard, createQueue, songList, songsOf, stationFor } from './stations.js';
 
 /** The music folder next to the game, and how to ask GitHub what is in it. The game itself may live in next/. */
 export function musicFolder({ protocol, hostname, origin, pathname }) {
@@ -22,7 +22,7 @@ export async function listSongs(folder, shipped, get = fetch) {
 }
 
 /**
- * opts(): save.opts. where(): { mode, dirt } for a run, undefined in the menu. onSong(): another song, or its name was found.
+ * opts(): save.opts. where(): { track } for a run, undefined in the menu. onSong(): another song, or its name was found.
  * audio: an <audio> element. folder: from musicFolder(). here: songs that lie beside this page instead, see createSounds(). store: for createHeard().
  */
 export function createRadio({ audio, folder, here = [], opts, where, onSong, random, later = setTimeout, get, store, clock = () => performance.now() }) {
@@ -31,7 +31,7 @@ export function createRadio({ audio, folder, here = [], opts, where, onSong, ran
 
   const url = s => (here.includes(s.file) ? folder.here : folder.base) + s.file.split('/').map(encodeURIComponent).join('/');
   function tune() { // the station that fits now
-    const choice = opts().radioStation, key = ['drift', 'offroad', 'race', 'lobby', 'all'].includes(choice) ? choice : stationFor(where(), songs, station);
+    const choice = opts().radioStation, key = choice && Object.hasOwn(STATIONS, choice) ? choice : stationFor(where(), songs, station);
     if (key === station) return;
     if (now) kept[station] = { song: now, time: audio.currentTime };
     station = key;

@@ -23,11 +23,15 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Eurobeat 12 dB below the other music, with the switch `euroQuiet` (`BEHIND` in `audio/music.js`). The music switch for runs with friends (`friendsMusic`) is there but does nothing until `createSounds()` gets `friends()`.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
-- Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+- **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
 Adam, Jan 1: "in endless Rockies mode I got gnarly drops in FPS, consistently in mid-low 30s". Ground and trails are worked out by a worker now, and the ground is in small buffers that an iPhone need not copy as a whole: "A second processor core" in `docs/endless.md`. On trial at `/test-rockies/`. Not measured on a phone.
+
+## The Ford GT's cabin (`claude/project-thread-p8jank`, joined into 7.2)
+
+Adam, Jan 1: "Also the Ford GT needs interior work BAD". Made new after 31 photos (`docs/ford-gt-cabin.md`), joined into 7.2 on `/test/`. Adam, Jan 1: "great ship". Not measured on a phone.
 
 ## The simpler game (`claude/project-thread-gh6wmu`)
 

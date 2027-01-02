@@ -13,7 +13,7 @@ import { portrait } from './portrait.js';
 import { wardrobe } from './wardrobe.js';
 import './garage.css';
 
-const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favourites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
+const FILTERS = [['all', 'All cars'], ['fav', '\u2605 Favorites'], ['recent', 'Last driven'], ['game', 'Cars of the game'], ['own', 'My own cars']];
 const PARTS = { cars: 'Cars', paint: 'Paint', wheels: 'Wheels', driver: 'Driver' };
 const MADE_BY = { te37: 'RAYS', te37v: 'RAYS', te37g: 'RAYS', watanabe: 'RS Watanabe', rpf1: 'Enkei', bbsrs: 'BBS', meister: 'Work', equip01: 'Work', equip03: 'Work', equip40: 'Work', xr4: 'SSR' };
 
@@ -56,7 +56,7 @@ export function garagePage(game, redraw, view) {
     list.replaceChildren(...cars.map(c => {
       const fav = garage.isFavourite('c', c.id);
       return el('div.car', {}, el('button.pick', { key: `car-${c.id}`, 'aria-pressed': c.id === now, title: c.author && `Model by ${c.author}`, onclick: () => game.pickCar(c.id) }, picture(c.id, c.id === now ? garage.paint : save.colorBy?.[c.id]), el('b', {}, c.name), el('small', {}, c.line)),
-        el('button.star', { key: `favcar-${c.id}`, 'aria-label': `Favourite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('c', c.id); redraw(); } }, fav ? '\u2605' : '\u2606'));
+        el('button.star', { key: `favcar-${c.id}`, 'aria-label': `Favorite: ${c.name}`, 'aria-pressed': fav, onclick: () => { garage.toggleFavourite('c', c.id); redraw(); } }, fav ? '\u2605' : '\u2606'));
     }));
   };
   fill();
@@ -72,11 +72,11 @@ export function garagePage(game, redraw, view) {
   const paint = () => [
     ...(LIVERIES[now] ? [el('h2', {}, 'Livery'), pictures('Livery', 'livery', LIVERIES[now], look.livery || 'original', liveried, livery => wear({ livery }, true))] : []),
     el('h2', {}, 'Paint'),
-    el('div.paint', {}, swatches({ list: garage.paints(), value: garage.paint, key: 'paint', onpick: hex => { garage.setPaint(hex); game.dressed(); redraw(); } }), colour('Any colour', garage.paint, hex => { garage.setPaint(hex); game.dressed(); }, 'paint-own')),
+    el('div.paint', {}, swatches({ list: garage.paints(), value: garage.paint, key: 'paint', onpick: hex => { garage.setPaint(hex); game.dressed(); redraw(); } }), colour('Any color', garage.paint, hex => { garage.setPaint(hex); game.dressed(); }, 'paint-own')),
     el('h2', {}, 'Stripes'),
     pictures('Racing stripes', 'stripe', STRIPES, look.stripe, id => striped(id, garage.paint, look.sCol), stripe => wear({ stripe }, true)),
     el('div.rows', {},
-      look.stripe !== 'none' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Stripe colour')), el('div.paint', {}, swatches({ list: STRIPE_COLS, value: look.sCol, key: 'stripe', onpick: sCol => wear({ sCol }, true) }), colour('Any stripe colour', look.sCol, sCol => wear({ sCol }), 'stripe-own'))),
+      look.stripe !== 'none' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Stripe color')), el('div.paint', {}, swatches({ list: STRIPE_COLS, value: look.sCol, key: 'stripe', onpick: sCol => wear({ sCol }, true) }), colour('Any stripe color', look.sCol, sCol => wear({ sCol }), 'stripe-own'))),
       look.stripe !== 'none' && size('Stripe width', 'sW', look.sW, 0.5, 1.8, 0.05, v => `${Math.round(v * 100)}%`, sW => ({ sW })),
       look.stripe !== 'none' && check({ label: 'Pinstripe', key: 'pin', value: look.pin, onchange: pin => wear({ pin }, true) })),
   ];
@@ -87,7 +87,7 @@ export function garagePage(game, redraw, view) {
     const mine = o => (apart && axle === 'back' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [`${k}R`, v])) : o); // a change of the look for the wheels that are being changed
     const written = (size, et) => `${sizeName(size)} on ${rimName(size, et)}, ${(tall(size) / 25.4).toFixed(1)} in tall`, put = (fit, more) => { garage.setWheelSizes(fit, more); game.dressed(); };
     const number = (i, label, key, help, show) => { const [low, max, step] = limits(at, i), min = i === 2 ? Math.max(low, Math.min(at[2], stock[axle][2])) : low; return slider({ label, key, help, value: at[i], min, max, step, show, oninput: v => put({ ...sizes, [axle]: changed(at, i, v) }), onchange: redraw }); };
-    const [least, most] = fits(at), wide = at[3], verdict = wide < least ? `Too narrow for this tyre: its sidewalls bulge out over the rim.` : wide > most ? `Too wide for this tyre: its sidewalls are stretched outwards to reach the rim.` : 'The rim fits the tyre.';
+    const [least, most] = fits(at), wide = at[3], verdict = wide < least ? `Too narrow for this tire: its sidewalls bulge out over the rim.` : wide > most ? `Too wide for this tire: its sidewalls are stretched outwards to reach the rim.` : 'The rim fits the tire.';
     const kinds = Object.fromEntries(Object.entries(WSTYLES).filter(([id]) => !REAL_WHEELS.includes(id) || id === style || offered(id, now, stock, apart && axle))), away = Object.keys(WSTYLES).length - Object.keys(kinds).length;
     const pick = wStyle => { // a real wheel comes in the size its maker has that is nearest to the car's
       const more = mine({ wStyle, wFin: finishFor(wStyle, fin, style), wLip: null }), before = made;
@@ -111,7 +111,7 @@ export function garagePage(game, redraw, view) {
       const option = s => el('option', { value: `${s.d} ${s.j} ${s.et}`, selected: same(s) }, name(s)), group = (label, list) => list.length > 0 && el('optgroup', { label }, list.map(option));
       const list = el('select', { key: 'realSize', 'aria-label': `Sizes from ${MADE_BY[style]}`, onchange: () => { if (!list.value) return; const [d, j, et] = list.value.split(' ').map(Number); put({ ...sizes, [axle]: tireFor(now, axle, at, { d, j, et }, stock) }, { et: { ...offset, [axle]: et } }); redraw(); } },
         !has && el('option', { value: '', selected: true }, `${rimName(at, offset[axle])} (your own)`), group(`Drilled ${boltsOf(now)}, like this car`, fit), group(`Other bolt patterns, drilled ${boltsOf(now)} for you`, rest));
-      return el('div.field', {}, el('div.top', {}, el('b', {}, `Sizes ${MADE_BY[style]} makes`)), list, el('p', {}, has ? `Rim diameter x width, and offset in mm. The tyre is changed to fit.${has.spacer ? ' None of them clears the suspension by itself, so they come with spacers.' : ' Only those that clear the brakes and the suspension.'}` : `${MADE_BY[style]} does not list this one. It is built the same way.`));
+      return el('div.field', {}, el('div.top', {}, el('b', {}, `Sizes ${MADE_BY[style]} makes`)), list, el('p', {}, has ? `Rim diameter x width, and offset in mm. The tire is changed to fit.${has.spacer ? ' None of them clears the suspension by itself, so they come with spacers.' : ' Only those that clear the brakes and the suspension.'}` : `${MADE_BY[style]} does not list this one. It is built the same way.`));
     };
     const outwards = () => { // the shape of a TE37 follows its offset
       const { et, own } = on(axle), [min, max] = offsetsOn(now, axle, at, style), signed = v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '\u00b10');
@@ -124,15 +124,15 @@ export function garagePage(game, redraw, view) {
       el('div.rows', {}, check({ label: 'Different wheels front and rear', key: 'wheelsApart', value: apart, onchange: part }), apart && where),
       pictures('Style of the wheels', 'wStyle', { ...kinds, stock: 'Stock' }, style, rim, pick),
       away > 0 && el('p.note', { key: 'wheelsAway' }, `${away} more wheel${away > 1 ? 's are' : ' is'} not made in a size for ${apart ? `this car's ${axle === 'front' ? 'front' : 'rear'} axle` : 'both axles of this car'} (${apart ? stock[axle][2] : [...new Set([stock.front[2], stock.back[2]])].join(' and ')} in or larger).`),
-      el('p.note', {}, `Front ${written(sizes.front, shown('front'))}. Rear ${written(sizes.back, shown('back'))}. Taller tyres make the gears longer, wider ones grip a little more, larger wheels weigh more.`),
+      el('p.note', {}, `Front ${written(sizes.front, shown('front'))}. Rear ${written(sizes.back, shown('back'))}. Taller tires make the gears longer, wider ones grip a little more, larger wheels weigh more.`),
       el('div.rows', {},
         style !== 'stock' && el('div.field', {}, el('div.top', {}, el('b', {}, 'Finish')), swatches({ list: Object.values(WFINS).map(([name, hex]) => [name, hex || garage.paint, hex ? '' : 'background-image:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%)']), value: WFINS[fin][1], key: 'finish', onpick: (hex, name) => wear(mine({ wFin: Object.keys(WFINS).find(k => WFINS[k][0] === name) }), true) })),
         lips.length > 1 && choice({ label: 'Lip', key: 'wheelLip', options: Object.fromEntries(lips.map(id => [id, LIPS[id]])), value: lip, onchange: v => wear(mine({ wLip: v }), true) }),
         !apart && where,
         made && sold(),
-        number(0, 'Section width', 'tyreWidth', made ? 'How wide the tyre is. Where a wider one would meet the suspension, the wheel moves out.' : 'How wide the tyre is. Where a wider one would meet the suspension, a spacer moves the wheel out.', v => `${v} mm`),
+        number(0, 'Section width', 'tyreWidth', made ? 'How wide the tire is. Where a wider one would meet the suspension, the wheel moves out.' : 'How wide the tire is. Where a wider one would meet the suspension, a spacer moves the wheel out.', v => `${v} mm`),
         number(1, 'Sidewall ratio', 'tyreRatio', 'Height of the sidewall, as a share of the section width.', v => `${v}% (${Math.round(at[0] * v / 100)} mm)`),
-        number(2, 'Rim diameter', 'rimSize', `The tyre keeps its sidewall, so a larger rim makes the whole wheel taller. It starts at this car's own ${stock[axle][2]} in, smaller rims do not fit over its brakes.`, v => `${v} in`),
+        number(2, 'Rim diameter', 'rimSize', `The tire keeps its sidewall, so a larger rim makes the whole wheel taller. It starts at this car's own ${stock[axle][2]} in, smaller rims do not fit over its brakes.`, v => `${v} in`),
         number(3, 'Rim width', 'rimWidth', `A ${sizeName(at)} is made for rims ${least} to ${most} in wide. ${verdict}`, v => `${v} in`),
         made && outwards(),
         el('div.buttons', {}, button(axle === 'front' ? 'SAME SIZE ON THE REAR' : 'SAME SIZE ON THE FRONT', { key: 'same-size', disabled: String(at) === String(sizes[other]) && offset.front === offset.back || at[2] < stock[other][2], onclick: () => { put({ ...sizes, [other]: at }, made && { et: { ...offset, [other]: offset[axle] } }); redraw(); } }),
