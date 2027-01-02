@@ -1,0 +1,1 @@
+var e=new URL(`medic1-D-Gg_gCG.webp`,import.meta.url).href;export{e as default};

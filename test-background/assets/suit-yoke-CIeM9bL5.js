@@ -1,0 +1,1 @@
+var e=new URL(`suit-yoke-BW_jYtI-.webp`,import.meta.url).href;export{e as default};

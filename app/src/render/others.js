@@ -14,12 +14,13 @@ const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 export function wholeCar(options, name, lamps, skin, Type = MeshStandardMaterial) {
   const m = new Type({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; varying vec4 vMade; int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; varying vec4 vMade; varying float vOpen; int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
 vec4 own = vec4(ghostPaint, 1.0);
 #ifdef USE_BATCHING_COLOR
 own = getBatchingColor(getIndirectIndex(gl_DrawID));
 #endif
 madeOf = int(kind + 0.5);
+vOpen = madeOf == ${PAINT} ? clamp((color.r - 0.12) / 0.88, 0.0, 1.0) : 1.0;
 vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
 if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;
 float shine = 1.0;
@@ -29,7 +30,7 @@ if (madeOf == ${JOBS.POD}) madeOf = 0;
 vMade = vec4(madeOf == ${PAINT}, madeOf == ${GLASS}, madeOf == ${METAL}, madeOf > ${METAL} && madeOf < ${FIRST} ? 0 : madeOf);`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (shine < 0.01) transformed = vec3(0.0);');
     Object.assign(shader.uniforms, { ghostPaint: { value: GHOST }, ...lamps });
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMade;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMade; varying float vOpen;')
       // some triangles of the simplest shapes lie between two materials, and a number on its way from 1 to 4 would pass the lamps: so what often meets has a share of its own, and the triangle is half of each
       .replace('#include <map_fragment>', `int madeOf = vMade.x > 0.5 ? ${PAINT} : vMade.y > 0.5 ? ${GLASS} : vMade.z > 0.5 ? ${METAL} : max(vMade.x, max(vMade.y, vMade.z)) > 0.001 ? 0 : int(vMade.w + 0.5), made = madeOf; float soft = 0.65;`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
@@ -37,6 +38,7 @@ vMade = vec4(madeOf == ${PAINT}, madeOf == ${GLASS}, madeOf == ${METAL}, madeOf 
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = made == ${METAL} ? 0.5 : 0.0;`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (made == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (made == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float mirrors = smoothstep(0.25, 0.95, vOpen); reflectedLight.indirectSpecular *= mirrors; reflectedLight.directSpecular *= mirrors; }') // paint in a gap or a tunnel has no sky to mirror, as in materials.js: the Ford GT's tail shone white there
       .replace('#include <emissivemap_fragment>', `if (made == ${LIGHT} || made == ${TAIL} || made >= ${FIRST}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }${skin ? ' totalEmissiveRadiance += diffuseColor.rgb * glows;' : ''}`);
     skin?.into(shader);
   };

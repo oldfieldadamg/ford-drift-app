@@ -97,7 +97,8 @@ function solid(parts, move = () => [0, 0, 0], bare = false) {
   for (const p of parts) {
     const by = move(p);
     p.pos.forEach((v, i) => { position[from * 3 + i] = v * p.sc + p.c[i % 3] + by[i % 3]; });
-    const open = i => (p.light ? 0.12 + 0.88 * Math.min(1, (p.light[i] >> 3) / 28) : 1); // the shade in gaps and arches, see tools/car-shade.mjs
+    const sides = i => { const [front, back] = [(p.light[i] >> 3) / 28, (p.light[i] & 7) / 6.3]; return p.mat[i] === PAINT && back > front + 0.2 ? back : front; }; // some panels face inwards in their files (the GT500's fenders): then the lighter side is the one people see
+    const open = i => (p.light ? 0.12 + 0.88 * Math.min(1, sides(i)) : 1); // the shade in gaps and arches, see tools/car-shade.mjs
     p.col.forEach((v, i) => { const k = i / 3 | 0; color[from * 3 + i] = (bare || p.mat[k] === PAINT ? 65535 : LINEAR[v]) * open(k); }); // paint has the colour of the car, here is only its shade
     normal.set(p.nor, from * 3);
     kind.set(p.mat, from);

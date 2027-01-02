@@ -1,0 +1,1 @@
+var e=new URL(`glove-BeI_Bnty.webp`,import.meta.url).href;export{e as default};

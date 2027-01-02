@@ -44,6 +44,25 @@ A car can have several liveries: `LIVERIES` in `physics/car-data.js` names them,
 
 After a change: `node tools/car-shade.mjs redbull_rb22_2026`, `node --test app/test/livery.test.js app/test/car-shade.test.js`, then look at it from close by, in navy and in a light paint.
 
+## Everybody else's cars
+
+Opponents, friends and ghosts are small copies (`data/models-small/`): `near`, a body with four wheels, for the closest three cars within 45 m, and `far`, the whole car in one piece, for the rest. One single other car (tandem, drag) is drawn in full.
+
+Up to 7.2 all 17 looked torn from close by (Adam, Jan 1: "the GT has some serious poly issues"). Four causes, all in how the copies were made, none in the models:
+
+| What one saw | Cause | Now |
+|---|---|---|
+| Paint running into black trim, dark specks, windows with teeth (worst: both Dark Horses, GTD, Bronco) | The body was simplified as one surface, and points of different materials were put together | Each look is a surface of its own, and the edge between two of them stays common: `less()` in `core/fewer-looks.js`. Grilles and linings get at most 45% of the triangles |
+| Torn tires | 450 triangles for a wheel, most of them lost in treads and spokes | A generated round tire, 420 triangles for the rim alone: `core/simple-wheel.js` |
+| Triangles spent on what nobody sees, and linings that came through the roof | Everything inside was simplified along | Pictures from 26 sides say what is visible: `core/seen.js` |
+| A bar of light along or across the car when braking or at night (12 of 17 cars) | Lamps of both sides were put together, and a lamp with no surface behind it went to the middle of the car | Each lamp by itself, `loose()` and `surfaced()` in `tools/lamps.mjs` |
+
+Directions for the light come from the full model (`turned()`), for windows from the whole pane around a point (`paneOf()`), and paint that lies in a gap mirrors nothing, as on the player's car (`vOpen` in `render/others.js`).
+
+Cost: a near car has about 12,700 triangles with wheels and lamps (before 11,100), a far one 3,300 (before 2,000). With seven opponents that is about 9,900 more in a picture that may have 520,000. A file is about 220 KB. Not measured on a phone.
+
+Left: numbers and logos are missing on the copies, far wheels are plain discs, the insert in the Dark Horse SC's hood is ragged in the far shape. The F1 car's copy is made from its earlier one, because the maker's file is not in the repo.
+
 ## What is still behind CarX
 
 - Shapes: the triangles of the GT3 RS were thinned out roughly before we got the model (the Mach 1 and the GTD, too, but these are made from their files now). The gaps are straighter now, but not as even as on a finely made model; a better one would replace the repair.

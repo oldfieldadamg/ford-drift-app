@@ -20,7 +20,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Ghost of the best run: off in Drift and Tandem by default (Adam, Jan 1), switch on DRIVE and in the pause menu (`ghostDr`, `ghost`; CLAUDE.md, "Ghost of the best run").
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
-- Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+- **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. On trial with driving with friends at `/test-rivals/` (this branch and `08q6m9` joined, nothing else). Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 

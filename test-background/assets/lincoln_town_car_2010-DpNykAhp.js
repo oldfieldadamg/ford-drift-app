@@ -1,0 +1,1 @@
+var e=new URL(`lincoln_town_car_2010-pLRsPIYl.webp`,import.meta.url).href;export{e as default};

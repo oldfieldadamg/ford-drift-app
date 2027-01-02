@@ -1,0 +1,1 @@
+var e=new URL(`moves-DloBTjB6.bin`,import.meta.url).href;export{e as default};

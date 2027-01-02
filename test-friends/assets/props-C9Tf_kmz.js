@@ -1,0 +1,1 @@
+var e=new URL(`props-2TNwyFoV.bin`,import.meta.url).href;export{e as default};

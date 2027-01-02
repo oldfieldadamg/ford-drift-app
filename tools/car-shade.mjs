@@ -36,6 +36,11 @@ async function shade({ id, onlyCabin }) {
   fs.writeFileSync(file, zlib.gzipSync(bytes, { level: 9 }));
   const seen = [...all[model.meta.parts.findIndex(p => p.name === 'body')]].map(v => v >> 3), share = f => Math.round(seen.filter(f).length / seen.length * 100);
   console.log(`${id}: ${bytes.length} points, ${(fs.statSync(file).size / 1000).toFixed(0)} KB, body ${share(v => v < 10)}% dark, ${share(v => v > 24)}% open`);
+  await shadeSmall(id);
+}
+
+/** The same for its small copy, and its lamps. */
+export async function shadeSmall(id) {
   const small = read('models-small', id), light = lightOf(small);
   let end = small.meta.parts[0].shade ?? small.buffer.byteLength; // from the run before
   const packed = Buffer.concat([Buffer.from(small.buffer, 0, end), ...light]);
@@ -45,8 +50,9 @@ async function shade({ id, onlyCabin }) {
   await addLamps(id); // they stand behind the shade
 }
 
-if (isMainThread) {
+const called = process.argv[1] === fileURLToPath(import.meta.url);
+if (called && isMainThread) {
   const only = process.argv.slice(2).filter(a => a !== '--cabin'), ids = fs.readdirSync(at('models/')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(id => !only.length || only.includes(id));
-  const next = () => { const id = ids.shift(); if (id) new Worker(fileURLToPath(import.meta.url), { workerData: { id, onlyCabin: process.argv.includes('--cabin') } }).on('exit', next); };
+  const next = () => { const id = ids.shift(); if (id) new Worker(fileURLToPath(import.meta.url), { workerData: { shade: true, id, onlyCabin: process.argv.includes('--cabin') } }).on('exit', next); };
   for (let i = 0; i < Math.min(4, os.cpus().length); i++) next();
-} else shade(workerData);
+} else if (!isMainThread && workerData?.shade) shade(workerData);
