@@ -1,5 +1,5 @@
-// Driving with friends in real browsers, against a made-up server (app/test/online-server.js): nothing reaches the live one. node tools/drive-friends.mjs [alone] [room] [fits] [--next=test-friends] [--players=3] [--shots=folder]
-// alone: made-up friends on a phone. room: browsers that find each other by a link and drive together over real connections (WebRTC). fits: the page on small screens. Without a name all of them.
+// Driving with friends in real browsers, against a made-up server (app/test/online-server.js): nothing reaches the live one. node tools/drive-friends.mjs [alone] [lobby] [room] [fits] [--next=test-friends] [--players=3] [--shots=folder]
+// alone: made-up friends on a phone. lobby: one phone that opens a room, goes to the garage and leaves. room: browsers that find each other by a link and drive together over real connections (WebRTC). fits: the page on small screens. Without a name all of them.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -139,9 +139,10 @@ async function room() {
   const numbers = await first.page.evaluate(() => game.friends.game.numbers());
   check('their cars come in', numbers.every(f => f.delay >= 0 && f.delay < 200 + 4000 / Math.max(1, f.fps)), numbers);
   await first.page.evaluate(() => { game.pause(true); game.friends.press.lineup(); });
-  await first.page.waitForTimeout(1500);
-  const bots = await first.page.evaluate(() => game.sim.state.bots.map(b => Math.round(Math.hypot(b.x - game.sim.state.x, b.y - game.sim.state.y) / 10.17)));
-  check('LINE UP brings all of them behind each other', bots.every(m => m > 10 && m < 15 * count), bots);
+  const gaps = () => first.page.evaluate(() => game.sim.state.bots.map(b => Math.round(Math.hypot(b.x - game.sim.state.x, b.y - game.sim.state.y) / 10.17)));
+  let bots, took = 0; // s: with four games on a slow computer a message takes seconds
+  do { await first.page.waitForTimeout(1500); took += 1.5; bots = await gaps(); } while (took < 20 && !bots.every(m => m > 10));
+  check('LINE UP brings all of them behind each other', bots.every(m => m > 10 && m < 15 * count) && new Set(bots).size === count - 1, { bots, took });
   await Promise.all(all.map((g, i) => shot(g.page, `player${i}`)));
   await all.at(-1).page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await first.page.waitForFunction(n => game.sim.state.bots.length === n, count - 2, { timeout: 30000 });
@@ -151,17 +152,53 @@ async function room() {
   for (const g of all) await g.context.close();
 }
 
+/** One phone: a wrong code, a room, the garage while it is open, and out again. */
+async function lobby() {
+  const { page, problems } = await open(createServer({ today: Date.now() }), [402, 760], PHONE, '#test');
+  await page.click('[data-key="home-friends"]');
+  await page.fill('dialog.friends input[aria-label^="Code"]', 'AAAAAA');
+  await page.click(text('JOIN'));
+  await page.waitForFunction(() => /no room/.test(document.querySelector('dialog.friends .warn')?.textContent));
+  check('a wrong code leaves nothing open', await page.evaluate(() => !game.friends.game.room));
+  await page.click(text('OPEN A ROOM'));
+  await page.waitForSelector('.friends .code');
+  await shot(page, 'lobby');
+  const box = await page.evaluate(() => { const d = document.querySelector('dialog.friends'); return { sideways: d.scrollWidth - d.clientWidth, high: d.getBoundingClientRect().height, all: d.scrollHeight }; });
+  check('the lobby fits', box.sideways <= 0, box);
+  await page.click('dialog.friends button.wide');
+  await page.waitForFunction(() => game.menu.page === 'garage' && !document.querySelector('#menu.busy') && document.querySelector('#menu [data-key="car-ford_gt_2017"]'));
+  await page.evaluate(() => document.querySelector('#menu [data-key="car-ford_gt_2017"]').click());
+  await page.waitForFunction(() => !document.querySelector('#menu.busy') && /GT/.test(game.sim.garage.car.name) && game.choice.car === 'ford_gt_2017');
+  check('START leads back to the room', await page.textContent('#menu [data-key="start"]') === 'TO THE ROOM');
+  await page.click('#menu [data-key="start"]');
+  await page.waitForSelector('.friends .code');
+  check('with the car from the garage', /Ford GT/.test(await page.textContent('.friends li')));
+  await page.click(text('LEAVE ROOM'));
+  check('out of the room, as before', await page.evaluate(() => !game.friends.game.room && game.menu.open && !document.querySelector('dialog[open]')), await page.evaluate(() => game.choice));
+  await page.waitForFunction(() => !document.querySelector('#menu.busy'));
+  check('the usual START is back', await page.evaluate(() => { game.menu.show('drive'); return document.querySelector('#menu [data-key="start"]').textContent; }) === 'START');
+  check('no errors', !problems.length, problems);
+  await page.context().close();
+}
+
 async function fits() {
   for (const [w, h] of [[320, 568], [402, 760], [760, 360], [1280, 800]]) {
-    const { page, problems } = await open(createServer(), [w, h], w < 800 ? PHONE : {}, '#test');
+    const { page, problems } = await open(createServer({ today: Date.now() }), [w, h], w < 800 ? PHONE : {}, '#test');
     await page.click('[data-key="home-friends"]');
     await page.waitForSelector('dialog.friends[open]');
-    const out = await page.evaluate(() => { const d = document.querySelector('dialog.friends'), b = d.getBoundingClientRect(); return { sideways: d.scrollWidth - d.clientWidth, high: Math.round(b.height), inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, small: [...d.querySelectorAll('button, input, select')].filter(e => e.getBoundingClientRect().height < 43).length }; });
-    check(`the page on ${w} x ${h}`, out.sideways <= 0 && out.inside && !out.small && !problems.length, { ...out, problems });
-    await shot(page, `fits-${w}`);
+    const look = async what => {
+      const out = await page.evaluate(() => { const d = document.querySelector('dialog.friends'), b = d.getBoundingClientRect(); return { sideways: d.scrollWidth - d.clientWidth, high: Math.round(b.height), inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, small: [...d.querySelectorAll('button, input, select')].filter(e => e.getBoundingClientRect().height < 43).length }; });
+      check(`${what} on ${w} x ${h}`, out.sideways <= 0 && out.inside && !out.small && !problems.length, { ...out, problems });
+      await shot(page, `fits-${what.split(' ')[1]}-${w}`);
+    };
+    await look('the page');
+    await page.click(text('OPEN A ROOM'));
+    await page.waitForSelector('.friends .code');
+    await look('the lobby');
+    check('START DRIVING is in sight without scrolling', await page.evaluate(() => { const b = [...document.querySelectorAll('.friends .buttons button')].at(-1).getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.textContent; }) === 'START DRIVING');
     await page.context().close();
   }
 }
-try { for (const [n, f] of Object.entries({ alone, room, fits })) if (does(n)) await f().catch(e => { check(n, false, String(e.stack).slice(0, 600)); }); } finally { await browser.close(); site.close(); }
+try { for (const [n, f] of Object.entries({ alone, lobby, room, fits })) if (does(n)) await f().catch(e => { check(n, false, String(e.stack).slice(0, 600)); }); } finally { await browser.close(); site.close(); }
 console.log(bad ? `${bad} FAILED` : 'all well');
 process.exitCode = bad ? 1 : 0;

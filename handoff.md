@@ -24,7 +24,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 
 ## Driving with friends (`claude/project-thread-08q6m9`, source only, on top of 7.2)
 
-Adam, Jan 1: "Let's do a 4 player test, but I'll likely only test 2-3" and "no soft body yet but contact yes". On trial at `/test-friends/#friends`: up to four by a shared link, tandem at MotorLand SP, made-up friends to try it alone. `docs/friends.md`. To be judged: the delay close together, and the frame rate. Not tried between two real devices or on a phone.
+Adam, Jan 1, after trying it with others: "Okay multiplayer seems to work great." On trial at `/test-friends/#friends`, second round: a lobby where the host picks the track and starts, garage and settings while the room is open, places on the grid that do not overlap, names and cars in the pause menu, music off online until switched on (`quiet-eurobeat`, which also makes eurobeat 12 dB quieter everywhere). `docs/friends.md`. Later, not now: damage between players (Adam: "I want it to in the future"). The second round is not judged, and not tried by us on a phone.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 

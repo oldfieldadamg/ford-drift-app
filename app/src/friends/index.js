@@ -194,7 +194,7 @@ export function createGame(m) {
       if (code && room && room.code !== code) leave();
       if (room && page) { if (!page.open) lobby(); return; }
       if (page?.open) page.close();
-      const { sim } = m, all = list(), stop = e => { throw e; };
+      const { sim } = m, all = list(), into = async go => { try { return await go(); } catch (e) { room?.close(); room = undefined; throw e; } }; // nothing is left of a room that we did not get into
       id ||= Math.floor(Math.random() * 1e9).toString(36);
       page = friendsPage({
         name: tidy(sim.save.driver) || '', car: all.some(([c]) => c === m.choice.car) ? m.choice.car : 'mustang', cars: all, code, online: !!server, can: canLink(),
@@ -202,8 +202,8 @@ export function createGame(m) {
         /** The room as the lobby shows it. on: our car is on the track. runs: the host has started. */
         get room() { return room && { code: room.code, alone: !!room.alone, host: room.host, hostName: hostName(), me: room.me, on, runs: !!room.rules.run, car: who.car, track: trackOf(), ...weatherOf(), players: Object.entries(room.players).map(([n, p]) => ({ n: +n, name: p.name, car: Object.hasOwn(CARS, p.car) ? p.car : 'mustang', paint: p.paint, at: p.at })) }; },
         link: c => `${location.origin}${location.pathname}#room=${c}`, share: link => navigator.share({ title: 'It\u2019s a Car Game', text: 'Drive a tandem with me:', url: link }).catch(() => {}),
-        async open(w) { m.tapped(); who = mine(w); room = make(); await room.open().catch(stop); tell('lobby'); },
-        async join(text, w, say) { const c = roomIn(text); if (!c) throw Object.assign(new Error('That is not a code. It has six letters and numbers.'), { why: 'typed' }); m.tapped(); who = mine(w); room = make(); await room.join(c, say); who.at = 'lobby'; run = room.rules.run; },
+        async open(w) { m.tapped(); who = mine(w); room = make(); await into(() => room.open()); tell('lobby'); },
+        async join(text, w, say) { const c = roomIn(text); if (!c) throw Object.assign(new Error('That is not a code. It has six letters and numbers.'), { why: 'typed' }); m.tapped(); who = mine(w); room = make(); await into(() => room.join(c, say)); who.at = 'lobby'; run = room.rules.run; },
         async alone(count, w) { m.tapped(); who = mine(w); room = createAlone({ count, who, now, rules: { track: HOME, weather: WEATHER }, on: events }); game.start({}); await coming; },
         /** The host's START, also on another track: { track, weather }. */
         start(change) { m.tapped(); game.start(change); }, rule(change) { room.rule(change); },
