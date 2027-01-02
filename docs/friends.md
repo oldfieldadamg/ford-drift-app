@@ -13,6 +13,8 @@ Up to four players, each in their own browser, as a tandem train at MotorLand SP
 
 The pause menu shows delay, how far off the friends were drawn and the frame rate; SEND RESULT sends the same as a bug report (`facts.friends`, without names; `node tools/bug-report.mjs <code>`). One friend, the one next to you in the train, is drawn in full detail, the others with the small models (`fullOf()` in `rivals.js`).
 
+Music is off in a run with friends (`friends()` in `createSounds()`), as in Assetto Corsa, so that one hears the other cars, and a call goes on. B or RADIO in the pause menu turns it on there (`opts.friendsMusic`), which leaves the other runs alone. Without music an iPhone with its silent switch on mutes the engine too (`session()` in `sounds.js`).
+
 ## Results without a phone
 
 Simulated drives at MotorLand, 30 messages a second, up to 20 ms uneven, 3% lost:

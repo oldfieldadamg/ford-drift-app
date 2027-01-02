@@ -35,6 +35,7 @@ export const HELP = {
   mute: 'The same as pressing M.',
   ambience: 'People beside the track, who get louder when you drift past, a TV helicopter (a camera drone in Drift), birds, and off-road deer, squirrels, hawks and dust in the wind.',
   musicOn: 'The same as pressing B during a run. N plays the next song.',
+  euroQuiet: 'Eurobeat plays quietly behind the cars. Off, it is as loud as the other stations.',
   musicSrc: 'The built-in songs are made live by the game. They also play when the radio cannot be reached.',
   radioShuffle: 'Off: songs play in the order of their file names.',
   units: 'For springs, roll bars, weight, heights and stopping distance under SETUP, SHOP and Workshop. Power stays in hp and speed in mph.',

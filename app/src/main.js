@@ -83,7 +83,7 @@ async function start() {
   const lent = { car: file.data?.car, track: file.data?.track, wx: file.data?.wx, gm: { mode: file.data?.gm?.mode, tandem: file.data?.gm?.tandem, practice: file.data?.gm?.practice } }; // the page address may change these, but not in the save
   let sim, run, camera, sharp, drawn = '', free = direct, picking = 0, coming, warmed = false, covered = 0; // coming: a run that is being loaded. warmed: the shaders of the menu's pictures are there. covered: pictures drawn behind the start screen, for what else the first ones need. run: the choice that is being driven.
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
-  const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
+  const sounds = createSounds({ sim: () => sim, friends: () => friends.on, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
   const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
   const bookends = createBookends({

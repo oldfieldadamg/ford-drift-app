@@ -45,6 +45,12 @@ async function alone() {
   check('made-up friends stand ahead of us and behind us', seen.length === 2 && seen.every(b => !b.gone && b.apart > 4 && b.apart < 60), seen);
   await page.waitForTimeout(3000);
   await shot(page, 'alone');
+  const music = () => page.evaluate(() => { const { music: m, radio } = game.sounds; return { wanted: m.wanted, plays: !radio.audio.paused, on: game.sim.save.opts.musicOn, friends: game.sim.save.opts.friendsMusic }; }), off = await music();
+  await page.evaluate(() => game.sounds.keys.music());
+  await page.waitForFunction(() => !game.sounds.radio.audio.paused || game.sounds.music.source === 'synth', null, { timeout: 15000 });
+  const on = await music();
+  await page.evaluate(() => game.sounds.keys.music());
+  check('no music with friends until the player switches it on there', !off.wanted && !off.plays && on.wanted && on.on === off.on && !(await music()).wanted, { off, on });
   await page.evaluate(() => game.pause(true));
   await shot(page, 'paused');
   check('the pause panel has what a room needs', await page.evaluate(() => ['lineup', 'contact', 'delay', 'sendresult', 'leaveroom'].every(n => document.querySelector(`#shade [data-do="${n}"]`))));

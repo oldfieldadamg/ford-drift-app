@@ -59,6 +59,7 @@ export const SETTINGS = [
   { tab: 'sound', key: 'mute', or: false, label: 'Mute all sound', now: 'sound' },
   { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound' },
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound' },
+  { tab: 'sound', key: 'euroQuiet', or: true, label: 'Eurobeat in the background', now: 'sound' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat']], now: 'sound' },
   { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Fits the game type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
@@ -83,9 +84,9 @@ export const SETTINGS = [
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times },
 ];
 
-/** The tabs of the tray during a run with friends, and what has no place there: it needs a new run, or does nothing in one without laps. */
+/** The tabs of the tray during a run with friends, and what has no place there: it needs a new run, or does nothing in one without laps. Music with friends has a switch of its own, in RADIO. */
 export const DURING = { drive: 'Driving', controls: 'Controls', view: 'View', sound: 'Sound' };
-const LATER = ['line', 'ghost', 'ghostDr', 'zones', 'camGr', 'orbit', 'shots', 'menuSize', 'menuMusic'];
+const LATER = ['musicOn', 'line', 'ghost', 'ghostDr', 'zones', 'camGr', 'orbit', 'shots', 'menuSize', 'menuMusic'];
 export const duringRun = tab => SETTINGS.filter(s => s.tab === tab && !LATER.includes(s.key)).sort((a, b) => (b.key === 'csHelp') - (a.key === 'csHelp')); // the one that decides most about a drift first
 /** The settings that RESET JUMP PHYSICS puts back. */
 export const JUMPS = ['airG', 'jLand'];

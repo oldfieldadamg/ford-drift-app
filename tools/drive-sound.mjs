@@ -69,6 +69,9 @@ async function visit({ newPage, origin, check, shots }) {
   const eurobeat = await loudest(page);
   await page.selectOption('[data-key="r-station"]', 'auto');
   await page.click('[data-key="r-done"]');
+  const level = quiet => page.evaluate(q => { game.sounds.set('euroQuiet', q); }, quiet).then(() => page.waitForTimeout(1500)).then(() => loudest(page, 2));
+  const loud = await level(false), behind = await level(true);
+  check('eurobeat stays in the background until the player wants it loud', behind > 0 && behind < loud * 0.75, `${behind.toFixed(3)}, loud ${loud.toFixed(3)}`);
   check('the radio panel: on, a song, the built-in music, back', drift && picked && songs > 5 && synth === 'synth' && eurobeat > 0.02 && (await now(page)).source === 'radio', `${songs} songs, built-in music at ${eurobeat.toFixed(2)}`);
   await page.keyboard.press('KeyM');
   await page.waitForTimeout(400);
