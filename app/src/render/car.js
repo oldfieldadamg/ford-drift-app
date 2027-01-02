@@ -189,7 +189,7 @@ export function createCar(model, kinds, inside, shade) {
       const on = only.filter(i => key(sizes[i]) === k), rubber = kinds.tyre(kind, kinds.grime && `-${tyres.length}`), t = createTyres(kind, sizes[on[0]], rubber, on);
       tipped.add(t.mesh);
       tyres.push(t);
-      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tyres', e))); // only the player's
+      if (kinds.grime) unwritten.push(() => import('./tyre-wall.js').then(m => m.wallOf(kind, size, t.long / unit)).then(({ map, turns }) => { rubber.userData.write(map, turns / t.times); }).catch(e => console.info('No letters on the tires', e))); // only the player's
     }
   }
   const colorOf = (fin, paint) => WFINS[fin]?.[1] || paint; // of a wheel: its finish, or the car's paint
@@ -270,7 +270,7 @@ export function createCar(model, kinds, inside, shade) {
       tilted = stands && { camber: stands.camber.map(d => d / DEG), back: [-Math.sin(stands.caster / DEG), Math.cos(stands.caster / DEG), 0] };
       drawn.wear(look.livery);
       if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
-      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tyres', e)); // until then it keeps its own
+      if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tires', e)); // until then it keeps its own
       if (spare && spare.kind !== tread()) addSpare(tread());
       if (on.length && !bolted) import('./accessories/index.js').then(m => { bolted = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No accessories', e));
       else bolt(model.mounts || id, on);

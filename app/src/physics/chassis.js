@@ -193,8 +193,8 @@ export function setupDefs(sim, car, drive) {
     return free || max === 1e6 ? d : { ...d, step, min: Math.floor(min / step + 1e-6) * step, max: Math.ceil(max / step - 1e-6) * step }; // so that the car's own value stays within
   };
   return [
-    { k: 'psiF', label: 'Tyre pressure, front', ...air },
-    { k: 'psiR', label: 'Tyre pressure, rear', ...air },
+    { k: 'psiF', label: 'Tire pressure, front', ...air },
+    { k: 'psiR', label: 'Tire pressure, rear', ...air },
     { k: 'camF', label: 'Camber, front', ...tip },
     !beam && { k: 'camR', label: 'Camber, rear', ...tip },
     { k: 'cast', label: 'Caster', min: 0, max: 12, step: 0.1, unit: '\u00b0' },

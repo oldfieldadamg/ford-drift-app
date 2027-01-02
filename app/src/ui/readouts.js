@@ -61,7 +61,7 @@ export function readouts(state, track, switches, { opts } = {}) {
       detail: `${metres < 1.5 ? 'Door to door' : `${Math.round(metres)} m ${gap >= 0 ? 'behind' : 'ahead'}`} · ${tan.toFixed(1)} s`,
     };
   }
-  if (c.ty) out.tyres = { text: `TYRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
+  if (c.ty) out.tyres = { text: `TIRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
   return out;
 }
 

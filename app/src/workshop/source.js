@@ -77,7 +77,7 @@ function count({ idx, mat, col, wheel, mats }) {
 }
 
 /** What a part is made of. The names are those of the car files. */
-export const ROLES = { paint: 'Body paint', plain: 'Its own colour', glass: 'Glass', chrome: 'Bare metal', head: 'Headlight', tail: 'Tail light' };
+export const ROLES = { paint: 'Body paint', plain: 'Its own color', glass: 'Glass', chrome: 'Bare metal', head: 'Headlight', tail: 'Tail light' };
 
 function guess(m) {
   const n = (m.name || '').toLowerCase(), e = m.emis || [0, 0, 0];

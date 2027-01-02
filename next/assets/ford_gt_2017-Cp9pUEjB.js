@@ -1,0 +1,1 @@
+var e=new URL(`ford_gt_2017-BYpXM7NW.webp`,import.meta.url).href;export{e as default};

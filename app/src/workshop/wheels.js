@@ -52,7 +52,7 @@ export function findWheels(mesh, { len, wid, h }, how) {
     const named = all.filter(t => [0, 1, 2].every(j => wheel[idx[t * 3 + j]]));
     if (named.length) found = four(onAxles(pieces(mesh, named, near).filter(p => p.mid[1] < h * 0.55)));
     by = 'part names';
-    why = named.length ? 'Some parts are called wheel, tyre or rim, but they do not make round wheels at the four corners' : 'No part is called wheel, tyre or rim';
+    why = named.length ? 'Some parts are called wheel, tire or rim, but they do not make round wheels at the four corners' : 'No part is called wheel, tire or rim';
   }
   if (!found && how !== 'names') {
     const low = all.filter(t => (pos[idx[t * 3] * 3 + 1] + pos[idx[t * 3 + 1] * 3 + 1] + pos[idx[t * 3 + 2] * 3 + 1]) / 3 < h * 0.6);

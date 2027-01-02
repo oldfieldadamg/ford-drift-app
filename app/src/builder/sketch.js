@@ -79,7 +79,7 @@ export function createSketch(say = () => {}) {
     regen();
   }
   function undo() {
-    if (s.route) { s.route.pop(); if (!s.route.length) s.route = null; changed(); say(s.route ? 'Route point removed.' : 'Route cancelled.'); return; }
+    if (s.route) { s.route.pop(); if (!s.route.length) s.route = null; changed(); say(s.route ? 'Route point removed.' : 'Route canceled.'); return; }
     const last = before.pop();
     if (!last) { say('Nothing to undo.'); return; }
     const d = JSON.parse(last.shot);
@@ -161,7 +161,7 @@ export function createSketch(say = () => {}) {
     remember();
     s.pts.push([p[0], p[1]]);
     changed();
-    say(s.pts.length < 3 ? `Tap ${stage() ? 'from the start towards the finish' : 'around the track'} to place points (${s.pts.length} so far).` : `${s.pts.length} points. Go on, then ${stage() ? 'press FINISH STAGE' : 'tap the green start point or press CLOSE LOOP'}.`);
+    say(s.pts.length < 3 ? `Tap ${stage() ? 'from the start toward the finish' : 'around the track'} to place points (${s.pts.length} so far).` : `${s.pts.length} points. Go on, then ${stage() ? 'press FINISH STAGE' : 'tap the green start point or press CLOSE LOOP'}.`);
     return false;
   }
   function move(p) {
