@@ -22,11 +22,11 @@ const stop = w => Object.assign(new Error(WHY[w]), { why: w });
 
 /**
  * meeting: from meet.js. link: createLink. ver: of the game. now(): seconds. who: { name, car, paint, kg, look, id: only to come back as the same one }.
- * on: { players(roster), car(buffer), line({ t, order }), rules(rules), over(why) }
+ * on: { players(roster), car(buffer), line({ t, order }), rules(rules), ready(number): the host hears that a guest's car is on the track, over(why) }
  */
 export function createRoom({ meeting, link, ver, now, who, on, random = Math.random, today = Date.now }) {
   const self = clean({ ...who, id: who.id || Math.floor(random() * 1e9).toString(36) }), links = new Map(), late = []; // links: our connections, by the number of the other player
-  let code = '', host = false, me, roster = {}, rules = { contact: true }, clock, order = [], looking = false, looked = -99, since = 0, seen = new Set(), over = false, asked = 0, guests = [], extra = 0;
+  let code = '', host = false, me, roster = {}, rules = { contact: true }, clock, order = [], lined = false, looking = false, looked = -99, since = 0, seen = new Set(), over = false, asked = 0, guests = [], extra = 0;
 
   const say = (l, what) => l.link.sure(JSON.stringify(what)), all = (what, but) => { for (const [n, l] of links) if (n !== but) say(l, what); };
   /** Something changed in the list of players: everybody is told. */
@@ -81,7 +81,7 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
         if (!order.includes(n)) order = [...order, n];
         say(l, { is: 'welcome', me: n, players: roster, rules });
         tell();
-      } else if (l.n !== undefined && m.is === 'who') { roster = { ...roster, [l.n]: { ...clean(m.who), id: roster[l.n].id } }; tell(); }
+      } else if (l.n !== undefined && m.is === 'who') { roster = { ...roster, [l.n]: { ...clean(m.who), id: roster[l.n].id } }; tell(); if (!l.ready) { l.ready = true; on.ready?.(l.n); } }
       else if (l.n !== undefined && m.is === 'line') room.line();
       else if (l.n !== undefined && m.is === 'ring' && links.has(m.to) && m.to !== l.n) say(links.get(m.to), { is: 'ring', from: l.n, kind: m.kind, sdp: m.sdp });
       else if (m.is === 'bye') l.link.close();
@@ -181,14 +181,15 @@ export function createRoom({ meeting, link, ver, now, who, on, random = Math.ran
     },
     /** Not before this device knows the room's time: what it sent would seem minutes old. */
     car(buffer) { if (!clock?.known) return; for (const l of links.values()) if (l.opened) l.link.fast(buffer); },
-    /** Everybody to the start, in an order of its own each time. wait: s until GO. */
-    line(wait = 4) {
+    /** Everybody to the start, the next one in front each time. wait: s until GO. same: in the order of the last time, because somebody has come in. */
+    line(wait = 4, same = false) {
       if (!host) { say(links.get(0), { is: 'line' }); return; }
       order = order.filter(n => roster[n]);
+      if (lined && !same) order = [...order.slice(1), order[0]];
+      lined = true;
       const what = { t: clock.time + wait, order };
       all({ is: 'line', ...what });
       on.line(what);
-      order = [...order.slice(1), order[0]];
     },
     contact(yes) { if (!host) return; rules = { contact: yes }; all({ is: 'rules', ...rules }); on.rules(rules); },
     /** Our name or car is another one. */

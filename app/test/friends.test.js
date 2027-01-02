@@ -6,7 +6,7 @@ import { friendsRun } from './friends-run.js';
 import { createSim } from '../src/physics/sim.js';
 import { createAlone } from '../src/friends/alone.js';
 import { createCars } from '../src/friends/cars.js';
-import { APART, placeIn } from '../src/friends/lineup.js';
+import { APART, comeIn, freePlace, lineUp, placeIn, stepBack } from '../src/friends/lineup.js';
 
 const METRE = 10.17, TAU = 2 * Math.PI, part = (l, k) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * k)];
 const PAIR = [{ pace: 0.9, eager: 0.5 }, { pace: 0.97 }];
@@ -75,4 +75,28 @@ test('made-up friends drive the course by themselves, near us, and nothing break
   }
   assert.ok([...cars.friends.values()].every(f => Number.isFinite(f.o.x + f.o.y + f.o.a)), 'numbers');
   assert.ok(Math.max(...far) > 20 * METRE, `they drive: ${far.map(f => Math.round(f / METRE))} m`);
+});
+
+test('nobody is put down where another car stands: coming in, lining up, or after RECOVER', () => {
+  const sims = [0, 1, 2, 3].map(() => { const sim = createSim({ ...data, save: { opts: { time: 0 }, gm: { plain: true } } }); sim.start({ car: 'mustang', track: 'motorland', mode: 'drift', practice: true }); return sim; });
+  const at = sims.map(s => s.state), apart = (list, what) => list.forEach((a, i) => list.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 8 * METRE, `${what}: ${(Math.hypot(a.x - b.x, a.y - b.y) / METRE).toFixed(1)} m`)));
+  assert.equal(at[0].x, at[3].x, 'the track itself starts every car at the same spot, which is why they overlapped');
+  sims.forEach((s, k) => comeIn(s.inner, k, at.slice(0, k)));
+  apart(at, 'coming in by their numbers');
+  sims.forEach((s, k) => comeIn(s.inner, 1, at.slice(0, k)));
+  apart(at, 'all at the same place');
+  sims.forEach((s, k) => lineUp(s.inner, (k + 2) % 4, k ? 4 : -3)); // the first one hears of it late
+  apart(at, 'lined up');
+  assert.ok(at[0].cd > 0 && at[0].cd < 0.1, 'who is late may drive at once');
+  Object.assign(at[0], { x: at[1].x + 10, y: at[1].y });
+  stepBack(sims[0].inner, at.slice(1));
+  apart(at, 'after RECOVER');
+  const { x, y } = at[0]; stepBack(sims[0].inner, at.slice(1));
+  assert.deepEqual([at[0].x, at[0].y], [x, y], 'with room around it a car stays where it is');
+  assert.ok(freePlace(sims[0].inner.TRACK_DEFS.motorland, [], { k: 3 }).x === placeIn(sims[0].inner.TRACK_DEFS.motorland, 3).x);
+});
+test('hits between players move both cars and damage neither', () => {
+  let told = 0, hits = 0;
+  friendsRun({ players: PAIR, delay: 0.05, secs: 30, each(t, g) { for (const x of g) { if (x.c.struck) told++; hits += x.hits.length; } } });
+  assert.ok(hits > 0); assert.equal(told, 0);
 });

@@ -318,8 +318,9 @@ async function start() {
   const friends = createFriends({
     get sim() { return sim; }, get paused() { return paused; }, get shown() { return cars.shown; }, lent, choice, storage: browserStorage(), panel, menu, hud, rivals, renderer, tapped, open, toMenu, pause, pickCar: game.pickCar, changed: game.changed, failed, report: reporting.send,
   });
-  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); } },
-    { hud, seat: seating, waits: () => paused && !panel.open && !menu.open, go: () => pause(false), thumbs: () => touch.on && at('touch') });
+  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); }, set: game.set },
+    { hud, seat: seating, waits: () => paused && !panel.open && !menu.open, go: () => pause(false), says: () => friends.on && 'Your car stands still, the others drive on',
+      changed() { if (friends.on) { camera = savedCamera(sim.save.opts, sim.state.gm); controls(); denting.show(true); friends.changed(); } }, thumbs: () => touch.on && at('touch') });
 
   function failed(e) {
     loading.done();
@@ -390,7 +391,7 @@ async function start() {
     next() { tapped(); open(withTrack({ ...run }, afterThis(), sim.tracks.good)).catch(failed); },
     restart() { if (panel.open && !panel.main || friends.on) return; restart(); }, // not while loading
     restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },
-    reset() { sim.reset(); denting.repair(); if (paused && panel.main === 'resume') pause(false); },
+    reset() { const at = sim.state.resetT; sim.reset(); if (sim.state.resetT !== at) friends.recovered(); denting.repair(); if (paused && panel.main === 'resume') pause(false); },
     finish() { sim.finish(); if (ended) { const d = ended; ended = undefined; results(d); } },
     centre() { tilt.centre(); hud.toast({ text: 'TILT CENTRED' }); if (paused) pause(false); },
     camera() {
@@ -406,7 +407,7 @@ async function start() {
       if (!live.open) { if (paused) pause(false); touch.release(); paused = true; }
       live.toggle(undefined, group);
     },
-    settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'), boards: () => toMenu('boards'), builder: () => building.back(),
+    sets: () => press.tune('set-drive'), settings: () => toMenu('settings'), garage: () => toMenu('garage'), menu: () => toMenu('drive'), boards: () => toMenu('boards'), builder: () => building.back(),
     radio: sounds.keys.radio,
     up: () => sim.shift(1),
     down: () => sim.shift(-1),

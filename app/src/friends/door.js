@@ -9,7 +9,7 @@ export function createFriends(m) {
   const door = {
     get on() { return !!game?.on; }, get game() { return game; },
     async show(code) { try { await load(); } catch (e) { m.failed(e); return; } await game.show(code); },
-    join(sim) { game?.join(sim); }, step(dt) { if (game?.on) game.step(dt); }, frame(seconds) { game?.frame(seconds); }, draw(at) { if (game?.on) game.draw(at); },
+    join(sim) { game?.join(sim); }, step(dt) { if (game?.on) game.step(dt); }, changed() { if (game?.on) game.changed(); }, recovered() { if (game?.on) game.recovered(); }, frame(seconds) { game?.frame(seconds); }, draw(at) { if (game?.on) game.draw(at); },
     get panel() { return game.panel; },
     press: Object.fromEntries(['lineup', 'invite', 'contact', 'delay', 'sendresult', 'leaveroom'].map(n => [n, does(n)])),
     /** Was the page opened by a friend's link, or by one that only asks for the page (#friends)? */

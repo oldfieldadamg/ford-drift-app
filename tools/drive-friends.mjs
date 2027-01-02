@@ -48,6 +48,16 @@ async function alone() {
   await page.evaluate(() => game.pause(true));
   await shot(page, 'paused');
   check('the pause panel has what a room needs', await page.evaluate(() => ['lineup', 'contact', 'delay', 'sendresult', 'leaveroom'].every(n => document.querySelector(`#shade [data-do="${n}"]`))));
+  check('names and cars in the pause panel', await page.evaluate(() => { const r = [...document.querySelectorAll('#shade [data-panel="rows"] div')].map(d => d.firstChild.textContent); return r.some(t => /\(you\), ./.test(t)) && r.some(t => /^Ann, ./.test(t)) && r.some(t => /^Ben, ./.test(t)); }));
+  await page.click(press('sets'));
+  await page.waitForSelector('#live [data-key="set-csHelp"]');
+  await shot(page, 'settings');
+  const slid = await page.evaluate(async () => { const before = game.sim.save.opts.csHelp, s = document.querySelector('#live [data-key="set-csHelp"]'); s.value = '0.5'; s.dispatchEvent(new Event('input', { bubbles: true })); const now = game.sim.save.opts.csHelp, tabs = {};
+    for (const t of ['drive', 'controls', 'view', 'sound']) { document.querySelector(`#live [data-key="live-set-${t}"]`).click(); await new Promise(r => { setTimeout(r, 50); }); tabs[t] = document.querySelectorAll('#live .rows > *').length; }
+    return { before, now, tabs, sideways: document.querySelector('#live').scrollWidth - document.querySelector('#live').clientWidth, nav: [...document.querySelectorAll('#live nav button')].filter(b => !b.hidden).map(b => b.textContent) }; });
+  check('settings during a session, counter-steer help first', slid.now === 0.5 && Object.values(slid.tabs).every(n => n > 2) && slid.nav.length === 4 && slid.sideways <= 0, slid);
+  await page.click('#live [data-key="live-close"]');
+  await page.evaluate(() => game.pause(true)); // on a phone the run waits for a thumb
   await page.click(press('delay'));
   check('added delay', await page.textContent(press('delay')) === 'ADDED DELAY: 50 MS');
   await page.click(press('sendresult'));
@@ -88,6 +98,8 @@ async function room() {
   const tags = await Promise.all(all.map(({ page }) => page.evaluate(() => [...document.querySelectorAll('.friendtags div')].map(t => t.textContent))));
   check('everybody has everybody\u2019s name', tags.every(t => t.length === count - 1), tags);
   await first.page.waitForTimeout(4000);
+  const grid = await Promise.all(all.map(({ page }) => page.evaluate(() => { const c = game.sim.state, cars = [c, ...c.bots.filter(b => !b.gone)]; return Math.round(Math.min(...cars.flatMap((a, i) => cars.slice(i + 1).map(b => Math.hypot(a.x - b.x, a.y - b.y)))) / 1.017) / 10; })));
+  check('nobody stands in another car, without LINE UP', grid.every(m => m > 8), grid);
   const numbers = await first.page.evaluate(() => game.friends.game.numbers());
   check('their cars come in', numbers.every(f => f.delay >= 0 && f.delay < 200 + 4000 / Math.max(1, f.fps)), numbers);
   await first.page.evaluate(() => { game.pause(true); game.friends.press.lineup(); });

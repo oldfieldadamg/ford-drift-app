@@ -83,6 +83,10 @@ export const SETTINGS = [
   { tab: 'dev', key: 'jLand', or: 1, label: 'Landing impact', min: 0.3, max: 2.5, step: 0.05, show: times },
 ];
 
+/** The tabs of the tray during a run with friends, and what has no place there: it needs a new run, or does nothing in one without laps. */
+export const DURING = { drive: 'Driving', controls: 'Controls', view: 'View', sound: 'Sound' };
+const LATER = ['line', 'ghost', 'ghostDr', 'zones', 'camGr', 'orbit', 'shots', 'menuSize', 'menuMusic'];
+export const duringRun = tab => SETTINGS.filter(s => s.tab === tab && !LATER.includes(s.key)).sort((a, b) => (b.key === 'csHelp') - (a.key === 'csHelp')); // the one that decides most about a drift first
 /** The settings that RESET JUMP PHYSICS puts back. */
 export const JUMPS = ['airG', 'jLand'];
 /** What v4.8 remembers by itself: how the menu was left, and defaults it has already given. cam and camV were replaced by camDr and camGr. clearGlass never had a switch. */

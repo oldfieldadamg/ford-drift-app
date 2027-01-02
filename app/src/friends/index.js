@@ -9,7 +9,7 @@ import { spoken } from '../report/post.js';
 import { createFrameMeter } from '../ui/frame-rate.js';
 import { createAlone } from './alone.js';
 import { createCars } from './cars.js';
-import { lineUp } from './lineup.js';
+import { comeIn, lineUp, stepBack } from './lineup.js';
 import { canLink, createLink } from './link.js';
 import { createMeeting, roomIn } from './meet.js';
 import { friendsPage } from './page.js';
@@ -38,12 +38,13 @@ export function createGame(m) {
       if (!on) return;
       const before = new Map([...cars.friends].map(([n, f]) => [n, f.who.name]));
       if (!cars.set(m.sim.inner, roster)) return;
-      for (const [n, f] of cars.friends) if (!before.has(n)) m.hud.note({ text: `${f.who.name} is here. ${room.host ? 'Pause, then LINE UP, puts you behind each other.' : ''}`, secs: 5 });
+      for (const [n, f] of cars.friends) if (!before.has(n)) m.hud.note({ text: `${f.who.name} is here`, secs: 5 });
       for (const [n, name] of before) if (!cars.friends.has(n)) m.hud.note({ text: `${name} has left`, secs: 4 });
       others();
     },
     car(data) { if (on) cars.take(data, room.time); },
     line(l) { line = l; if (on) toLine(); },
+    ready() { if (on) room.line(5, true); }, // somebody's car has come onto the track: all start together
     rules() { if (on) m.hud.toast({ text: room.rules.contact ? 'CONTACT ON' : 'CONTACT OFF' }); },
     over(why) {
       if (!on) return;
@@ -69,10 +70,12 @@ export function createGame(m) {
     m.rivals.begin(m.sim, m.shown);
     m.rivals.prepare(m.sim, m.shown).catch(e => console.error(e));
   }
+  /** Where the others stand now. */
+  const standing = () => [...cars.friends.values()].map(f => f.o).filter(o => !o.gone);
   /** Everybody to the start: a message of the host, which comes to all at about the same time. */
   function toLine() {
     const k = line.order.indexOf(room.me), go = line.t - room.time, names = n => room.players[n]?.name || 'your friend';
-    if (k < 0 || go < 0.5) return;
+    if (k < 0) return;
     time = room.time;
     lineUp(m.sim.inner, k, go);
     hits = [];
@@ -91,7 +94,7 @@ export function createGame(m) {
     try { await m.open({ car: who.car, track: TRACK, mode: 'drift', practice: true, weather: WEATHER, friends: true }); } catch (e) { leave(true); giveBack(); m.failed(e); return; }
     who = mine(who); room.am(who); // now that the car is there, with its weight
     began = now(); slowest = 999;
-    if (room.alone) room.line(4.5); else if (line && line.t - room.time > 1) toLine();
+    if (room.host) room.line(4.5, true); else if (line && line.t - room.time > 1) toLine(); else comeIn(m.sim.inner, room.me, standing());
     if (choice.car !== who.car) m.changed();
   }
   function giveBack() {
@@ -146,6 +149,10 @@ export function createGame(m) {
       for (const [n, f] of cars.friends) if (f.hit > 20 && !(now() - f.hitAt < 1)) { f.hitAt = now(); hits.push({ with: n, mph: Math.round(f.hit * 0.22) }); }
       if (++steps % SEND === 0) room.car(cars.packet(sim.inner, time, { lock, fps: rate.fps, waits: false }));
     },
+    /** The player has been at the set-up or the settings: the others need the car's new weight and look. */
+    changed() { const w = mine(who); if (w.kg !== who.kg || w.paint !== who.paint || JSON.stringify(w.look) !== JSON.stringify(who.look)) room.am(who = w); },
+    /** RECOVER has put our car back on the road. */
+    recovered() { stepBack(m.sim.inner, standing()); },
     /** With every picture, also in the menu and while something is loading. */
     frame(seconds) {
       if (!room) return;
@@ -164,8 +171,8 @@ export function createGame(m) {
     /** What the pause panel has in place of a usual run's. */
     get panel() {
       return {
-        facts: [[room.alone ? 'Made-up friends' : `Room ${room.code}`, `${Object.keys(room.players).length} of ${MOST} players`], ...(rate.fps ? [['Pictures a second', `${rate.fps}, slowest ${slowest === 999 ? rate.low : slowest}`]] : []), ...numbers().map(f => [f.name, f.delay || f.trip ? `${f.delay} ms, ${f.offCm} cm off, ${f.way || 'connected'}` : 'not driving yet'])],
-        names: ['lineup', ...(room.alone ? [] : ['invite']), ...(room.host ? ['contact'] : []), 'delay', 'sendresult'], leave: ['leaveroom'],
+        facts: [[room.alone ? 'Made-up friends' : `Room ${room.code}`, `${Object.keys(room.players).length} of ${MOST} players`], ...(rate.fps ? [['Pictures a second', `${rate.fps}, slowest ${slowest === 999 ? rate.low : slowest}`]] : []), [`${who.name} (you), ${CARS[who.car]}`, ''], ...numbers().map(f => [`${f.name}, ${CARS[f.car] || CARS.mustang}`, f.delay || f.trip ? `${f.delay} ms, ${f.offCm} cm off, ${f.way || 'connected'}` : 'not driving yet'])],
+        names: ['sets', 'lineup', ...(room.alone ? [] : ['invite']), ...(room.host ? ['contact'] : []), 'delay', 'sendresult'], leave: ['leaveroom'],
         labels: { lineup: 'LINE UP', invite: 'INVITE', contact: `CONTACT: ${room.rules.contact ? 'ON' : 'OFF'}`, delay: `ADDED DELAY: ${Math.round(room.extra * 1000)} MS`, sendresult: 'SEND RESULT', leaveroom: 'LEAVE THE ROOM' },
       };
     },
