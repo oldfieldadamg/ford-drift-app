@@ -59,7 +59,7 @@ Up to 7.2 all 17 looked torn from close by (Adam, Jan 1: "the GT has some seriou
 
 Directions for the light come from the full model (`turned()`), for windows from the whole pane around a point (`paneOf()`), and paint that lies in a gap mirrors nothing, as on the player's car (`vOpen` in `render/others.js`).
 
-Cost: a near car has about 12,700 triangles with wheels and lamps (before 11,100), a far one 3,300 (before 2,000). With seven opponents that is about 9,900 more in a picture that may have 520,000. A file is about 220 KB. Not measured on a phone.
+Cost: a near car has about 12,700 triangles with wheels and lamps (before 11,100), a far one 3,300 (before 2,000). The shape that throws the shadow is made from the far one when a run starts, with 1,500 to 1,800 (`farther()` in `render/car-mesh.js`), because it is drawn twice more in every picture: for the shadow and for the depth picture of `cover.js`. Without that, seven opponents took 24,000 to 29,000 triangles more than before, with it about as many as before. A file is about 220 KB. Not measured on a phone.
 
 Left: numbers and logos are missing on the copies, far wheels are plain discs, the insert in the Dark Horse SC's hood is ragged in the far shape. The F1 car's copy is made from its earlier one, because the maker's file is not in the repo.
 

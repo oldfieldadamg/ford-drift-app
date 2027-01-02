@@ -1,5 +1,5 @@
 // Drives the built game, from the website's main page, with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id, tandem:<track> ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id, tandem:<track>, race:<track> ...]
 // "bench": only the benchmark cars and tracks, for checks during work. Everything (no names) before a release.
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
@@ -503,8 +503,8 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { if (args.includes('--jobs=1')) for (const part of [phone, gamepad, gamepadOnPhone]) await part(); else await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
+  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : n.startsWith('race:') ? [n.slice(5), '', 'race', field] : [n]));
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
     for (const t of V39_TRACKS.filter(once)) queue.push([t, 'toyota_ae86_trueno', 'tandem']);

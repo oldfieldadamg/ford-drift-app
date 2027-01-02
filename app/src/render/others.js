@@ -1,6 +1,6 @@
 // The other cars in a race, from small copies of the models and in one draw together: near ones in some detail, the rest in one piece each.
 import { DRAWN } from './contact.js';
-import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
+import { BatchedMesh, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
 import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
 import { farther, mergedGeometry, smallGeometry } from './car-mesh.js';
@@ -83,7 +83,7 @@ export function createOthers() {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), few = g.tiny || farther(g.far, 1), cast = new BufferGeometry().setAttribute('position', few.getAttribute('position')).setIndex(few.getIndex()); if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;
@@ -95,7 +95,7 @@ export function createOthers() {
       if (skin && !skinned) Object.assign(skinned = wholeCar({}, 'other-cars-skin', lamps, skin), { envMap: env });
       if (skin) for (const g of list) if (!g.getAttribute('skin')) skin.none(g); // all in a batch have the same numbers
       batch = make(count * 5, list, skin ? skinned : plain);
-      shadows = make(count, all.map(([,, cast]) => cast), caster); // the simplest shape casts the shadow, on the road and on the player's car
+      shadows = make(count, all.map(([,, cast]) => cast), caster); // the simplest shape casts the shadow, on the road and on the player's car: half the triangles of the far one, no point more than 5 cm off, for it is drawn twice more a picture
       shadows.castShadow = true;
       shadows.layers.enable(COVER);
       shadowOf = Object.fromEntries(all.map(([id, , cast]) => [id, shadows.addGeometry(cast)]));
