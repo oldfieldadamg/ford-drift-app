@@ -139,8 +139,9 @@ test('the car points where the physics says, and its front wheels steer', () => 
 });
 
 test('wheels from the garage stand where the model\'s own were, outer side out', async () => {
+  globalThis.document ||= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) }; // the letters on it
   const car = createCar(model('mustang'), carMaterials(null)), state = { lock: 1, hand: false, braking: false, cgHeight: 5 };
-  car.dress({ ...plain, look: { ...LOOK_DEF, wStyle: 'five' } });
+  car.dress({ ...plain, look: { ...LOOK_DEF, wStyle: 'te37' } });
   for (let i = 0; i < 200 && !car.wheels[0].custom; i++) await new Promise(done => setTimeout(done, 20)); // what knows the room at the brake comes a moment later
   car.update(readPose({ x: 0, y: 0, a: 0 }), state);
   const [tipped] = car.group.children, styled = tipped.children.filter(m => m.isInstancedMesh), m = new Matrix4();

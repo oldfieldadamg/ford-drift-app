@@ -57,7 +57,9 @@ Adam, Jan 1: "GTD aftermarket wheel clips brake caliper". A Work Meister on the 
 
 `reachOn()` reads from the car's own model how far its caliper stands out at each radius. `roomIn()` turns that into how deep a wheel may reach, with 5 mm of air, and every shape keeps its spokes, hub edge and barrel outside it (`clear()`, `shallow()`, `passing()` in `kit.js`), as makers do with big-brake faces: flatter spokes, further out. Calipers keep their real size; they only shrink in a rim that is smaller than they are, which only an older save can have. `HUBS[car].brake` has the same figure in short, mm past the mounting face, for the offsets that are offered. `brake-room.test.js` turns every wheel on every car it is offered for and compares `HUBS` with the models.
 
-Our plain styles (`render/wheels.js`) ask the same through `clearOf()`: turbofan, steelie and beadlock get a face further out where the caliper needs it, and the deep dish a shallower lip, so it is deep on small brakes and flatter on large ones. They had one shape for every car until Jan 2, 2027, and the deep dish stood 53 mm in the calipers of the Ford GT.
+## Only real wheels
+
+Adam, Jan 1, 2027: "lets remove the original wheels we did". Our seven made-up styles (5-spoke, 10-spoke split, mesh, deep dish, turbofan, steelie, beadlock) are gone. A save, a car file or a shared car that still has one comes back on the car's own wheels, in the sizes that were chosen (`sanitizeLook()` in `cars.js`; `real-wheels.test.js`). What that leaves: only the TE37 on the Dark Horse SC, GT500, GTD, Ford GT and Corvette; no wheel for both axles of the two 911s, whose rears are 21 inches (a TE37 fits in front); no off-road wheel for the Bronco and the Raptor R.
 
 ## Lips
 

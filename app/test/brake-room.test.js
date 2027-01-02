@@ -4,14 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Matrix4, Vector3 } from 'three';
-import { LOOK_DEF, REAL_WHEELS, WSTYLES } from '../src/physics/car-data.js';
+import { LOOK_DEF, REAL_WHEELS } from '../src/physics/car-data.js';
 import { STOCK, onRim, sizesOf } from '../src/physics/tyre-size.js';
 import { dressedAt, fitting } from '../src/physics/wheel-catalog.js';
 import { HUBS, mounting, spacer } from '../src/physics/wheel-offset.js';
 import { STEP, drawnAt, reachOn, roomIn } from '../src/render/wheels/brake-room.js';
 import { makeWheel } from '../src/render/wheels/makers.js';
 import { TYRES, tyreIn } from '../src/render/tyre-fit.js';
-import { clearOf, wheelShape } from '../src/render/wheels.js';
 import { createCar } from '../src/render/car.js';
 import { carMaterials } from '../src/render/materials.js';
 import { readPose } from '../src/render/pose.js';
@@ -62,7 +61,6 @@ test('wheels of every width are only offered with offsets that leave a caliper r
   }
 });
 
-const PLAIN = Object.keys(WSTYLES).filter(s => s !== 'stock' && !REAL_WHEELS.includes(s));
 /** How deep triangles go into a brake, mm. a: numbers of their points, every step a new one, in mm by at(k) => [x, y, z], outside positive. from: what lies further in is the barrel. */
 const deepest = (count, at, reach, scale = 1, from = 0) => {
   let worst = 0;
@@ -73,32 +71,21 @@ const deepest = (count, at, reach, scale = 1, from = 0) => {
   }
   return worst;
 };
-test('the plain wheel styles keep out of every brake, also on a narrower or larger rim', () => {
-  const bad = [];
-  for (const id of Object.keys(STOCK)) {
-    const model = load(id), { stock, unit } = sizesOf(id, model.meta.wheels);
-    for (const axle of ['front', 'back']) for (const [d, j] of [[0, 0], [0, -1], [2, 1]]) {
-      const reach = reachOn(model, axle, unit[axle], middles(model)), size = onRim(stock[axle], stock[axle][2] + d, stock[axle][3] + j), edge = size[3] * 12.7 + 12, out = spacer(id, axle, size), scale = drawnAt(reach, size[2]), clear = clearOf(roomIn(reach, { edge, out, scale }), size), by = [size[2] * 12.7 + 17.5, size[2] * 12.7 + 17.5, edge / 0.95];
-      for (const style of PLAIN) { const a = wheelShape(style, 0, clear), deep = deepest(a.length / 12, k => by.map((v, e) => a[k * 12 + e] * v + (e === 2 ? out : 0)), reach, scale); if (deep > 2.5) bad.push(`${id} ${axle} ${style} ${size[2]}x${size[3]}: ${deep.toFixed(0)} mm`); }
-    }
-  }
-  assert.deepEqual(bad, []);
-});
 
-for (const [id, style] of [['ford_gt_2017', 'fan'], ['ford_mustang_gtd_2025', 'dish'], ['ford_mustang_gtd_2025', 'te37'], ['porsche_911_turbo_s_2021', 'bead']]) test(`the car as it is drawn: ${style} on ${id}`, async () => {
+for (const [id, style] of [['ford_gt_2017', 'te37'], ['ford_mustang_gtd_2025', 'te37'], ['ford_mustang_dark_horse_2024', 'meister'], ['f150_raptor_r', 'rpf1']]) test(`the car as it is drawn: ${style} on ${id}`, async () => {
   globalThis.document ||= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
-  const model = load(id), { stock, unit } = sizesOf(id, model.meta.wheels), car = createCar(model, carMaterials(null)), look = { ...LOOK_DEF, wStyle: style }, got = ['front', 'back'].map(a => (style === 'te37' ? dressedAt(style, id, a, stock[a], stock) : undefined));
-  if (got[0]) Object.assign(look, { fit: { front: got[0].fit, back: got[1].fit }, et: { front: got[0].et, back: got[1].et } });
+  const model = load(id), { stock, unit } = sizesOf(id, model.meta.wheels), car = createCar(model, carMaterials(null)), look = { ...LOOK_DEF, wStyle: style }, got = ['front', 'back'].map(a => dressedAt(style, id, a, stock[a], stock));
+  Object.assign(look, { fit: { front: got[0].fit, back: got[1].fit }, et: { front: got[0].et, back: got[1].et } });
   car.dress({ look, id });
   for (let i = 0; i < 200 && !car.wheels[0].custom; i++) await new Promise(done => setTimeout(done, 20));
   assert.ok(car.wheels[0].custom, 'its new wheels are on');
   car.update(readPose({ x: 0, y: 0, a: 0 }), { lock: 0.6, cgHeight: 5 });
   const made = []; car.group.traverse(m => { if (m.isInstancedMesh && m.userData.on && !m.userData.still) made.push(m); });
   model.meta.wheels.forEach((w, i) => {
-    const axle = w.x > 0 ? 'front' : 'back', u = unit[axle], reach = reachOn(model, axle, u, middles(model)), size = got[0] ? look.fit[axle] : stock[axle], move = new Matrix4(), p = new Vector3(), hub = car.wheels[i].hub.position;
-    for (const m of made.filter(m => m.userData.on.includes(i))) { // of a real one only the wheel itself, which comes first: it brings a brake disc along, and that one belongs in the caliper
+    const axle = w.x > 0 ? 'front' : 'back', u = unit[axle], reach = reachOn(model, axle, u, middles(model)), size = look.fit[axle], move = new Matrix4(), p = new Vector3(), hub = car.wheels[i].hub.position;
+    for (const m of made.filter(m => m.userData.on.includes(i))) { // only the wheel itself, which comes first: it brings a brake disc along, and that one belongs in the caliper
       m.getMatrixAt(m.userData.on.indexOf(i), move);
-      const pos = m.geometry.getAttribute('position'), index = m.geometry.getIndex(), deep = deepest(got[0] ? m.geometry.groups[0].count : (index || pos).count, k => { p.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(move); return [(p.x - hub.x) / u, (p.y - hub.y) / u, (p.z - hub.z - car.wheels[i].middle) * Math.sign(w.z) / u]; }, reach.map((z, k) => (k * STEP > size[2] * 12.7 - 26 ? -999 : z)), drawnAt(reach, size[2]), got[0] ? HUBS[id].et[axle === 'front' ? 0 : 1] - 20 : 0);
+      const pos = m.geometry.getAttribute('position'), index = m.geometry.getIndex(), deep = deepest(m.geometry.groups[0].count, k => { p.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(move); return [(p.x - hub.x) / u, (p.y - hub.y) / u, (p.z - hub.z - car.wheels[i].middle) * Math.sign(w.z) / u]; }, reach.map((z, k) => (k * STEP > size[2] * 12.7 - 26 ? -999 : z)), drawnAt(reach, size[2]), HUBS[id].et[axle === 'front' ? 0 : 1] - 20);
       assert.ok(deep < 3, `${axle}: ${deep.toFixed(0)} mm into the brake`);
     }
   });

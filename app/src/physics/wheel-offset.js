@@ -74,7 +74,7 @@ export function inside(id, axle, size) {
   const own = known(STOCK, id)?.[axle], room = beside(id, axle);
   return own && room < Infinity ? HUBS[id].et[end(axle)] + room + Math.floor((mounted(own) - mounted(size[0] ? size : onRim(own, size[2], size[3]))) / 2) : Infinity;
 }
-/** How far out a wheel without an offset of its own (the car's, or one of our plain styles) has to stand, as with a spacer, for a wider tire to clear the same things, mm. */
+/** How far out a wheel without an offset of its own (the car's own) has to stand, as with a spacer, for a wider tire to clear the same things, mm. */
 export const spacer = (id, axle, size) => Math.max(0, (known(HUBS, id)?.et[end(axle)] ?? 0) - inside(id, axle, size));
 /** The smallest and largest offset of a wheel on a car. */
 export function offsetsOn(id, axle, size, style) { const [low, high] = offsets(size[2], size[3], style); return [low, Math.max(low, Math.min(high, Math.floor(clearing(id, axle, size[3], size[2], style)), inside(id, axle, size)))]; }

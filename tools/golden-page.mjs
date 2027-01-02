@@ -13,7 +13,7 @@ export function installRecorder() {
     return car;
   };
 
-  // Where the wheels go for some looks, and the shapes of the wheel styles as totals per column of their vertices.
+  // Where the wheels go for some looks, and the shape of the tire as totals per column of its vertices.
   window.__wheels = pkgs => {
     const r5 = v => +v.toFixed(5), looks = [{}, { rim: 20 }, { side: 6, wWid: 1.3 }, { wStyle: 'five' }, { rim: 24, side: 2, wStyle: 'dish', wWid: 0.7 }], layouts = [];
     for (const p of pkgs.map(validatePkg)) { CARS[p.uid] = carFromPkg(p); CARS[p.uid].wheels = p.mesh.wheels; v47Base(CARS[p.uid]); }
@@ -29,8 +29,8 @@ export function installRecorder() {
       a.forEach((v, i) => { t[i % 12] += v * (1 + (i % 7)); });
       return [a.length / 12, ...t.map(v => +v.toFixed(2))];
     };
-    const { rims, tyre } = wheelMeshes();
-    return JSON.parse(JSON.stringify({ layouts, shapes: { ...rims, tyre: tyre(0.7) } }));
+    const { tyre } = wheelMeshes();
+    return JSON.parse(JSON.stringify({ layouts, shapes: { tyre: tyre(0.7) } }));
   };
 
   // What the garage and the Tuning Bay say and do: per car and save, the physics numbers and the words on screen.

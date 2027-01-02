@@ -1,4 +1,4 @@
-// Wheel sizes as they are written on a real tyre, how rim and tyre go together on every car, and the shapes of the wheel styles (app/test/live/wheels.json, written by tools/golden.mjs).
+// Wheel sizes as they are written on a real tyre, how rim and tyre go together on every car, and the F1 car's smooth tire (app/test/live/wheels.json, written by tools/golden.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data, live } from './load.js';
@@ -6,7 +6,7 @@ import { LOOK_DEF } from '../src/physics/car-data.js';
 import { lookOf, sanitizeLook } from '../src/physics/cars.js';
 import { STOCK, changed, fits, limits, measuring, mounted, onRim, rimName, sidewall, sizeName, sizesOf, stretches, tall } from '../src/physics/tyre-size.js';
 import { outline } from '../src/render/tyre.js';
-import { wheelLayout, wheelShape } from '../src/render/wheels.js';
+import { slickShape, wheelLayout } from '../src/render/wheels.js';
 
 const wheelsOf = id => (id === 'mustang' ? data.models.mustang.wheels : data.cars[id].mesh.wheels), look = more => ({ ...LOOK_DEF, ...more }), near = (a, b, by, name) => assert.ok(Math.abs(a - b) <= by, `${name}: ${a}, not ${b}`);
 
@@ -77,14 +77,11 @@ test('a car without published sizes wears the usual size nearest to its model\'s
   w.forEach((at, i) => near(at.r, wheels[i].r, 1e-6, `wheel ${i}`));
 });
 
-test('the wheel styles have the live game\'s shapes, but for those that were made anew to clear the brakes', () => {
-  for (const [style, [count, ...totals]] of Object.entries(live.wheels.shapes)) {
-    if (['dish', 'bead'].includes(style)) continue;
-    const a = wheelShape(style, 0.7), sums = Array(12).fill(0);
-    a.forEach((v, i) => { sums[i % 12] += v * (1 + (i % 7)); });
-    assert.equal(a.length / 12, count, style);
-    sums.forEach((v, i) => assert.ok(Math.abs(v - totals[i]) < 0.05, `${style} column ${i}: ${v}, not ${totals[i]}`));
-  }
+test('the F1 car\'s smooth tire has the shape it had in v4.8', () => {
+  const [count, ...totals] = live.wheels.shapes.tyre, a = slickShape(0.7), sums = Array(12).fill(0);
+  a.forEach((v, i) => { sums[i % 12] += v * (1 + (i % 7)); });
+  assert.equal(a.length / 12, count);
+  sums.forEach((v, i) => assert.ok(Math.abs(v - totals[i]) < 0.05, `column ${i}: ${v}, not ${totals[i]}`));
 });
 
 test('a car without wheels has no ride height to work out', () => {

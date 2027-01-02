@@ -179,7 +179,6 @@ vWove = position * length(toWorld[0].xyz); vWoveN = normal; vWoveTo = transpose(
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWove, vWoveN, vWoveTo;').replace('#include <color_fragment>', WOVEN);
     }),
     trim: lit(MeshPhysicalMaterial, gloss, 'car'),
-    rim: lit(MeshPhysicalMaterial, gloss, 'car'), second: lit(MeshPhysicalMaterial, gloss, 'car'), // second: the rear wheels, when they differ
     clear: lit(MeshPhysicalMaterial, { ...dark, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true }, 'car-window', shader => {
       Object.assign(shader.uniforms, { onCarFrom: uniforms.onCarFrom, carSize: uniforms.carSize });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 onCarFrom; varying vec3 onCar, facing;').replace('#include <begin_vertex>', '#include <begin_vertex>\nonCar = position * onCarFrom.w + onCarFrom.xyz; facing = normal;');

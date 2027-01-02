@@ -54,7 +54,7 @@ Checked by itself:
 
 | | What | Left out |
 |---|---|---|
-| `brake-room.test.js` | every real wheel in every listed width, at the offset that comes closest, and our plain styles on three sizes of rim, spun, against the calipers of every car; three cars as the game really draws them | our plain styles more than an inch away from stock |
+| `brake-room.test.js` | every real wheel in every listed width, at the offset that comes closest, spun, against the calipers of every car; four cars as the game really draws them | the front-only TE37 of the 911s and other pairs as drawn |
 | `wheel-room.test.js` | the wheels the garage picks and every size it lists against arms, struts, axles and wheel well, turned and with the springs at both ends; the figures in `HUBS` against the models | places where the car's own wheel already goes through its model; tires against the fender's edge; camber; the player's own cars |
 
 Nothing is excused in these tests: a wheel that touches gets another offset, size or shape, never an exception.
