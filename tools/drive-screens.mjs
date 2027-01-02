@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { filled, open, said } from './drive-online.mjs';
-import { driving, half, press, runOn } from './drive-menu.mjs';
+import { calm, driving, half, inGarage, press, runOn } from './drive-menu.mjs';
 
 const WAIT = { timeout: 60000 };
 const { tracks } = JSON.parse(fs.readFileSync(new URL('../app/test/live/tracks.json', import.meta.url), 'utf8'));
@@ -125,13 +125,14 @@ async function one(tools, name) {
   let n = 0;
   const see = async (what, scroll) => {
     n++;
+    if (scroll === true) await calm(page);
     if (!/song/.test(what)) await page.evaluate(() => { const c = document.querySelector('.songcard'); if (c) { c.style.transition = 'none'; c.classList.remove('on'); } }); // it has a look of its own
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); // a busy computer may not have drawn the last change yet
     await page.waitForTimeout(30);
     if (/song/.test(what)) await page.evaluate(() => { const c = document.querySelector('.songcard.on'); if (c) c.classList.toggle('on', game.sounds.card.place()); }); // as it does in a run: a message may have come since
     const list = await page.evaluate(look, safe);
     if (scroll) { // the rest of a long page
-      const box = scroll === true ? '.page' : scroll;
+      const box = scroll !== true ? scroll : await page.evaluate(() => !!document.querySelector('#menu.strip.list .lane')?.checkVisibility()) ? '#menu .lane:not(.gone)' : '.page'; // on a phone the list scrolls and not the page
       for (let i = 1; i < 12; i++) {
         const more = await page.evaluate(([s, k]) => { const p = [...document.querySelectorAll(s)].find(e => e.checkVisibility()), y = k * p.clientHeight * 0.8; if (y > p.scrollHeight - p.clientHeight * 0.95 && k > 1) return false; p.scrollTop = y; return p.scrollHeight > p.clientHeight + 2; }, [box, i]);
         if (!more) break;
@@ -172,14 +173,18 @@ async function one(tools, name) {
     }
     await go('part-driver');
     for (const p of ['helmet', 'suit', 'gloves', 'shoes']) { await go(`piece-${p}`); await see(`garage ${p}`, true); }
-    await show('shop'); await page.waitForSelector(press('part-engine'));
-    for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await see(`shop ${g}`, true); }
-    await show('tuning'); await page.waitForSelector(press('part-simple'));
-    const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await see(`setup ${what} ${g}`, true); } };
+    await inGarage(page, 'parts'); await see('parts', true);
+    for (const id of ['battery', 'coilovers']) { await go(`item-${id}`); await calm(page); await see(`part ${id}`, true); }
+    await go('act'); await calm(page); await see('part fitted', true); await page.evaluate(() => { game.sim.garage.fit('coilovers', false); });
+    await inGarage(page, 'tuning');
+    const groups = async what => {
+      for (const g of ['list-simple', 'tunes', 'list-all']) { await go(g); await calm(page); await see(`tuning ${what} ${g}`, true); }
+      for (const g of await page.evaluate(() => [...document.querySelectorAll('#menu [data-key^="row-"]')].map(e => e.dataset.key))) { await go(g); await calm(page); await see(`tuning ${what} ${g}`, true); }
+    };
     await groups('stock');
     await page.evaluate(() => { for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.fit(id); game.menu.redraw(); });
     await groups('parts');
-    await go('part-mode');
+    await go('tunes');
     await pop('tune-save', 'popup name a tune');
     await pop('[data-key^="delete-"]', 'popup delete a tune');
     await show('settings'); await page.waitForSelector(press('tab-drive'));
@@ -243,7 +248,7 @@ async function one(tools, name) {
     await go('[data-do="report"]'); await page.waitForSelector('dialog[open] img'); await see('paused bug report', 'dialog');
     await page.fill('.report textarea', 'x'); await go('report-send'); await page.waitForSelector('.report .code'); await see('bug report sent', 'dialog'); await shut();
     await go('[data-do="tune"]'); await page.evaluate(() => Promise.all(document.querySelector('#live').getAnimations().map(a => a.finished))); // it slides in
-    for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await go(`live-${g}`); await see(`live tuning ${g}`, '#live .page'); }
+    for (const g of ['tunes', 'list-simple', 'list-all', 'row-press', 'row-ack', 'live-view']) { await go(g); await calm(page); await see(`live tuning ${g}`, '#live .page'); }
     const picked = await page.evaluate(() => { const { camDr, camGr } = game.sim.save.opts; return { camDr, camGr }; });
     await go('seat-show'); await see('cockpit view bar'); await page.evaluate(() => { const i = document.querySelector('[data-key="seat-up"]'); i.value = -5.5; i.dispatchEvent(new Event('input')); }); await see('cockpit view bar, changed'); await go('seat-reset');
     await page.evaluate(was => { Object.assign(game.sim.save.opts, was); game.camera = was.camDr ?? 0; }, picked);

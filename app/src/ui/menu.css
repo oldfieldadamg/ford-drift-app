@@ -173,7 +173,7 @@
 #live footer button { width: 100%; min-height: 50px; background: var(--a); border-color: var(--al); font-size: 16px; }
 #live .rows { grid-template-columns: minmax(0, 1fr); }
 /* What the test drive says, at the bottom of the tuning page however far it is scrolled. */
-.tested { position: sticky; bottom: -16px; z-index: 1; margin: 8px 0 -16px; padding: 4px 0; border-top: 1px solid var(--line); background: var(--deep); }
+.tested { position: sticky; bottom: -16px; z-index: 1; margin: 8px 0 -16px; padding: 4px 0; border-top: 1px solid var(--line); background: var(--deep); box-shadow: 0 2px var(--deep); }
 .tested { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
 .tested > p { grid-column: 1 / -1; }
 .tested .cells { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; align-items: center; text-align: center; }

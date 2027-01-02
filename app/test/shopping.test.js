@@ -42,13 +42,13 @@ test('from every side and on every screen the camera stays between the walls and
 test('the car goes into the shop with its pages and comes back out', async () => {
   const lift = { up: false, step() { return 0; } }, room = { lift, scene: {} }, beside = [], button = { shown: [], show(up) { this.shown.push(up); } }, stood = [], m = { page: 'drive', button, screen: { clientWidth: 800, clientHeight: 600, animate() {}, addEventListener() {} }, showroom: { view: () => ({}), person: () => ({ view: {}, turn: 0 }) }, stage: { renderer: { gl: {} }, stand: r => stood.push(r), standing: { enter: scene => beside.push(!!scene), update() {} }, drawIn() {} } }, s = createShopping(m, true, async () => room);
   assert.equal(s.draw({}, 0.02), false);
-  m.page = 'shop';
+  m.page = 'garage';
   assert.equal(s.draw({}, 0.02), false); // still loading: the car stays on its track
   await new Promise(r => { setTimeout(r); });
   assert.equal(s.draw({}, 0.02), true);
-  m.page = 'garage'; m.wears = 'helmet'; // the driver stands beside the car while the outfit is chosen, and only then
+  m.wears = 'helmet'; // the driver stands beside the car while the outfit is chosen, and only then
   assert.equal(s.draw({ len: 47, wid: 19 }, 0.02), true);
-  m.page = 'tuning'; m.wears = undefined;
+  m.wears = undefined;
   assert.equal(s.draw({}, 0.02), true);
   assert.deepEqual(beside.slice(-3), [false, true, false]);
   s.leave();
@@ -63,11 +63,11 @@ test('the car goes into the shop with its pages and comes back out', async () =>
 });
 
 test('while Ackermann is set, the front wheels of the car in the shop turn, each to its own angle, and back when the page is left', async () => {
-  const lift = { up: false, step() { return 0; } }, room = { lift, scene: {} }, poses = [], sim = { lock: 35 / 57.2958 }, m = { page: 'tuning', sim, button: { show() {} }, screen: { animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand() {}, standing: { enter() {} }, drawIn: (_, pose) => poses.push([pose.vsteer * sim.lock * 57.2958 + pose.ack0 * 57.2958, pose.vsteer * sim.lock * 57.2958 + pose.ack1 * 57.2958]) } };
+  const lift = { up: false, step() { return 0; } }, room = { lift, scene: {} }, poses = [], sim = { lock: 35 / 57.2958 }, m = { page: 'garage', inside: 'tuning', sim, button: { show() {} }, screen: { animate() {}, addEventListener() {} }, showroom: { view: () => ({}) }, stage: { renderer: { gl: {} }, stand() {}, standing: { enter() {} }, drawIn: (_, pose) => poses.push([pose.vsteer * sim.lock * 57.2958 + pose.ack0 * 57.2958, pose.vsteer * sim.lock * 57.2958 + pose.ack1 * 57.2958]) } };
   const s = createShopping(m, true, async () => room), draw = n => { for (let i = 0; i < n; i++) s.draw({ len: 47 }, 0.05); return poses.at(-1).map(v => Math.round(-v * 10) / 10 + 0); };
   s.draw({}, 0.05); await new Promise(r => { setTimeout(r); });
   assert.deepEqual(draw(2), [0, 0]);
   s.steers(6.5); assert.deepEqual(draw(20), [58.5, 65]); // right, left: they are turned to the left
   s.steers(-4); assert.deepEqual(draw(1), [65, 61]);
-  m.page = 'garage'; assert.deepEqual(draw(20), [0, 0]);
+  m.inside = 'parts'; assert.deepEqual(draw(20), [0, 0]);
 });

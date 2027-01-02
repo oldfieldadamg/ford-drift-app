@@ -7,6 +7,7 @@ import { find } from '../physics/catalog.js';
 import { openShelves } from '../physics/parts.js';
 import { simple, STEPS } from '../physics/simple.js';
 import { paramText } from '../physics/tuning.js';
+import { both } from '../physics/units.js';
 import { ackermannView } from './ackermann-view.js';
 import { ask } from './ask.js';
 import { aidText } from '../physics/aids.js';
@@ -24,12 +25,6 @@ openShelves(find);
 const SEEN = ['ride', 'camF', 'camR', 'cast', 'psiF', 'psiR']; // what the picture of the car shows at once
 const STOPS = ['press', 'bias', 'force', 'hand', 'abs', 'tcs', 'esc']; // rows that change how the car stops: the test drive shows that in place of the turn-in
 const share = v => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
-
-/** Two values as one text: "33.0 / 31.5 psi". */
-export function both(a, b) {
-  const [, x, unit] = /^([^ %\u00b0]+)(.*)$/.exec(a) || [], [, y, same] = /^([^ %\u00b0]+)(.*)$/.exec(b) || [];
-  return unit !== undefined && unit === same ? `${x} / ${y}${unit}` : `${a} / ${b}`;
-}
 
 /** view: see tuningView() in tuning-door.js. live: during a run, where the tray has buttons of its own. */
 export function tuningPage(game, redraw, view, live = false) {

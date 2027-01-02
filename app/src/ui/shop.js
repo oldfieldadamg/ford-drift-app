@@ -95,7 +95,7 @@ export function shopPage(game, redraw, view) {
   const tried = part.acc && !part.on ? garage.wears(on) : undefined; // the truck wears what is looked at
   if (`${tried || ''}` !== (view.tried || '')) { view.tried = `${tried || ''}`; game.dressed(tried); }
   const off = part.off.join(' and ');
-  const swap = () => { garage.fit(part.id, !part.on); view.tried = ''; game.dressed(); redraw(); }, sets = part.on && tuning.sliders().map(s => s.def.k).filter(k => part.opens?.includes(k));
+  const swap = () => { garage.fit(part.id, !part.on); view.tried = ''; game.dressed(); redraw(); }, sets = part.on && [...tuning.sliders().map(s => s.def.k), ...(tuning.diff ? ['lockP'] : [])].filter(k => part.opens?.includes(k)); // a locked differential has a type and no slider
   view.act = !part.on ? { text: 'FIT', run: swap } : sets.length ? { text: 'ADJUST', run: () => game.setup(rowFor(sets)), other: { text: 'TAKE OFF', run: swap } } : { text: 'TAKE OFF', run: swap };
   const told = el(part.acc ? 'div.told.shopped.across' : 'div.told.shopped', { 'aria-live': 'polite' }, el('h2', {}, part.n), el('p', {}, part.d),
     [part.idle, !part.on && part.brings && `The ${lower(part.brings)} goes on with it.`, !part.on && off && `${off} ${part.off.length > 1 ? 'come' : 'comes'} off for it.`, part.on && part.with.length > 0 && `${part.with.join(' and ')} ${part.with.length > 1 ? 'come' : 'comes'} off with it.`].filter(Boolean).map(t => el('p.warn', {}, t)),

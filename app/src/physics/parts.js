@@ -1,4 +1,4 @@
-// Parts from the SHOP: what is fitted to a car, what that changes on it, and which settings it opens. The parts themselves, with prices and sources, are in catalog.js, which is loaded when it is needed.
+// Parts from GARAGE, Parts: what is fitted to a car, what that changes on it, and which settings it opens. The parts themselves, with prices and sources, are in catalog.js, which is loaded when it is needed.
 // A setting that no fitted part opens stays as the drive mode has it. The tune keeps what the player once set there, and it counts again as soon as the part is back.
 import { soldOn } from './car-data.js';
 import { SETUP_KEYS } from './chassis.js';

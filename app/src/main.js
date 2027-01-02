@@ -312,7 +312,7 @@ async function start() {
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
   };
   const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts), online = createConnecting(parts);
-  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); } },
+  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); }, set: (...what) => game.set(...what) },
     { hud, seat: seating, waits: () => paused && !panel.open && !menu.open, go: () => pause(false), thumbs: () => touch.on && at('touch') });
 
   function failed(e) {

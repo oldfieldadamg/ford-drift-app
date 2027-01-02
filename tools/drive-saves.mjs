@@ -30,8 +30,8 @@ async function twoTabs(tools) {
   await page.click(press('start'));
   await finish(page, 5000);
   await other.bringToFront();
-  await other.click(press('page-shop'));
-  await other.waitForSelector(press('part-engine'), WAIT);
+  await other.click(press('page-garage'));
+  await other.waitForSelector(press('part-parts'), WAIT);
   await other.evaluate(() => { game.sim.garage.fit('battery'); });
   await other.click(press('page-drive'));
   await other.click(press('mode-ta'));

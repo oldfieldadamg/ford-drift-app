@@ -36,7 +36,15 @@ export async function runOn(page, mode, track, practice) {
   const now = await page.evaluate(() => [game.choice.track, game.choice.mode].join());
   if (now !== `${track},${mode}`) throw new Error(`picked ${track}, ${mode} and got ${now}`);
 }
-/** Picks a drive mode as a player does, under SETUP, Mode. */
+/** A page of GARAGE, once it is there and stands still. */
+export async function inGarage(page, part, key) {
+  await page.evaluate(p => game.menu.show('garage', p), part);
+  await page.waitForSelector(press(key || { parts: 'item-battery', tuning: 'tunes', driver: 'piece-helmet' }[part] || `part-${part}`), { ...WAIT, state: 'attached' });
+  await calm(page);
+}
+/** Once nothing on the page slides any more. */
+export const calm = page => page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity && a.playState === 'running').map(a => a.finished.catch(() => {}))));
+/** Picks a drive mode as a player does: GARAGE, Tuning, Tune. */
 export async function driveMode(page, name) {
   await page.evaluate(() => game.menu.setup('mode'));
   await page.waitForSelector(press(`tune-s:${name}`), WAIT);
@@ -95,9 +103,11 @@ async function sizes({ newPage, origin, check, shots }) {
     await page.waitForSelector(press('part-cars'), WAIT);
     await look('cars');
     await go('part-paint');
+    await calm(page);
     await page.click(press('stripe-lemans'));
     await look('paint');
     await go('part-wheels');
+    await calm(page);
     await page.click(press('wStyle-ten'));
     await look('wheels');
     await page.click(press('wStyle-te37')); await page.waitForSelector(press('realSize'), WAIT); await look('te37');
@@ -110,17 +120,25 @@ async function sizes({ newPage, origin, check, shots }) {
     if (await page.evaluate(() => `${game.sim.garage.look.wStyle} ${game.sim.garage.look.wStyleR}`) !== 'te37 mesh') bad.push('front and rear wheels are not different');
     await page.click(press('wheelsApart'));
     await go('part-driver');
+    await calm(page);
     for (const p of ['helmet', 'suit', 'gloves', 'shoes']) { await page.click(press(`piece-${p}`)); await look(`driver-${p}`); }
-    await go('page-shop');
-    await page.waitForSelector(press('part-engine'), WAIT);
-    for (const g of ['engine', 'drive', 'body', 'tyres', 'brakes', 'weight']) { await go(`part-${g}`); await look(`shop-${g}`); }
-    await go('page-tuning');
-    await page.waitForSelector(press('part-simple'), WAIT);
-    const groups = async what => { for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body']) { await go(`part-${g}`); await look(`setup-${what}-${g}`); } };
+    await inGarage(page, 'parts');
+    await look('parts');
+    for (const id of ['battery', 'coilovers']) { await go(`item-${id}`); await calm(page); await look(`part-${id}`); }
+    await go('act'); await calm(page); await look('part-fitted');
+    await go('act'); await calm(page); await look('part-adjust'); // ADJUST
+    if (!await page.$('#menu .set.open [data-key="p-ride"]')) bad.push('ADJUST does not open the ride height');
+    await page.evaluate(() => { game.sim.garage.fit('coilovers', false); game.menu.redraw(); });
+    const groups = async what => {
+      await go('list-simple'); await calm(page); await look(`tuning-${what}-simple`);
+      await go('tunes'); await calm(page); await look(`tuning-${what}-tunes`);
+      await go('list-all'); await calm(page); await look(`tuning-${what}-all`);
+      for (const id of await page.evaluate(() => [...document.querySelectorAll('#menu [data-key^="row-"]')].map(e => e.dataset.key))) { await go(id); await calm(page); await look(`tuning-${what}-${id}`); }
+    };
     await groups('stock');
     await page.evaluate(() => { for (const id of ['coilovers', 'bars', 'plates', 'bias', 'lsd']) game.sim.garage.fit(id); game.menu.redraw(); });
     await groups('parts');
-    await go('part-mode');
+    await go('tunes');
     await page.click(press('free'));
     await page.selectOption(press('drivetrain'), 'awd');
     await groups('free');
@@ -153,18 +171,18 @@ async function visit({ newPage, origin, check }) {
   await page.click(press('mode-race'));
   const mode = () => page.evaluate(() => [document.querySelector('[data-key="start"]').textContent, game.sim.tuning.driveModes().find(m => m.on)?.name].join());
   const dirt = await mode();
-  await page.click(press('page-shop'));
-  await page.click(press('part-engine'));
+  await inGarage(page, 'parts');
+  await page.evaluate(k => document.querySelector(k).click(), press('item-battery'));
+  const first = await page.evaluate(() => game.sim.garage.parts().find(p => p.g === 'engine' && (p.hp || p.more)).id);
+  await page.evaluate(k => document.querySelector(k).click(), press(`item-${first}`));
   const power = () => page.evaluate(() => Math.round(game.sim.params.power)), fit = async () => { const says = await page.textContent(press('act')); await page.click(press('act')); return `${says} ${await power()}`; };
   const stock = await power(), steps = [await fit(), await fit(), await fit()];
   const most = +steps[0].split(' ').at(-1);
   check('a truck starts on Off-road, and a part goes on, comes off and goes on again', dirt === 'START,Off-road' && most > stock && steps[0] === `FIT ${most}` && steps[1] === `TAKE OFF ${stock}` && steps[2] === `FIT ${most}`, `${dirt}, ${stock} hp: ${steps.join(', ')}`);
-  await page.click(press('page-garage'));
-  await page.click(press('part-cars'));
+  await inGarage(page, 'cars');
   const trucks = await page.evaluate(() => ['mustang', 'ford_gt_2017', 'f150_raptor_r', 'ford_bronco_4dr_2022'].map(id => +!!document.querySelector(`[data-key="car-${id}"]`)).join(''));
   await half(page, 'on');
-  await page.click(press('page-garage'));
-  await page.click(press('part-cars'));
+  await inGarage(page, 'cars');
   await page.click(press('car-toyota_ae86_trueno'));
   await page.waitForFunction(() => game.choice.car === 'toyota_ae86_trueno' && !document.querySelector('#menu.busy'));
   await page.click(press('part-paint'));
@@ -173,18 +191,18 @@ async function visit({ newPage, origin, check }) {
   await page.waitForTimeout(300);
   const inside = await page.evaluate(() => { const { draws, triangles } = game.renderer.info; return { draws, triangles }; });
   const wheel = high => page.waitForFunction(h => (game.stage.car.wheels[0].hub.position.y > 6) === h, high, WAIT).then(() => true, () => false), rides = []; // how high a wheel is
-  await page.click(press('page-shop'));
-  await page.click(press('part-body'));
+  const look = id => page.evaluate(k => document.querySelector(k).click(), press(`item-${id}`)), kind = g => page.evaluate(n => game.sim.garage.parts().find(p => p.g === n).id, g);
+  await inGarage(page, 'parts');
+  await look(await kind('body'));
   rides.push(await wheel(true));
   await page.click(press('lift'));
   rides.push(await wheel(false));
-  await page.click(press('part-brakes'));
+  await look(await kind('brakes'));
   await page.click(press('lift'));
   rides.push(await wheel(true));
-  await page.click(press('part-engine'));
+  await look(await kind('engine'));
   rides.push(await wheel(false));
-  await page.click(press('page-garage'));
-  await page.click(press('part-cars'));
+  await inGarage(page, 'cars');
   for (const id of ['mustang', 'toyota_ae86_trueno']) { // a car that is chosen while the shop is open
     await page.click(press(`car-${id}`));
     await page.waitForFunction(c => game.choice.car === c && !document.querySelector('#menu.busy'), id);
@@ -197,7 +215,7 @@ async function visit({ newPage, origin, check }) {
   await page.click(press('page-drive'));
   await page.waitForFunction(() => !game.shopping.here, null, WAIT);
   check('no lift outside the shop', await page.locator(press('lift')).isHidden());
-  check('GARAGE and SHOP stand in the tuner shop, DRIVE on the track', inside.draws < 60 && inside.triangles < 245000, `${inside.draws} draws, ${inside.triangles} triangles in the shop`);
+  check('GARAGE stands in the tuner shop, DRIVE on the track', inside.draws < 60 && inside.triangles < 245000, `${inside.draws} draws, ${inside.triangles} triangles in the shop`);
   const there = await page.evaluate(() => [game.choice.track, document.querySelector('[data-key="home"] b').textContent].join());
   check('each half has its own garage, and the road comes back as it was', trucks === '0011' && there === 'depot,On-road', `${trucks}, ${there}`);
   await page.click(press('mode-drift'));
@@ -210,7 +228,7 @@ async function visit({ newPage, origin, check }) {
 
   await page.keyboard.press('KeyT');
   const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && game.paused);
-  await page.click(press('live-grip'));
+  await page.click(press('row-press'));
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-psiF"]'); i.stepDown(3); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -287,7 +305,7 @@ async function byPad({ newPage, origin, check }) {
   await tap(9);
   await tap(B);
   const again = await page.evaluate(() => !game.paused);
-  check('a gamepad reaches everything', tab === 'page-shop' && trail.join() === 'start,mode-ta,ta,down,start' && on && again && !problems.length, problems[0] || `${tab}, ${trail.join(', ')}`);
+  check('a gamepad reaches everything', tab === 'page-settings' && trail.join() === 'start,mode-ta,ta,down,start' && on && again && !problems.length, problems[0] || `${tab}, ${trail.join(', ')}`);
   await page.close();
 }
 
@@ -315,7 +333,7 @@ async function front({ newPage, origin, check }) {
   await page.close();
 }
 
-/** Car and track from one page, another drive mode for one run from SETUP, how the car handles in Practice; off-road is for trucks. */
+/** Car and track from one page, another drive mode for one run from GARAGE, Tuning, how the car handles in Practice; off-road is for trucks. */
 async function picking({ newPage, origin, check }) {
   const { page, problems } = await newPage(390, 844, { hasTouch: true, isMobile: true });
   await page.goto(`${origin()}#test`);
@@ -396,7 +414,13 @@ async function phone({ newPage, origin, check }) {
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);
     const bad = [], t = await page.evaluate(() => game.sim.state.t);
-    for (const g of ['simple', 'mode', 'power', 'grip', 'aids', 'brakes', 'body', 'view']) { await page.click(press(`live-${g}`)); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    for (const g of ['tunes', 'list-simple', 'list-all', 'row-press', 'row-ack', 'live-view', 'live-view']) { await page.click(press(g)); await calm(page); bad.push(...(await page.evaluate(faults, '#live')).map(f => `${g}: ${f}`)); }
+    const fitted = () => page.evaluate(() => 'coilovers' in game.sim.garage.with());
+    await page.click(press('fit-coilovers'));
+    const on = await fitted();
+    await calm(page);
+    await page.click('#live [data-key="undo"]');
+    if (!on || await fitted()) bad.push('a part does not go on, or UNDO does not take it off');
     const waits = await page.evaluate(() => game.paused) && t === await page.evaluate(() => game.sim.state.t);
     await page.click(press('live-close'));
     const still = await page.evaluate(() => game.paused && document.querySelector('#live').hidden), finger = await page.context().newCDPSession(page), at = await page.locator('#touch .pedals .tbar').boundingBox();
@@ -415,7 +439,7 @@ async function phone({ newPage, origin, check }) {
   }
 }
 
-/** The driver aids: all in one tab, in the menu and during a run, and none on an old car. */
+/** The driver aids: under one heading, in the menu and during a run, and none on an old car. */
 async function aids({ newPage, origin, check, shots }) {
   for (const [name, [width, height]] of Object.entries(SIZES).filter(([n]) => n.startsWith('small'))) {
     const { page, problems } = await newPage(width, height, { hasTouch: true, isMobile: true });
@@ -425,9 +449,10 @@ async function aids({ newPage, origin, check, shots }) {
     await page.waitForFunction(() => window.game?.sim.mode === 'play', null, WAIT);
     const tray = async () => { await page.evaluate(() => game.pause(true)); await page.click('[data-do="tune"]'); await page.waitForTimeout(400); };
     await tray();
-    await page.click(press('live-aids'));
+    await page.click(press('row-tcs'));
+    await calm(page);
     await shot('run');
-    await page.uncheck(press('aid-abs')); await slide('tcs', 4); await slide('esc', 2);
+    await page.uncheck(press('aid-abs')); await slide('tcs', 4); await page.click(press('row-esc')); await calm(page); await slide('esc', 2); await page.click(press('row-tcs')); await calm(page);
     const set = await page.evaluate(() => [Object.values(game.sim.aids).slice(0, 3).join(), document.querySelector('#live .page').innerText.includes('25% wheelspin')].join());
     await shot('changed');
     await page.click(press('aid-back-tcs'));
@@ -437,13 +462,13 @@ async function aids({ newPage, origin, check, shots }) {
     const lamps = await page.evaluate(() => document.querySelector('[data-hud=aids]').hidden);
     await tray();
     await shot('old');
-    const none = await page.locator(press('live-aids')).isHidden();
-    check(`driver aids in one tab, none on the AE86: ${name}`, set === '0,4,2,true' && back === 10 && none && lamps && !bad.length && !problems.length, bad[0] || problems[0] || `${set} ${back} ${none} ${lamps}`);
+    const none = await page.locator(`${press('row-tcs')}, ${press('aid-abs')}`).count() === 0;
+    check(`driver aids in one place, none on the AE86: ${name}`, set === '0,4,2,true' && back === 10 && none && lamps && !bad.length && !problems.length, bad[0] || problems[0] || `${set} ${back} ${none} ${lamps}`);
     await page.close();
   }
 }
 
-/** By thumb: a swipe up that starts on a slider moves the list and no setting, a tap does nothing, and a pull sideways sets it. Only pictures move sideways. In SETUP, GARAGE and the tray of a run. */
+/** By thumb: a swipe up that starts on a slider moves the list and no setting, a tap does nothing, and a pull sideways sets it. Only pictures move sideways. In GARAGE and the tray of a run. */
 async function thumb({ newPage, origin, check, shots }) {
   await Promise.all(['small phone upright', 'phone sideways'].map(async name => {
     const { page, problems } = await newPage(...SIZES[name], { hasTouch: true, isMobile: true }), bad = [], wire = await page.context().newCDPSession(page);
@@ -475,10 +500,10 @@ async function thumb({ newPage, origin, check, shots }) {
     await page.goto(`${origin()}#test`);
     await inMenu(page, true);
     if (!shots) await page.evaluate(still);
-    await page.evaluate(() => { game.sim.garage.setFree(true); game.menu.show('tuning'); });
-    for (const [part, key] of [['simple', 'simple-firm'], ['body', 'p-sprF'], ['grip', 'p-camF']]) { await page.click(press(`part-${part}`)); await thumbOn(part, '#menu .lane', key); }
-    await page.evaluate(() => game.menu.show('garage'));
-    await page.click(press('part-wheels'));
+    await page.evaluate(() => game.sim.garage.setFree(true));
+    await inGarage(page, 'tuning');
+    for (const [part, key] of [['list-simple', 'simple-firm'], ['list-all', 'tunes'], ['row-springs', 'p-sprF'], ['row-camber', 'p-camF']]) { await page.evaluate(k => document.querySelector(k).click(), press(part)); await calm(page); if (part !== 'list-all') await thumbOn(part, '#menu .lane', key); }
+    await inGarage(page, 'wheels');
     await thumbOn('wheels', '#menu .lane', 'tyreRatio');
     bad.push(...await page.evaluate(faults));
     await page.click(press('start'));
@@ -486,9 +511,10 @@ async function thumb({ newPage, origin, check, shots }) {
     await page.evaluate(() => game.pause(true));
     await page.click('[data-do="tune"]');
     await page.waitForTimeout(400);
-    await page.click(press('live-body'));
+    await page.click(press('row-springs'));
+    await calm(page);
     await thumbOn('tray', '#live .page', 'p-sprF');
-    check(`settings by thumb: ${name}`, !bad.length && !problems.length, bad.join('; ') || problems[0] || 'swipes, taps and pulls in SETUP, GARAGE and the tray');
+    check(`settings by thumb: ${name}`, !bad.length && !problems.length, bad.join('; ') || problems[0] || 'swipes, taps and pulls in GARAGE and the tray');
     await page.close();
   }));
 }
@@ -558,7 +584,7 @@ async function formula({ newPage, origin, check, shots }) {
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
-  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, `${e.message.split('\n')[0]} ${/waiting for .*/.exec(e.message)?.[0] || ''}`)); };
   await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids), part(front)]);
   await part(thumb);
   await part(grab);

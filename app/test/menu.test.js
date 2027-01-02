@@ -10,11 +10,13 @@ import { TRACKS, choose, weatherFor } from '../src/core/choose.js';
 import { GONE } from '../src/core/quality.js';
 import { VERSION } from '../src/core/version.js';
 import { nearest } from '../src/ui/focus.js';
-import { GROUPS, groupOf } from '../src/ui/tuning-door.js';
+import { GROUPS, rowFor, rowOf, ROWS } from '../src/ui/tuning-door.js';
+import { lane } from '../src/ui/sheet.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { listCars } from '../src/ui/garage-door.js';
 import { REMEMBERED, SETTINGS, TABS, valueOf } from '../src/ui/settings-list.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
+import { both } from '../src/physics/units.js';
 import { MADE_UP } from '../src/physics/parts.js';
 import { SETUP_HELP } from '../src/ui/setup-help.js';
 
@@ -52,10 +54,36 @@ test('the drawing of a track goes through its points, written as short steps', (
   assert.equal(path, 'M10 11.3l.5 0 219.5-11.3-229.8 148.8-3.2 .2Z');
 });
 
-test('live tuning: every slider is in one group, and no group is empty', () => {
-  const used = new Set([...PARAM_DEFS.map(d => d.k).filter(k => !MADE_UP.includes(k)), ...SETUP_KEYS].map(groupOf));
-  assert.deepEqual(Object.keys(GROUPS).filter(g => !['mode', 'simple', 'aids'].includes(g) && !used.has(g)), []);
-  assert.ok([...used].every(g => GROUPS[g]));
+test('tuning is one list: every slider of the set-up has a row, and every row a heading and sliders', () => {
+  const known = [...PARAM_DEFS.map(d => d.k).filter(k => !MADE_UP.includes(k)), ...SETUP_KEYS], keys = Object.values(ROWS).flatMap(r => r.keys);
+  assert.deepEqual(SETUP_KEYS.filter(k => !ROWS[rowOf(k)]), []);
+  assert.deepEqual(keys.filter(k => !known.includes(k)), []);
+  assert.equal(new Set(keys).size, keys.length, 'a slider is in two rows');
+  assert.ok(Object.values(ROWS).every(r => GROUPS[r.g] && r.name));
+  assert.equal(ROWS[rowOf('camF')].g, 'suspension'); // and not tires (Adam, Jan 1)
+  assert.equal(rowOf('mass'), 'mass'); // a row of its own
+});
+
+test('ADJUST opens the row that a part is about', () => {
+  assert.equal(rowFor(['sprF', 'sprR', 'dmpF', 'ride']), 'ride');
+  assert.equal(rowFor(['lockP', 'preload']), 'diff');
+  assert.equal(rowFor(['camR']), 'camber');
+});
+
+test('two values of a row are one text', () => {
+  assert.equal(both('33.0 psi', '31.5 psi'), '33.0 / 31.5 psi');
+  assert.equal(both('-2.5\u00b0', '-1.0\u00b0'), '-2.5 / -1.0\u00b0');
+  assert.equal(both('42%', '40%'), '42 / 40%');
+  assert.equal(both('As it came', '40%'), 'As it came / 40%');
+});
+
+test('the sheet of the garage is as high as what is in it, up to 40% of a phone, and 68% when it is pulled up', () => {
+  assert.equal(lane({ screen: 800, content: 200 }), 200);
+  assert.equal(lane({ screen: 800, content: 2000 }), 320);
+  assert.equal(lane({ screen: 800, content: 2000, pulled: 450 }), 450);
+  assert.equal(lane({ screen: 800, content: 2000, pulled: 790 }), 544);
+  assert.equal(lane({ screen: 800, content: 10 }), 92);
+  assert.equal(lane({ screen: 800, content: 2000, pulled: 450, row: true }), 92);
 });
 
 test('the car list: search, own cars, favourites first', () => {

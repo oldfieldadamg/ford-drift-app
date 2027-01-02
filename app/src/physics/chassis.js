@@ -59,7 +59,7 @@ export const DIFFS = {
   clutch: { name: 'Clutch type', power: 0.4, coast: 0.3, preload: 40 },
   electronic: { name: 'Electronic', power: 0.45, coast: 0.3, preload: 20 },
   race: { name: 'Race', power: 0.55, coast: 0.4, preload: 75 },
-  plates: { name: 'Clutch type', power: 0.5, coast: 0.25, preload: 50 }, // the part from the SHOP, as it comes: a 1.5-way
+  plates: { name: 'Clutch type', power: 0.5, coast: 0.25, preload: 50 }, // the part under GARAGE, Parts, as it comes: a 1.5-way
   welded: { name: 'Welded', power: 1, coast: 1, preload: 0 }, // 1 holds the wheels together whatever happens
 };
 
@@ -120,7 +120,7 @@ export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
 }
 /** In front there is nothing to set. Open, but welded like the back in Drift, and locked where Ford's trucks lock their rear one if they have a front locker too (locker: true). Both are our own choice: all-wheel drive then slides and turns as it did in 5.9. */
 const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && dirt) ? 'welded' : 'open'];
-/** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. part: the one from the SHOP, if it is fitted. */
+/** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. part: the part, if it is fitted. */
 export const diffFor = (car, { drift, dirt }, part) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : part || setOf(car).diff];
 /** Up to 7.2 a tune kept only the sliders that were moved, and the part had 55%, 40% and 75 Nm for the others, in Drift too: such tunes drive as they did. */
 const halfSaid = tune => LOCKS.some(k => tune[k] != null) && !LOCKS.every(k => tune[k] != null);

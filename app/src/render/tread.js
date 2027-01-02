@@ -1,5 +1,5 @@
 // The tread patterns of the two tyres that cars come with, as one picture each that repeats around the tyre. Worked out when the first car is shown, so nothing is downloaded.
-// Drawn by hand after two real tyres, without their names: an all-terrain tyre (BFGoodrich KO3) and a sports tyre (Falken Azenis RT615K+). Those of the SHOP: treads-more.js. See docs/tyres.md.
+// Drawn by hand after two real tyres, without their names: an all-terrain tyre (BFGoodrich KO3) and a sports tyre (Falken Azenis RT615K+). Those that are parts: treads-more.js. See docs/tyres.md.
 import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 
 /**

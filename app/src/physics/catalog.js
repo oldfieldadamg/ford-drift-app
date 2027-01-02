@@ -1,4 +1,4 @@
-// The parts of the SHOP, for each car. Loaded with the shop, or at the start when the save has parts. Where every figure comes from, and which are estimates: docs/parts.md.
+// The parts under GARAGE, Parts, for each car. Loaded with the shop, or at the start when the save has parts. Where every figure comes from, and which are estimates: docs/parts.md.
 // n: name. g: group. slot: of parts that share one, only one is on the car. usd: US price; est: what is not published but our own estimate, in words. d: what it is.
 // hp: more at the crank. kg: more or less, nose: how much of that is in front. final: final drive against the car's own. grip: of the tyres, against those of its road test. air: downforce.
 // tread: which tyre of KINDS it is (tyre-kinds.js). loose: its grip on dirt, rolls: its rolling resistance, both against the usual tyre.
@@ -91,7 +91,7 @@ const CARS = {
     rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminum middles, 19 lb less. The stop itself is up to the tires.', src: 'Steeda' },
     battery, seats, shaft,
     rear: { n: 'Rear seats out', g: 'weight', usd: 50, est: 'price', kg: -16, nose: 0.2, d: '30 to 40 lb less.', src: 'Steeda' },
-    wheels: { n: 'Carbon wheels', g: 'weight', usd: 8995, kg: -9.1, d: 'Ford\u2019s own option, by Carbon Revolution: 20 lb less in all. The look of the wheels stays with GARAGE.', src: 'Ford Authority' },
+    wheels: { n: 'Carbon wheels', g: 'weight', usd: 8995, kg: -9.1, d: 'Ford\u2019s own option, by Carbon Revolution: 20 lb less in all. The look of the wheels is set under Wheels.', src: 'Ford Authority' },
   },
   ford_mustang_mach1_2021: {
     whipple: { n: 'Whipple supercharger', g: 'engine', usd: 9200, hp: 285, kg: 68, nose: 1, d: '3.0 liters, stage 1: up to 765 hp on 93 octane. 150 lb more over the front wheels.', src: 'Whipple WK-2627' },
@@ -100,7 +100,7 @@ const CARS = {
     rotors: { n: 'Two-piece brake discs', g: 'brakes', usd: 1400, est: 'price', kg: -8.6, nose: 0.6, d: 'With aluminum middles, 19 lb less. The stop itself is up to the tires.', src: 'Steeda' },
     battery, seats, shaft,
     rear: { n: 'Rear seats out', g: 'weight', usd: 50, est: 'price', kg: -16, nose: 0.2, d: '30 to 40 lb less.', src: 'Steeda' },
-    wheels: { n: 'Forged wheels', g: 'weight', usd: 2800, est: 'price', kg: -15, d: 'Up to 33 lb less in all. The look of the wheels stays with GARAGE.', src: 'Steeda' },
+    wheels: { n: 'Forged wheels', g: 'weight', usd: 2800, est: 'price', kg: -15, d: 'Up to 33 lb less in all. The look of the wheels is set under Wheels.', src: 'Steeda' },
   },
   ford_mustang_gtd_2025: {
     pulley: { n: 'Smaller pulley and E85', g: 'engine', usd: 2500, est: 'price, and that this engine gains what a GT500\u2019s does', hp: 186, d: 'Turns the supercharger faster, with larger injectors and a tune. A GT500 with the same 5.2 liter engine went from 674 to 828 hp at the wheels.', src: 'Ford Muscle' },

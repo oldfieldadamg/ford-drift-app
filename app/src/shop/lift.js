@@ -91,7 +91,7 @@ export function createLift(metre, env) {
     set up(on) { chosen = on; },
     get moving() { return speed !== 0; },
     /**
-     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at in the SHOP.
+     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at under Parts.
      * Returns high.
      */
     step(dt, car, sim, pose, part) {

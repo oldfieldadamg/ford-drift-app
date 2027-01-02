@@ -28,3 +28,9 @@ export const rowsIn = opts => (isUS(opts)
 export const degrees = (at, opts) => (isUS(opts) ? `${Math.round(at * 1.8 + 32)}\u00b0F` : `${Math.round(at)}\u00b0C`);
 /** A text of the road tests, which are in kg and ft. */
 export const texts = (text, opts) => (isUS(opts) ? text.replace(/(\d+) kg\b/g, (_, v) => `${Math.round(v * LB).toLocaleString('en-US')} lb`) : text.replace(/(\d+) ft\b/g, (_, v) => `${(v * FOOT).toFixed(1)} m`));
+
+/** Two values as one text: "33.0 / 31.5 psi". */
+export function both(a, b) {
+  const [, x, unit] = /^([^ %\u00b0]+)(.*)$/.exec(a) || [], [, y, same] = /^([^ %\u00b0]+)(.*)$/.exec(b) || [];
+  return unit !== undefined && unit === same ? `${x} / ${y}${unit}` : `${a} / ${b}`;
+}

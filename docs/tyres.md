@@ -9,7 +9,7 @@ Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire mod
 | `physics/soil.js` (`firmer`) | how much less they sink |
 | `physics/low-range.js` | the control, and air going in and out (`breathe`) |
 | `physics/tyre-kinds.js` | the five tyres in the driving: depth, how open, and which one a car wears |
-| `render/treads-more.js` | the three treads of the SHOP, loaded when a car wears one |
+| `render/treads-more.js` | the three treads that are parts, loaded when a car wears one |
 | `render/tread.js` | the two tread patterns that cars come with, worked out as pictures at the start |
 | `render/tyre.js` | shape, and the bending, done by the graphics card |
 | `render/tyre-wall.js` | what stands on the sidewall: name, size, small print, fine ribs, wear; loaded after the first pictures, for the player's car only |
@@ -19,7 +19,7 @@ Adam, Dec 24: "If we do tire pressure we should try an implement a soft tire mod
 
 ## Five tyres
 
-Trucks come with the all-terrain and cars with the sports tyre. The SHOP has three more, each drawn after photos of the real tread and with our own name on the sidewall (Adam, Dec 28: "find another tire or two and a mud terrain off road tire").
+Trucks come with the all-terrain and cars with the sports tyre. GARAGE, Parts has three more, each drawn after photos of the real tread and with our own name on the sidewall (Adam, Dec 28: "find another tire or two and a mud terrain off road tire").
 
 | Tyre | After | Tread | Drawn openness | On it |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ Trucks come with the all-terrain and cars with the sports tyre. The SHOP has thr
 | **Sticky road** | Bridgestone Potenza RE-71RS | 5.6 mm (7/32 in) | 13% | Dearborn RS-X |
 | **Track day** | Yokohama ADVAN A055 | 3.2 mm (4/32 in) | 4% | Dearborn Track |
 
-Depths and weights: tiresize.com, yokohamatire.com. The grip of the two road tyres was in the SHOP before (`docs/parts.md`); now one also sees them.
+Depths and weights: tiresize.com, yokohamatire.com. The grip of the two road tyres was among the parts before (`docs/parts.md`); now one also sees them.
 
 What the mud-terrain does against the all-terrain:
 
