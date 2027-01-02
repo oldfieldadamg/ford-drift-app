@@ -25,7 +25,7 @@ const NAMES = ['front right', 'front left', 'rear right', 'rear left'], RED = '#
 
 /** After a hit. told: hurt() of damage/body.js. Says once what is new and matters most. */
 export function hurtBy(sim, c, told) {
-  if (sim.as48 || !told) return;
+  if (!told) return;
   const K = HURT, h = c.hurt ||= { toe: [0, 0, 0, 0], hold: [1, 1, 1, 1], drag: [0, 0, 0, 0], bend: [0, 0, 0, 0], leak: 0, water: 1, heat: K.warm, off: 0, dead: '', half: false, hot: false, told: 0, puff: 0 }, flat0 = h.bend.map(b => b >= K.flat), leak0 = h.leak, pull0 = h.toe[0] + h.toe[1], say = [];
   for (const w of told.wheels) {
     const i = (w.front ? 0 : 2) + (w.side > 0 ? 1 : 0), a = Math.max(0, Math.abs(w.toe) - K.toe);
@@ -61,7 +61,7 @@ export function pressed(sim, c, over, on, takes, belly = 0) {
 /** What still reaches the wheels of what the driver does. */
 export function hurtInput(h, inp) {
   const stopped = h.dead || h.off > 0 || h.hot;
-  return { ...inp, throttle: stopped ? 0 : inp.throttle * (h.half ? HURT.half : 1), boost: stopped || h.half ? false : inp.boost };
+  return { ...inp, throttle: stopped ? 0 : inp.throttle * (h.half ? HURT.half : 1) };
 }
 /** Does the engine turn? */
 export const hurtOff = h => !!h && !!(h.dead || h.off > 0 || h.hot);

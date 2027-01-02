@@ -56,7 +56,7 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     await page.waitForTimeout(1200);
     const end = await now(), after = await tidy();
     await see('after');
-    check('a race ends with the place and the car, the table waits', /1 ?st .*Total time.*Credits/.test(end.text) && !end.table, end.text);
+    check('a race ends with the place and the car, the table waits', /1 ?st .*Total time/.test(end.text) && !/Credits/.test(end.text) && !end.table, end.text);
     check('the words after a run fit an upright phone', !after.length, after.join(' | ') || 'yes');
     await page.tap('[data-bookend="more"]');
     const table = await now();
@@ -81,7 +81,7 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
   };
   const computer = async () => {
     const { page, problems, start, now, driving, see, tidy, finish } = await open(960, 540);
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     const loose = await tidy();
     await see('before');
     await page.evaluate(() => { const { film } = game.bookends; game.bookends.to(film.shots.length - 1, 0.9); }); // here a second takes ten
@@ -96,19 +96,19 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     const table = await now();
     check('Escape opens the table', table.table && !table.card, 'yes');
     await page.evaluate(() => game.toMenu('drive'));
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     await page.keyboard.down('KeyW');
     await page.waitForFunction(() => !game.bookends.now && !game.paused, null, WAIT);
     await page.waitForFunction(() => game.sim.state.sp > 20, null, WAIT);
     await page.keyboard.up('KeyW');
     check('the gas key starts the run and is held', true, 'yes');
     await page.evaluate(() => game.toMenu('drive'));
-    await start('fair', 'drift');
+    await start('depot', 'drift');
     await page.click('[data-bookend="tune"]');
     const tray = await page.evaluate(() => ({ live: !document.querySelector('#live').hidden, now: game.bookends.now, paused: game.paused }));
     await page.click('[data-key="live-close"]');
     await driving();
-    check('SETUP opens the tuning, and DRIVE starts the run', tray.live && !tray.now && tray.paused, 'yes');
+    check('TUNE opens the tuning, and DRIVE starts the run', tray.live && !tray.now && tray.paused, 'yes');
     await page.evaluate(() => { game.sim.save.opts.shots = false; });
     await page.evaluate(() => { game.finish(); });
     check('switched off, the table comes at once', await page.evaluate(() => !game.bookends.now && !document.querySelector('#shade').hidden), 'yes');

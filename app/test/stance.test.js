@@ -15,7 +15,7 @@ import { data, seeded } from './load.js';
 
 const slope = (along, across) => ({ elev: { f: (x, y) => 500 + x * along + y * across }, pts: [], feat: [] });
 const load = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
-const STILL = { lock: 0.6, hand: false, boosting: false, braking: false, cgHeight: 5 };
+const STILL = { lock: 0.6, hand: false, braking: false, cgHeight: 5 };
 
 /** How far each wheel of the drawn car is above the ground. */
 function gaps(car, wheels, pose, track, hint) {

@@ -16,7 +16,7 @@ import { materialsFor, rehearsal } from '../src/render/car-pictures.js';
 import { GLASS, PICTURE, PLAIN, carMaterials } from '../src/render/materials.js';
 import { data } from './load.js';
 
-const OWN = ['ford_gt_2017', 'porsche_911_gt3rs_992_2023', 'cartoon_sports_car_orig', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020']; // the GTD, the Mach 1, the Bronco, the 911 Turbo S and the BMW have a cabin of their own: detailed-cabins.test.js
+const OWN = ['porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020']; // the GTD, the Mach 1, the Bronco, the 911 Turbo S, the BMW and the Ford GT have a cabin of their own: detailed-cabins.test.js
 const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url))); return { meta: data.models[id], buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 
 test('the dials show revs, speed and gear', () => {

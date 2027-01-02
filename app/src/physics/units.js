@@ -9,7 +9,7 @@ const METRIC = {
 const US = {
   mass: () => ({ label: 'Vehicle weight (lb)', f: LB, dstep: 20 }),
   ride: () => ({ label: 'Ride height (in)', f: 1 / INCH, dstep: 0.05, unit: ' in' }),
-  cgh: () => ({ label: 'Centre of gravity height (in)', f: 1000 / INCH, dstep: 1 }),
+  cgh: () => ({ label: 'Center of gravity height (in)', f: 1000 / INCH, dstep: 1 }),
 };
 const BAR = { psi: () => ({ f: 0.0689476, dstep: 0.05, unit: ' bar' }) };
 export const isUS = opts => opts?.units === 'us';
@@ -24,5 +24,13 @@ const to = (by, unit, digits = 0) => ({ text: v => `${(v * by).toFixed(digits)} 
 export const rowsIn = opts => (isUS(opts)
   ? { weight: to(LB, 'lb'), stop: to(1, 'ft'), height: to(1000 / INCH, 'in', 1) }
   : { weight: to(1, 'kg'), stop: to(FOOT, 'm', 1), height: to(100, 'cm') });
+/** A temperature: \u00b0C, or \u00b0F with US units. */
+export const degrees = (at, opts) => (isUS(opts) ? `${Math.round(at * 1.8 + 32)}\u00b0F` : `${Math.round(at)}\u00b0C`);
 /** A text of the road tests, which are in kg and ft. */
 export const texts = (text, opts) => (isUS(opts) ? text.replace(/(\d+) kg\b/g, (_, v) => `${Math.round(v * LB).toLocaleString('en-US')} lb`) : text.replace(/(\d+) ft\b/g, (_, v) => `${(v * FOOT).toFixed(1)} m`));
+
+/** Two values as one text: "33.0 / 31.5 psi". */
+export function both(a, b) {
+  const [, x, unit] = /^([^ %\u00b0]+)(.*)$/.exec(a) || [], [, y, same] = /^([^ %\u00b0]+)(.*)$/.exec(b) || [];
+  return unit !== undefined && unit === same ? `${x} / ${y}${unit}` : `${a} / ${b}`;
+}

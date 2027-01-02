@@ -1,10 +1,11 @@
 // Car files: the ones that come with the game, and whatever a player may have imported.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { americanCar } from '../../tools/american.mjs';
 import fs from 'node:fs';
 import { data, seeded } from './load.js';
 import { carFileModel, readCarFile } from '../src/core/car-file.js';
-import { CARS, choose } from '../src/core/choose.js';
+import { CARS, GONE_CARS, choose } from '../src/core/choose.js';
 import { packParts, readPart } from '../src/core/model.js';
 import { createSim } from '../src/physics/sim.js';
 
@@ -17,11 +18,12 @@ const run = (settings, track = 'fair', mode = 'ta') => {
 
 test('every car file is read as the live game reads it', () => {
   const dir = new URL('../../cars/', import.meta.url), files = fs.readdirSync(dir).filter(f => f.endsWith('.drcar.json'));
-  assert.equal(files.length, 10);
+  assert.equal(files.length, 10); // one of them only v4.8 has
   for (const f of files) {
     const { sound, ...got } = readCarFile(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))).settings; // sound is checked in slice 8
+    if (GONE_CARS.includes(got.uid)) continue;
     const { sound: _, ...want } = data.cars[got.uid];
-    assert.deepEqual(got, want);
+    assert.deepEqual(americanCar(got), want);
     assert.ok(Object.hasOwn(CARS, got.uid), `${got.uid} is not in the car list`);
   }
 });
@@ -29,7 +31,7 @@ test('every car file is read as the live game reads it', () => {
 test('a car without performance data, or with nonsense in it, still reaches 60 mph', () => {
   const { perf, ...bronco } = data.cars.ford_bronco_4dr_2022;
   const top = perf => {
-    const sim = run({ ...bronco, uid: 'odd', perf }, 'motorlandsp'), { x, y } = sim.state;
+    const sim = run({ ...bronco, uid: 'odd', perf }, 'skid'), { x, y } = sim.state;
     let best = 0;
     for (let i = 0; i < 60 * 18; i++) { Object.assign(sim.state, { x, y }); sim.step(1 / 60, { throttle: 1 }); best = Math.max(best, sim.state.sp * 0.22); }
     return Number.isFinite(sim.state.x) ? best : NaN;
@@ -75,7 +77,7 @@ test('a surface that is in the file twice, back to back, is taken once and gets 
 
 test('broken car files are refused with a message', () => {
   const { file, buffer } = tiny();
-  for (const [bad, why] of [[null, /not a Ford/], [{ ...file, format: 'x' }, /not a Ford/], [{ ...file, bin: 5 }, /incomplete/], [{ ...file, mesh: { parts: [{ name: 'wheel0' }] } }, /no body/]]) assert.throws(() => readCarFile(bad), why);
+  for (const [bad, why] of [[null, /not a car package/], [{ ...file, format: 'x' }, /not a car package/], [{ ...file, bin: 5 }, /incomplete/], [{ ...file, mesh: { parts: [{ name: 'wheel0' }] } }, /no body/]]) assert.throws(() => readCarFile(bad), why);
   const [body] = file.mesh.parts;
   for (const more of [{ v: 1e6 }, { t: 0 }, { pos: 1 }, { pos: -2 }, { sc: 'x' }, { c: null }, { idx: 1e9 }]) {
     assert.throws(() => carFileModel(readCarFile({ ...file, mesh: { ...file.mesh, parts: [{ ...body, ...more }] } }), buffer), /Corrupt/, JSON.stringify(more));

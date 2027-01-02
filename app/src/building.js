@@ -52,7 +52,8 @@ export function createBuilding(root, m) {
       if (kept) return; // one press is one start
       kept = { ...m.lent };
       await m.tapped();
-      await m.open({ car: carFor(isDirt(TEST, { [TEST]: spec })), track: TEST, mode: 'drift', weather: { ...m.choice.weather }, draft: spec }).catch(e => { giveBack(); m.failed(e); });
+      const car = carFor(isDirt(TEST, { [TEST]: spec })), mode = m.sim.garage.drifts(car) ? 'drift' : 'ta';
+      await m.open({ car, track: TEST, mode, practice: mode === 'ta', weather: { ...m.choice.weather }, draft: spec }).catch(e => { giveBack(); m.failed(e); });
     },
     car: m.openCar,
     saved: id => m.online.saved(id), share: id => m.online.share(id), unshare: id => m.online.unshare(id), community: () => m.menu.show('community'),

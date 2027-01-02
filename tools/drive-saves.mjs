@@ -3,10 +3,10 @@ import { createServer } from '../app/test/online-server.js';
 import { SEASON, VERSION } from '../app/src/core/version.js';
 import { driving, inMenu, press } from './drive-menu.mjs';
 
-const KEY = 'ford_racing_drift_next', WAIT = { timeout: 60000 }, START = { seenVer: VERSION, from48: 1, grip53: 1, credits: 1000, track: 'fair', home: 'motorland', opts: { a2hs: 1, time: 90 } };
+const KEY = 'ford_racing_drift_next', WAIT = { timeout: 60000 }, START = { seenVer: VERSION, from48: 1, grip53: 1, dirt62: 1, road72: 1, credits: 1000, track: 'depot', home: 'motorland', opts: { a2hs: 1, time: 90 } };
 const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 /** Values that once stopped the game or a page, all in one save. */
-const DAMAGED = { ...START, color: null, v40d: 5, tune: { grip: 'x', stability: {} }, up: { engine: {}, tires: 2 }, best: { 'mustang|fair': 'x' }, bestT: { 'mustang|haruna': 'x' }, laps: { 'mustang|fair': { t: 'x' } }, presets: { mustang: [null, {}, { n: 5 }] }, gm: { mode: 'race', diff: 'x', taLaps: -1, bots: 'x' }, lb: { 'race|fair|3': [null, { t: 'x' }] }, custom: { c1: null, c2: 'x' }, recentT: 'x', wx: 5, opts: { ...START.opts, time: {}, zoom: 1e300, res: 'x', vol: null, camGr: 'x', tsize: {} } };
+const DAMAGED = { ...START, color: null, v40d: 5, tune: { grip: 'x', stability: {} }, up: { engine: {}, tires: 2 }, best: { 'mustang|depot': 'x' }, bestT: { 'mustang|haruna': 'x' }, laps: { 'mustang|depot': { t: 'x' } }, presets: { mustang: [null, {}, { n: 5 }] }, gm: { mode: 'race', diff: 'x', taLaps: -1, bots: 'x' }, lb: { 'race|depot|3': [null, { t: 'x' }] }, custom: { c1: null, c2: 'x' }, recentT: 'x', wx: 5, opts: { ...START.opts, time: {}, zoom: 1e300, res: 'x', vol: null, camGr: 'x', tsize: {} } };
 
 async function finish(page, score) {
   await driving(page);
@@ -30,14 +30,15 @@ async function twoTabs(tools) {
   await page.click(press('start'));
   await finish(page, 5000);
   await other.bringToFront();
-  await other.click(press('page-shop'));
-  await other.waitForSelector(press('part-engine'), WAIT);
-  await other.evaluate(() => { game.sim.garage.buy('battery'); });
+  await other.click(press('page-garage'));
+  await other.click(press('part-parts'));
+  await other.waitForSelector(press('item-battery'), WAIT);
+  await other.evaluate(() => { game.sim.garage.fit('battery'); });
   await other.click(press('page-drive'));
   await other.click(press('mode-ta'));
   await other.waitForFunction(k => JSON.parse(localStorage.getItem(k)).parts?.mustang?.battery === 1, KEY, WAIT);
   const s = await saved(page);
-  tools.check('two tabs: a result in one and a part in the other are both kept', s.best['mustang|fair'] === 5000 && s.credits === 1000 + 500 - 220 && s.parts.mustang.battery === 1 && !problems.length, problems[0] || JSON.stringify([s.credits, s.best, s.parts]));
+  tools.check('two tabs: a result in one and a part in the other are both kept', s.best['mustang|depot'] === 5000 && s.parts.mustang.battery === 1 && !problems.length, problems[0] || JSON.stringify([s.best, s.parts]));
   await other.close();
   await page.close();
 }
@@ -68,14 +69,14 @@ async function damaged(tools) {
   await d.page.evaluate(() => game.menu.show('drive'));
   await d.page.click(press('start'));
   await driving(d.page);
-  const s = await d.page.evaluate(() => [game.sim.state.gm, game.sim.save.credits, game.sim.save.up === undefined, Number.isFinite(game.sim.state.x)].join());
-  tools.check('a save with damaged values: every page opens, v4.8\u2019s upgrades are paid back and it drives', s === 'race,1670,true,true' && !seen.length && !d.problems.length, [...seen, ...d.problems, s].slice(0, 3).join(' | '));
+  const s = await d.page.evaluate(() => [game.sim.state.gm, game.sim.save.up === undefined, Number.isFinite(game.sim.state.x)].join());
+  tools.check('a save with damaged values: every page opens, v4.8\u2019s upgrades are gone and it drives', s === 'race,true,true' && !seen.length && !d.problems.length, [...seen, ...d.problems, s].slice(0, 3).join(' | '));
   await d.page.close();
 }
 
 /** The connection goes away during a run, the page is closed, and the next visit sends the result. */
 async function offline(tools) {
-  const server = createServer({ season: SEASON }), at = `seasons/${SEASON}/boards/drift~fair~90/scores/player1`;
+  const server = createServer({ season: SEASON }), at = `seasons/${SEASON}/boards/drift~depot~90/scores/player1`;
   let on = true;
   const { page, problems } = await tools.newPage(1000, 620);
   await page.route('http://online.test/**', async r => { if (!on) return r.abort(); const q = r.request(), [status, body] = server.answer(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() }); return r.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body) }); });
@@ -97,6 +98,7 @@ async function offline(tools) {
 
 /** tools: { newPage, origin, check } from drive-next.mjs. */
 export async function savesChecks(tools) {
-  const run = f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')));
-  for (const pair of [[twoTabs, noRoom], [damaged, offline]]) await Promise.all(pair.map(run)); // four at once are too slow without a graphics card
+  const run = f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, `${e.message.split('\n').slice(0, 3).join(' ')} ${/drive-\w+\.mjs:\d+/.exec(e.stack)?.[0] || ''}`));
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
+  for (const pair of [[twoTabs, noRoom], [damaged, offline]]) await Promise.all(pair.filter(f => !only || f.name === only).map(run)); // four at once are too slow without a graphics card
 }

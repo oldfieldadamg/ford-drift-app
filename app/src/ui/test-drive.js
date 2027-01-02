@@ -1,4 +1,4 @@
-// What a silent test drive says about the car: the strip under the sliders of SETUP, with how far that is from the drive mode it started on, and the figures of a part in the SHOP.
+// What a silent test drive says about the car: the strip under the sliders of GARAGE, Tuning, with how far that is from the drive mode it started on, and the figures of a part under Parts.
 import { testDrive } from '../physics/test-drive.js';
 import { rowsIn } from '../physics/units.js';
 import { el } from './dom.js';

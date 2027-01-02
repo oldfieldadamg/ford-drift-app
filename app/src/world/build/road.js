@@ -72,7 +72,7 @@ export function buildRoads(X){
    const A=[c0[0]+ox,y0,c0[1]+oz],B=[c1[0]+ox,y0,c1[1]+oz],C=[c1[0]+ox,y1,c1[1]+oz],D=[c0[0]+ox,y1,c0[1]+oz];
    mArch.quad(A,B,C,D,[1,1,1],5,[t[0]*sd,0,t[1]*sd],sd<0?[0,0,1,1]:[1,0,0,1]); // text reads left-to-right from both directions
   });};
- lineAt(0);archAt(0,[.1,.12,.18],[.0,.2,.6]);
+ lineAt(0);if(X.site?.kind!=='raceway')archAt(0,[.1,.12,.18],[.0,.2,.6]);
  if(T.open){const fi=Math.max(1,n-6);lineAt(fi);archAt(fi,[.12,.1,.1],[.75,.08,.1]);
   // tyre walls closing off both ends of the stage
   [[0,-70,-1],[n-1,70,1]].forEach(([i,along])=>{for(let o=-hw-60;o<=hw+60;o+=12.5){const p=at(i,along,o);

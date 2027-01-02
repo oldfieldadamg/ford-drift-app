@@ -1,16 +1,16 @@
-// Puts the readouts on the screen: the sports car cluster. The four layouts for phones are in hud.css, the drawings in cluster.js.
+// Puts the readouts on the screen: the sports car cluster. The two layouts for phones are in hud.css, the drawings in cluster.js.
 import letters from '../../data/fonts/hud.woff2?url';
 import { createGap } from '../modes/ghost.js';
 import { MOST, dial, nearestSpot, slide } from './cluster.js';
 import { createMinimap } from './minimap.js';
 import { createTyreMeters, tyresNow } from './tyre-meters.js';
-import { hasBoost, incline, lowRange, readouts, revs } from './readouts.js';
+import { incline, lowRange, readouts, revs } from './readouts.js';
 
-const LAYOUTS = ['clean', 'top', 'min', 'classic'];
 const HEAT = { cold: '#7fb7ff', good: '#7fe08a', hot: '#ff6b4a' };
 const CONTROLS = '#touch :is(.tb, .tbar, button)', OTHERS = '#hud > .hp:not(#hSlip, #hChain, #hTyres), #hMap, #hTree'; // what the readouts beside the car keep away from
 const CHAIN = /^(BANKED|CHAIN LOST|CLUTCH KICK)/, KNOWN = ['DRIFT SCORE', 'RACE', 'TIME TRIAL', 'PRACTICE', 'TIME']; // news that stands beside the car, and labels that say nothing new
-export const layoutOf = opts => (LAYOUTS.includes(opts.hudStyle) ? opts.hudStyle : 'clean');
+/** The smaller of the two phone layouts: no rev counter, map or tyre meters. */
+const minimal = ({ opts, touch }) => touch && opts.hudStyle === 'min';
 
 export function createHud(root) {
   const el = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud, e]));
@@ -36,7 +36,7 @@ export function createHud(root) {
   function fit() {
     if (!now) return;
     const { opts, touch } = now, small = Math.min(innerWidth, innerHeight), phone = touch && small < 600, thumbs = touch && !root.classList.contains('padon');
-    const round = !touch || (thumbs ? !phone && ['clean', 'min'].includes(layoutOf(opts)) : true);
+    const round = !(thumbs && phone);
     zoom = (thumbs && phone ? 1 : opts.hudSize || 1) * (phone ? 1 : Math.max(1, Math.min(touch ? 1.25 : 1.8, small / (touch ? 680 : 860))));
     root.classList.toggle('hud-round', round);
     hud.style.setProperty('--zoom', zoom);
@@ -94,19 +94,18 @@ export function createHud(root) {
     start({ red, opts, touch, track }) {
       fresh = true;
       now = { opts, touch };
-      map.start(track, { mode: layoutOf(opts) === 'min' && touch ? 'off' : opts.minimap, small: touch });
+      map.start(track, { off: opts.minimap === false || minimal(now), small: touch });
       redline = red;
       shown = news = undefined;
-      for (const l of LAYOUTS) root.classList.toggle(`hud-${l}`, l === layoutOf(opts));
+      root.classList.toggle('hud-min', opts.hudStyle === 'min');
       root.classList.toggle('touchui', touch);
-      root.classList.toggle('nohelp', opts.help === false);
       root.classList.toggle('roam', !!track.park && !!touch);
       fit();
     },
     /** others: { dots, ghost } for the minimap. view: the camera's heading. engine: its revs as a share of the redline. dials: the driver sees a rev counter in the car. aids: which driver aids are on. */
-    update(state, { track, save, maxSpeed, others, view, engine, dials, aids, shot }, dt) {
+    update(state, { track, save, maxSpeed, others, view, engine, dials, aids }, dt) {
       root.classList.toggle('dials', !!dials);
-      const r = readouts(state, track, aids), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
+      const r = readouts(state, track, aids, { opts: save.opts }), top = r.mode || { label: 'DRIFT SCORE', big: r.score?.total || '' }, plain = t => (KNOWN.includes(t) ? '' : t);
       el.top.hidden = !r.mode && !r.score;
       text('label', plain(top.label));
       text('big', top.big);
@@ -121,7 +120,7 @@ export function createHud(root) {
       el.time.hidden = r.clock == null;
       text('clocklabel', plain(r.clockLabel));
       text('clock', r.clock || '');
-      const ahead = r.score ? null : gap(state);
+      const ahead = r.score || r.clock == null ? null : gap(state);
       text('gap', ahead == null ? '' : `${ahead < 0 ? '-' : '+'}${Math.abs(ahead).toFixed(2)}`);
       el.gap.classList.toggle('behind', ahead > 0);
       text('laps', r.laps);
@@ -152,15 +151,13 @@ export function createHud(root) {
       el.low.hidden = el.lowkeys.hidden = el.lowpad.hidden = !low;
       if (low) { text('range', low.range); text('diffs', low.diffs); text('psi', low.psi); }
       map.draw(state, { view, roam: track.endless?.roam && (save.roam?.seed === track.endless.seed ? save.roam : state.roamed), ...others });
-      const tyres = now?.opts.meters !== false && !(layoutOf(now?.opts || {}) === 'min' && now?.touch) && tyresNow(state);
+      const tyres = now && now.opts.meters !== false && !minimal(now) && tyresNow(state);
       el.meters.toggleAttribute('hidden', !tyres); // a drawing has no property for it
       if (tyres) meters(tyres, dt);
       el.zone.hidden = !r.zone;
       if (r.zone) zones(r.zone);
       el.tyres.hidden = !r.tyres;
       if (r.tyres) { text('tyres', r.tyres.text); el.tyres.style.color = HEAT[r.tyres.heat]; }
-      el.boostrow.hidden = !hasBoost(state, shot);
-      width('boost', state.boost / 100);
       shown = revs(state, redline, maxSpeed, shown, dt, engine);
       fill(needle, shown / max);
       if (tyres && area && checks++ % 20 === 0) settle();

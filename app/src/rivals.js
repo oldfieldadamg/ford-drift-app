@@ -3,8 +3,8 @@
 import { Group } from 'three';
 import { loadCar, loadShade, loadSmall } from './core/load.js';
 import { ghostPose } from './modes/ghost.js';
-import { WFINS } from './physics/car-data.js';
 import { createCar } from './render/car.js';
+import { pictureOf } from './core/quality.js';
 import { createCarShade } from './render/car-shade.js';
 import { carMaterials } from './render/materials.js';
 import { createOthers } from './render/others.js';
@@ -46,10 +46,12 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     try { const model = await small(id, garage); if (ghostCar === id) { others.setGhost(model); await warm(); } } catch (e) { console.info('No ghost', e); }
   }
 
+  let clock = 0;
+  const since = () => { const was = clock; clock = performance.now(); return Math.min(0.1, (clock - was) / 1000); }; // s since the last picture, for the spokes
   /** poses: where to draw each of the others, at: the player's pose. */
   function draw(now, at) {
     const { state, lock } = sim, list = listOf(state);
-    if (single && list.length) single.car.update(now[0], { lock, hand: false, boosting: false, braking: braking(list[0], state), cgHeight: 5 });
+    if (single && list.length) single.car.update(now[0], { dt: since(), spins: sim.track.surf !== 'dirt' && pictureOf(sim.save.opts).spin, lock, hand: false, braking: braking(list[0], state), cgHeight: 5 });
     else others.update(list.map((o, i) => !o.gone && now[i] && ({ id: o.car.id, pose: now[i], colour: o.col, braking: braking(o, state), cgHeight: o._g34?.h || 5 })).filter(Boolean), at, lock, sim.track.elev || sim.track.cruise ? 2 : 3); // see the budgets in docs/rewrite-plan.md
     shade.update(now.map((pose, i) => ({ pose, dims: single ? single.model.meta.dims : dims[list[i].car.id] })), at);
   }
@@ -70,8 +72,8 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
           single = { id, model, kinds, car: createCar(model, kinds, insideOf(model, Object.hasOwn(own, id) ? undefined : id), Object.hasOwn(own, id) ? undefined : () => loadShade(id)) };
           scene.add(single.car.group);
         }
-        const { look, ride, builtin } = run.dressOf(list[0].car);
-        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), finish: WFINS[look.wFin]?.[1], clearGlass: run.save.opts.clearGlass !== false });
+        const { look, ride, builtin } = run.dressOf(list[0].car, list[0]);
+        single.car.dress({ look, ride, builtin, paint: hex(list[0].col), clearGlass: run.save.opts.clearGlass !== false });
       } else dropSingle();
       const ids = alone ? [] : [...new Set(list.map(b => b.car.id))].sort(), key = [list.length, ...ids].join();
       if (key !== field) {
@@ -116,7 +118,7 @@ export function createRivals(scene, own = {}, warm = () => {}, insideOf = () => 
     get lead() { const { state } = sim; return state.v39 && poses[0] ? { pose: poses[0].after, braking: !!state.v39.b.brk } : undefined; },
     /** In a replay. lead: as it was then. at: the player's pose. */
     replay(lead, at) {
-      if (single && lead) single.car.update(lead.pose, { lock: sim.lock, hand: false, boosting: false, braking: lead.braking, cgHeight: 5 });
+      if (single && lead) single.car.update(lead.pose, { lock: sim.lock, hand: false, braking: lead.braking, cgHeight: 5 });
       shade.update(single && lead ? [{ pose: lead.pose, dims: single.model.meta.dims }] : [], at);
       others.showGhost(null, at);
     },

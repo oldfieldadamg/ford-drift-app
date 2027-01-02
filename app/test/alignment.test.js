@@ -106,7 +106,7 @@ test('the picture: wheels lean and turn as they are set, and soft tires give way
   assert.deepEqual([s.camber, s.caster, s.psi], [[-8, 0], 10, [27.5, 8]]);
   const sizes = Array(4).fill({ width: 0.195, side: 0.117, rim: 0.356 }), flex = createFlex(), give = psi => { flex.fill(psi); return flex.settle(sim, readPose(sim.state), sizes).give2; };
   assert.ok(give([27.5, 8]) > give([27.5, 27.5]) * 1.6);
-  const car = createCar({ id, meta: data.models[id], buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) }, carMaterials(null, true)), pose = { ...readPose(sim.state), x: 0, y: 0, a: 0, z: 0 }, state = { lock: 0.9, hand: false, boosting: false, braking: false, cgHeight: 5 };
+  const car = createCar({ id, meta: data.models[id], buffer: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) }, carMaterials(null, true)), pose = { ...readPose(sim.state), x: 0, y: 0, a: 0, z: 0 }, state = { lock: 0.9, hand: false, braking: false, cgHeight: 5 };
   const tops = vsteer => { car.update({ ...pose, vsteer }, state); return car.wheels.map(w => ({ x: w.x, z: w.z, up: new Vector3(0, 1, 0).applyQuaternion(w.hub.quaternion) })); };
   car.dress({ look: LOOK_DEF, paint: '#ffffff', id, stands: s });
   for (const { x, z, up } of tops(0)) assert.ok(x > 0 ? Math.abs(-up.z * Math.sign(z) - Math.sin(8 / RAD)) < 0.003 : Math.abs(up.z) < 1e-6);

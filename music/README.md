@@ -6,13 +6,13 @@ card with its title, artist, album and cover art.
 
 ## Stations
 
-Put each song in the folder for the kind of driving it fits. The game picks the station by game mode.
+Put each song in the folder for the kind of driving it fits. The game picks the station by the road.
 
 | Folder | Station | Plays in |
 |---|---|---|
-| `drift/` | **Drift FM** (eurobeat) | Drift mode |
-| `offroad/` | **Backroad Country** (country) | Dirt and off-road tracks, any mode |
-| `race/` | **Night Drive FM** (jazz-rock and funk driving music) | Time attack, Race and Drag on asphalt. Only its own songs: no eurobeat or country. (If the folder is ever empty it falls back to a mix.) |
+| `drift/` | **Drift FM** (eurobeat) | Only the downhill touge: Mt. Haruna and Irohazaka downhill |
+| `offroad/` | none: country is off the air | Nowhere. To bring it back, give `offroad` a line in `STATIONS` and a place in `stationFor()` in `app/src/audio/stations.js` |
+| `race/` | **Night Drive FM** (jazz-rock and funk driving music) | Every other run, on any road. Never eurobeat: if the folder is empty, the menu's songs play |
 | `lobby/` | **Lobby Lounge** (smooth jazz) | The menus. When this folder has songs, **Music in menus** turns on once by itself. |
 
 Songs left in `music/` itself play on every station. Each new track or run starts a fresh song on its own station, so nothing carries over from the last one. In the game, the **RADIO** button in the pause menu
@@ -40,7 +40,9 @@ To remove a song, delete its file.
   picked their own music file). Players can switch under **Settings → Music source**.
 - **N** skips to the next song, **B** turns music on or off. **Shuffle the radio** is in Settings
   (on by default; off plays songs in file-name order).
-- If the folder is empty, the game plays its built-in eurobeat instead.
+- While driving, all songs are equally loud and 12 dB below an engine at full gas, until the player turns off **Music in the background**
+  in the RADIO panel or under Settings, Sound. For that each song needs a line with its loudness in `app/src/audio/loudness.js`.
+- If no song can be reached, the built-in eurobeat plays on the downhill touge, and elsewhere there is no music.
 
 ## Good to know
 

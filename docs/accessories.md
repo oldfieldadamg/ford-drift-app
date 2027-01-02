@@ -1,6 +1,6 @@
 # Off-road accessories: one shape for every truck
 
-Adam, Dec 28, 2026: "Research and design some parametric off-road accessories." After trying the first ten in 6.4: "need to make sure snorkels fit and roof racks and bed racks and all that look right. Add other stuff like awnings and etc. it's mostly cosmetic anyways." So the snorkels, racks and lamp mounts were made again beside photos, and eight parts came on top. In the SHOP under Trail and Camp, for the Bronco and the Raptor R. Each is built from formulas around measured points of the truck, so the same part fits both, and a new truck gets all of them from one entry of numbers.
+Adam, Dec 28, 2026: "Research and design some parametric off-road accessories." After trying the first ten in 6.4: "need to make sure snorkels fit and roof racks and bed racks and all that look right. Add other stuff like awnings and etc. it's mostly cosmetic anyways." So the snorkels, racks and lamp mounts were made again beside photos, and eight parts came on top. Under GARAGE, Parts, Trail and Camp, for the Bronco and the Raptor R. Each is built from formulas around measured points of the truck, so the same part fits both, and a new truck gets all of them from one entry of numbers.
 
 | | Where |
 |---|---|
@@ -11,7 +11,7 @@ Adam, Dec 28, 2026: "Research and design some parametric off-road accessories." 
 | Tent and awning unfold | `src/camping.js` (when), `unfold()` in `render/car.js` (a mesh of their own while they are not folded) |
 | Parts, prices, words | `onTrucks()` in `physics/catalog.js` |
 
-All of it is loaded with the SHOP, or with a truck that wears something. The picture and the physics read the same outline: `test/accessories.test.js` compares them.
+All of it is loaded with GARAGE, Parts, or with a truck that wears something. The picture and the physics read the same outline: `test/accessories.test.js` compares them.
 
 ## What they do
 

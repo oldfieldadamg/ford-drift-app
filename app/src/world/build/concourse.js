@@ -177,8 +177,10 @@ function pads(X) {
   for (const [a0, a1, b0, b1] of [[-15, -5, -1, 12], [-7.4, 15, -13.4, 3], [-11, 1, -23.4, -13.4]]) for (let a = a0; a < a1; a += 4) for (let b = b0; b < b1; b += 4) { const c = Math.min(a1, a + 4), d = Math.min(b1, b + 4), g = 0.6 + 0.05 * hash(a, b, 3); X.main.quad(P(a, b), P(a, d), P(c, d), P(c, b), [g, g * 0.985, g * 0.94], ASPHALT, [0, 1, 0]); }
 }
 /** The flag on its tall pole outside turn 10: stripes and a field with stars, in the wind. */
-function flag(X) {
-  const { main, site: { L }, T, rec } = X, [x, z] = L(27, -170), y0 = elevAt(T, x, z), H = 27 * M, W = 9.1 * M, D = 4.8 * M, u = [0.86, -0.51], from = main.a.length, n = 10, wave = k => Math.sin(k * 5.2) * 5 * k, P = (k, v) => [x + (u[0] * k * W) + u[1] * wave(k), y0 + H - 6 - v * D - k * k * 9, z + u[1] * k * W - u[0] * wave(k)];
+const flag = X => starsAndStripes(X, X.site.L(27, -170), 27, 9.1, [0.86, -0.51]);
+/** high: the pole, long: the cloth, both in meters. u: where the wind blows. */
+export function starsAndStripes(X, [x, z], high, long, u) {
+  const { main, T, rec } = X, y0 = elevAt(T, x, z), H = high * M, W = long * M, D = long * 0.5275 * M, from = main.a.length, n = 10, wave = k => Math.sin(k * 5.2) * 5 * k, P = (k, v) => [x + (u[0] * k * W) + u[1] * wave(k), y0 + H - 6 - v * D - k * k * 9, z + u[1] * k * W - u[0] * wave(k)];
   for (let i = 0; i < n; i++) for (let s = 0; s < 13; s++) { const a = i / n, b = (i + 1) / n, field = a < 0.399 && s < 7, c = field ? [0.05, 0.08, 0.26] : s % 2 ? [0.9, 0.9, 0.9] : [0.68, 0.05, 0.1]; for (const f of [1, -1]) { const q = [P(a, (s + 1) / 13), P(b, (s + 1) / 13), P(b, s / 13), P(a, s / 13)]; main.quad(...(f > 0 ? q : q.reverse()), c, PLAIN, [u[1] * -f, 0, u[0] * f]); } }
   for (let r = 0; r < 9; r++) for (let k = 0; k < (r % 2 ? 5 : 6); k++) { const a = 0.4 * (r % 2 ? 2 * k + 2 : 2 * k + 1) / 12, v = 7 / 13 * (r + 1) / 10, d = 0.0085; for (const f of [1, -1]) { const o = [u[1] * -f * 0.5, 0, u[0] * f * 0.5], q = [P(a - d, v + d * 1.9), P(a + d, v + d * 1.9), P(a + d, v - d * 1.9), P(a - d, v - d * 1.9)].map(p => [p[0] + o[0], p[1], p[2] + o[2]]); main.quad(...(f > 0 ? q : q.reverse()), [0.93, 0.93, 0.93], PLAIN, [u[1] * -f, 0, u[0] * f]); } }
   animTag(main, from, 3, 0.3); main.lathe([[3.2, -8], [3.2, 0], [1.6, H], [0, H]], 10, [0.72, 0.74, 0.76], METAL, x, y0, z); main.lathe([[0, H], [2.4, H + 2.4], [0, H + 4.8]], 8, [0.75, 0.6, 0.2], METAL, x, y0, z); rec.c.push([x, z, 3.2]);

@@ -79,7 +79,7 @@ test('both trucks get along, a trail is found after a little way and stays found
   for (const [car, seed] of [[BRONCO, 5], [RAPTOR, 12]]) {
     const run = begin(car, seed), [x, z] = run.land.start, t = run.land.net.close(x, z, 5).filter(q => Math.hypot(q.a.x - x, q.a.z - z) < 20).sort((p, q) => p.rated - q.rated)[0];
     const helped = follow(run, t, 14, 50, 14), { roam } = run.sim.save; assert.ok(helped <= 1, `${car} on ${t.name}: RECOVER ${helped} times`);
-    assert.ok(Object.hasOwn(roam.found, t.key) && roam.found[t.key] & 1, 'its first part was driven'); assert.ok(run.said.includes(t.name.toUpperCase())); assert.equal(run.c.roam.earned, 20 * t.rated); assert.ok(run.c.trip.far > 120);
+    assert.ok(Object.hasOwn(roam.found, t.key) && roam.found[t.key] & 1, 'its first part was driven'); assert.ok(run.said.includes(t.name.toUpperCase())); assert.ok(run.c.trip.far > 120);
     assert.equal(roam.seed, seed);
   }
 });
@@ -87,8 +87,8 @@ test('a trail is finished once each part was driven, on any day, and the results
   const save = {}, first = begin(BRONCO, 5, save), [x, z] = first.land.start, t = first.land.net.close(x, z, 15).filter(q => !q.cave && Math.hypot(q.a.x - x, q.a.z - z) < 20).sort((p, q) => p.rated - q.rated)[0];
   save.roam = { seed: 5, found: { [t.key]: 2 ** (PARTS - 1) - 1 } }; // all but the last part
   const run = begin(BRONCO, 5, save); run.land.net.need(...first.land.place(t, t.long)); follow(run, run.land.net.trails.get(t.key), t.long * (1 - 1.5 / PARTS), 45, 12);
-  const own = run.sim.save, before = +own.credits || 0; assert.ok(isFinished(own.roam.found[t.key])); assert.ok(run.said.some(s => s.endsWith('FINISHED'))); assert.deepEqual(countOf(own.roam), { found: 1, finished: 1 });
-  const end = endRun(run.c, run.sim.track, own, true); assert.deepEqual(end.rows.find(r => r[0] === 'Trails finished'), ['Trails finished', '1']); assert.ok(own.credits - before >= 60 * t.rated);
+  const own = run.sim.save; assert.ok(isFinished(own.roam.found[t.key])); assert.ok(run.said.some(s => s.endsWith('FINISHED'))); assert.deepEqual(countOf(own.roam), { found: 1, finished: 1 });
+  const end = endRun(run.c, run.sim.track, own, true); assert.deepEqual(end.rows.find(r => r[0] === 'Trails finished'), ['Trails finished', '1']);
 });
 test('the next run goes on at the junction passed last, and other mountains in the address leave the found trails alone', () => {
   const l = landOf(5), n = trailsOf(l).find(t => !t.end && Math.hypot(t.b.x - l.start[0], t.b.z - l.start[1]) > 500).b, save = { roam: { seed: 5, at: [n.i, n.j], found: { 7: 3 } } };

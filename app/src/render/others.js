@@ -1,6 +1,6 @@
 // The other cars in a race, from small copies of the models and in one draw together: near ones in some detail, the rest in one piece each.
 import { DRAWN } from './contact.js';
-import { BatchedMesh, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
+import { BatchedMesh, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3, Vector4 } from 'three';
 import { COVER } from './cover.js';
 import { COUNT, FIRST, JOBS, lampLevels } from '../core/lamp-jobs.js';
 import { farther, mergedGeometry, smallGeometry } from './car-mesh.js';
@@ -14,12 +14,13 @@ const GHOST = new Color().setRGB(0.62, 0.92, 1, SRGBColorSpace);
 export function wholeCar(options, name, lamps, skin, Type = MeshStandardMaterial) {
   const m = new Type({ vertexColors: true, side: DoubleSide, envMapIntensity: 0.6, ...options });
   m.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; varying vec4 vMade; int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute float kind; varying vec4 vMade; varying float vOpen; int madeOf; uniform vec3 ghostPaint; uniform float uRolling[${COUNT}], uBraking[${COUNT}];`).replace('#include <color_vertex>', `
 vec4 own = vec4(ghostPaint, 1.0);
 #ifdef USE_BATCHING_COLOR
 own = getBatchingColor(getIndirectIndex(gl_DrawID));
 #endif
 madeOf = int(kind + 0.5);
+vOpen = madeOf == ${PAINT} ? clamp((color.r - 0.12) / 0.88, 0.0, 1.0) : 1.0;
 vColor = vec4(madeOf == ${PAINT} ? own.rgb * color : madeOf == ${GLASS} ? vec3(0.004, 0.006, 0.01) : color, 1.0);
 if (madeOf == ${TAIL}) vColor.rgb *= own.a > 1.5 ? 3.0 : 0.17;
 float shine = 1.0;
@@ -29,7 +30,7 @@ if (madeOf == ${JOBS.POD}) madeOf = 0;
 vMade = vec4(madeOf == ${PAINT}, madeOf == ${GLASS}, madeOf == ${METAL}, madeOf > ${METAL} && madeOf < ${FIRST} ? 0 : madeOf);`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (shine < 0.01) transformed = vec3(0.0);');
     Object.assign(shader.uniforms, { ghostPaint: { value: GHOST }, ...lamps });
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMade;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMade; varying float vOpen;')
       // some triangles of the simplest shapes lie between two materials, and a number on its way from 1 to 4 would pass the lamps: so what often meets has a share of its own, and the triangle is half of each
       .replace('#include <map_fragment>', `int madeOf = vMade.x > 0.5 ? ${PAINT} : vMade.y > 0.5 ? ${GLASS} : vMade.z > 0.5 ? ${METAL} : max(vMade.x, max(vMade.y, vMade.z)) > 0.001 ? 0 : int(vMade.w + 0.5), made = madeOf; float soft = 0.65;`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;')
@@ -37,6 +38,7 @@ vMade = vec4(madeOf == ${PAINT}, madeOf == ${GLASS}, madeOf == ${METAL}, madeOf 
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = made == ${METAL} ? 0.5 : 0.0;`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nif (made == ${GLASS}) material.specularColorBlended = vec3(0.08);`) // both faces of a pane, as in materials.js
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\nif (made == ${GLASS}) { radiance /= envMapIntensity; ${SPARKLE} }\n#endif`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float mirrors = smoothstep(0.25, 0.95, vOpen); reflectedLight.indirectSpecular *= mirrors; reflectedLight.directSpecular *= mirrors; }') // paint in a gap or a tunnel has no sky to mirror, as in materials.js: the Ford GT's tail shone white there
       .replace('#include <emissivemap_fragment>', `if (made == ${LIGHT} || made == ${TAIL} || made >= ${FIRST}) { totalEmissiveRadiance += diffuseColor.rgb; diffuseColor.rgb = vec3(0.0); }${skin ? ' totalEmissiveRadiance += diffuseColor.rgb * glows;' : ''}`);
     skin?.into(shader);
   };
@@ -81,7 +83,7 @@ export function createOthers() {
       clear();
       const ids = Object.keys(models);
       if (!ids.length || !count) return;
-      const all = ids.map(id => { const g = smallGeometry(models[id]), cast = g.tiny || g.far; if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
+      const all = ids.map(id => { const g = smallGeometry(models[id]), few = g.tiny || farther(g.far, 1.2), cast = new BufferGeometry().setAttribute('position', few.getAttribute('position')).setIndex(few.getIndex()); if (many) g.tiny ||= (many === true ? farther : many)(g.far); return [id, g, cast]; }), list = all.flatMap(([, g]) => Object.values(g));
       const make = (size, geometries, look) => {
         const sum = f => geometries.reduce((n, g) => n + f(g), 0), b = new BatchedMesh(size, sum(g => g.getAttribute('position').count), sum(g => g.getIndex().count), look);
         b.sortObjects = false;
@@ -93,7 +95,7 @@ export function createOthers() {
       if (skin && !skinned) Object.assign(skinned = wholeCar({}, 'other-cars-skin', lamps, skin), { envMap: env });
       if (skin) for (const g of list) if (!g.getAttribute('skin')) skin.none(g); // all in a batch have the same numbers
       batch = make(count * 5, list, skin ? skinned : plain);
-      shadows = make(count, all.map(([,, cast]) => cast), caster); // the simplest shape casts the shadow, on the road and on the player's car
+      shadows = make(count, all.map(([,, cast]) => cast), caster); // the simplest shape casts the shadow, on the road and on the player's car: half the triangles of the far one, no point more than 6 cm off, for it is drawn twice more a picture
       shadows.castShadow = true;
       shadows.layers.enable(COVER);
       shadowOf = Object.fromEntries(all.map(([id, , cast]) => [id, shadows.addGeometry(cast)]));

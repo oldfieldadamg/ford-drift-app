@@ -1,7 +1,7 @@
 // Gamepad, pedal bars, tilt, and how they add up with the keyboard.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STILL, mergeInput, stagingInput } from '../src/input/input.js';
+import { STILL, mergeInput } from '../src/input/input.js';
 import { createGamepad, stickSteer } from '../src/input/gamepad.js';
 import { secondFinger } from '../src/input/second-finger.js';
 import { barShape, pedalAt, pedalLayout, stickAt } from '../src/input/pedals.js';
@@ -12,9 +12,9 @@ const near = (a, b, by = 1e-9) => assert.ok(Math.abs(a - b) <= by, `${a} is not 
 
 test('keys give full pedal, the gamepad stick wins, pedals take the larger value', () => {
   const keys = { ...STILL, steer: -1, throttle: 1 }, touch = { ...STILL, steer: 0.4, throttle: 0.3, brake: 0.2, hand: true };
-  assert.deepEqual(mergeInput(keys, null, touch), { steer: -1, throttle: 1, brake: 0.2, hand: true, boost: false, clutch: false });
-  const pad = { steer: null, throttle: 0.5, brake: 0.6, hand: false, boost: true, clutch: false };
-  assert.deepEqual(mergeInput(keys, pad, touch), { steer: -1, throttle: 1, brake: 0.6, hand: true, boost: true, clutch: false });
+  assert.deepEqual(mergeInput(keys, null, touch), { steer: -1, throttle: 1, brake: 0.2, hand: true, clutch: false });
+  const pad = { steer: null, throttle: 0.5, brake: 0.6, hand: false, clutch: false };
+  assert.deepEqual(mergeInput(keys, pad, touch), { steer: -1, throttle: 1, brake: 0.6, hand: true, clutch: false });
   assert.equal(mergeInput(keys, { ...pad, steer: 0.5 }).steer, 0.5);
   assert.deepEqual(mergeInput(), { ...STILL });
 });
@@ -32,7 +32,7 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   g.poll();
   g.poll();
   near(g.read().steer, -0.659, 0.001);
-  assert.deepEqual({ ...g.read(), steer: -0.7 }, { steer: -0.7, throttle: 0.55, brake: 0, hand: true, boost: true, clutch: false });
+  assert.deepEqual({ ...g.read(), steer: -0.7 }, { steer: -0.7, throttle: 0.55, brake: 0, hand: true, clutch: false });
   assert.deepEqual(did, ['up', 'pause', 'tune']);
   pad.buttons[3].pressed = false;
   g.poll();
@@ -44,15 +44,15 @@ test('gamepad: dead zone, triggers, and one press is one action', () => {
   assert.equal(g.read(), null);
 });
 
-test('gamepad: RB boosts in a car and changes the air in the tyres of a truck off-road', () => {
+test('gamepad: RB changes the air in the tyres of a truck off-road, and nothing in a car', () => {
   const did = [], pad = { connected: true, axes: [0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   let truck = false;
   const g = createGamepad({ getGamepads: () => [pad] }, n => did.push(n), { truck: () => truck });
-  const press = () => { pad.buttons[5].pressed = true; g.poll(); const { boost } = g.read(); pad.buttons[5].pressed = false; g.poll(); return boost; };
-  assert.equal(press(), true);
+  const press = () => { pad.buttons[5].pressed = true; g.poll(); pad.buttons[5].pressed = false; g.poll(); };
+  press();
   assert.deepEqual(did, []);
   truck = true;
-  assert.equal(press(), false);
+  press();
   assert.deepEqual(did, ['pressure']);
 });
 
@@ -117,8 +117,8 @@ test('separate bars, and which modes have them', () => {
   assert.deepEqual(pedalAt(0.06, 'gas', {}), { gas: 1, brake: 0 });
   assert.deepEqual(pedalAt(0.95, 'gas', {}), { gas: 0, brake: 0 });
   near(pedalAt(0.49, 'brake', {}).brake, 0.5);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'one']);
-  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['one', 'two', 'two']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({}, m)), ['one', 'one', 'strip']);
+  assert.deepEqual(['drift', 'ta', 'drag'].map(m => pedalLayout({ footTwo: true }, m)), ['two', 'two', 'strip']);
   assert.equal(pedalLayout({ pedals: 'buttons' }, 'ta'), 'buttons');
 });
 
@@ -180,25 +180,19 @@ test('tilt: how the phone is held at the start is straight ahead, and the horizo
   let roll;
   for (let i = 0; i < 60; i++) roll = tilt.horizon(true, {}, 1 / 60);
   near(roll, 0.2, 0.01);
-  for (let i = 0; i < 60; i++) roll = tilt.horizon(true, { tiltLevel: false }, 1 / 60);
+  for (let i = 0; i < 60; i++) roll = tilt.horizon(false, {}, 1 / 60);
   assert.equal(roll, 0);
   tilt.centre();
   assert.equal(tilt.steer({}), 0);
-});
-
-test('staging on the drag strip with one bar: HAND BRAKE is the brake', () => {
-  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8, hand: true }), { ...STILL, throttle: 0.8, brake: 1 });
-  assert.deepEqual(stagingInput({ ...STILL, throttle: 0.8 }), { ...STILL, throttle: 0.8 });
 });
 
 test('phone defaults are given once, and a choice made in v4.8 stays', () => {
   assert.equal(firstDefaults({}, true).steerMode, 'tilt');
   assert.equal(firstDefaults({}, false).steerMode, undefined);
   const chosen = { v37: 1, vtc2: 1, v510: 1, v511: 1, footTwo: true, steerMode: 'buttons', pedals: 'buttons', camGr: 1 };
-  assert.deepEqual(firstDefaults(chosen, true), { ...chosen, rebuild: true }); // the sharp picture from fewer pixels is newer than v4.8
-  assert.equal(firstDefaults({ rebuild: false }, true).rebuild, false);
+  assert.deepEqual(firstDefaults(chosen, true), { v37: 1, vtc2: 1, v510: 1, v511: 1, footTwo: true, steerMode: 'buttons', pedals: 'buttons' }); // but for the camera HIGH, which is gone
   assert.equal(firstDefaults({ v37: 1, vtc2: 1, footTwo: true }, true).footTwo, false); // two bars came as the default: everybody gets one bar once
-  assert.deepEqual([firstDefaults({}, true).camDr, firstDefaults({}, false).camDr, firstDefaults({ vtc2: 1, camDr: 2 }, true).camDr], [4, 0, 2]); // Close Chase in Drift, on phones, unless another one was picked
+  assert.deepEqual([firstDefaults({}, true).camDr, firstDefaults({}, false).camDr, firstDefaults({ vtc2: 1, camDr: 3 }, true).camDr], [4, 0, 3]); // Close Chase in Drift, on phones, unless another one was picked
   const page = { navigator: { maxTouchPoints: 0 } };
   assert.deepEqual([wantsTouch({}, page), wantsTouch({ touchMode: 'on' }, page), wantsTouch({ touchMode: 'off' }, { navigator: { maxTouchPoints: 5 } })], [false, true, false]);
 });

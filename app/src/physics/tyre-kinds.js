@@ -17,14 +17,13 @@ export const KINDS = {
   a055: { lug: 0.0032, hollow: 0.06 },    // after the Yokohama ADVAN A055: 4/32 inch, nearly a slick
 };
 
-/** Which of KINDS a car wears: the one from the SHOP, or what it came with. */
+/** Which of KINDS a car wears: the part that is fitted, or what it came with. */
 export const wornBy = (sim, car) => kitOf(sim, car).tread || (car.kind === 'truck' || car.kind === 'suv' ? 'dirt' : 'road');
 
 /** The car's own size changes nothing. */
 export const AS_SOLD = Object.freeze({ tall: [1, 1], wide: [1, 1], rim: [1, 1], kg: 0, nose: 0 });
 /** The tyres that are on the car against those it came with, front and rear: how tall, how wide, on how large a rim, and how many kg more all four weigh with their rims (nose: of that in front). The driving only counts this difference, so a car as it comes keeps its published figures. */
 export function sizeOn(sim, car) {
-  if (sim.as48) return AS_SOLD;
   const { stock, now } = sizesOf(car.id, car.pkg?.mesh?.wheels || [], lookOf(sim, car));
   if (stock === now) return AS_SOLD;
   const both = f => [f(now.front) / f(stock.front), f(now.back) / f(stock.back)];

@@ -1,6 +1,6 @@
 # Tandem: the other car
 
-In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car drives ahead. *One, you lead*: it follows the player as close to the door as it can. The drive mode is `tandem` for both; `save.gm.chased` says which one it is.
+In Drift, OPPONENTS offers three kinds of run. *One, you chase*: the other car drives ahead. *One, you lead*: it follows the player as close to the door as it can. *Your kept lap*: a lap that the player drove and kept leads (below). The drive mode is `tandem` for all; `save.gm.chased` and `save.gm.taped` say which one it is.
 
 ## Where things are
 
@@ -14,8 +14,31 @@ In Drift, OPPONENTS offers two kinds of run. *One, you chase*: the other car dri
 | `modes/drift-limits.js` | what a sliding car can do at an angle, for those plans |
 | `modes/lead.js` | what the driver of a lead car wants |
 | `modes/chase.js` | what the driver of a chase car wants |
-| `modes/tandem.js` | v4.8's lead car on its rail, only for the recordings (`as48`), and the list of courses |
+| `modes/tandem.js` | the list of courses, and the way in |
 | `test/tandem-run.js`, `test/stand-in.js`, `test/drifter.js` | runs without a screen, and who sits in the player's seat in them |
+
+## Your own lap as the lead car
+
+Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem (not a ghost necessarily) - Obviously the car won't be able to be pushed off it's course it'll have to be absolute, but that might be the best way to learn to follow". It stands beside the other two kinds and replaces neither.
+
+| File | What |
+|---|---|
+| `physics/tape.js` | records every run in Drift on the tandem courses, 20 times a second: place, heading, front wheels, steering, gas, brake, handbrake, clutch. The last 20 minutes of a run, in memory only |
+| `modes/tape-lap.js` | cuts laps at the line, closes one into a loop, turns it into text and back, and says what of the save belongs to the car |
+| `modes/taped.js` | the lead car |
+| `core/laps.js` | the storage: `frd_next_lap\|track\|id`, apart from the save. 5 laps on a track, 30 in all (`HERE`, `ALL`); the oldest makes room, which the page says before |
+| `keeping.js`, `ui/keep-page.js` | KEEP A LAP in the pause menu and after a run, CHASE IT |
+
+- **Absolute, but a real car.** It is `second-car.js` on the player's physics, fed with the steering and pedals of that lap, so wheelspin, smoke, springs, tire marks and brake lamps come by themselves. After every step it is put where it was on the lap (`driveTaped()`). So neither a hit nor a later change of tires or grip moves it. In a hit it weighs ten million times as much as the player (`WALL`), so only they are pushed.
+- **Its own car.** Tune, parts, look and paint are kept with the lap (`setOf()`, `saveWith()`), whatever the player drives now. If they have deleted that car of their own since, the one they drive leads.
+- **A loop.** The run is recorded on past the line, so the car passed the same places twice, at the start and at the end of the lap. `seam()` looks up to 15 s before and after the line for the 2 s in which both passes are most alike (no more than 7 m, 50 degrees and half the speed apart), and `closed()` goes from one over to the other there. A first lap from a standstill needs a few seconds past the line for that; until then the page says so. A lap with RECOVER in it is not offered.
+- **From a standstill.** Both line up as with the other lead car. It pulls away on the way of the lap with 85% of its grip until it is as fast as the lap was there, and turns into the slide as it gets faster (`k`). After RECOVER it lines up 8 m in front of the player and waits for them.
+- **It waits for nobody.** When it is 60 m ahead for 4 s the player is told about RECOVER. If it comes round from behind it drives through the player without touching (`through`), or it would push a car that has spun off the road like a wall.
+- **Size.** 12 bytes for each sample, 16 letters in the storage: 19,200 letters for a minute. Places are exact to 2 mm.
+- No clock, whatever the time of Drift says, so nothing of it goes to the online boards.
+- Not there: laps on tracks without tandem, mountain roads and the player's own tracks; names for laps; sound of the lead car (no other car in the game has one).
+
+Our own choices: 5 and 30 laps, 20 samples a second, the 85%, and that the page offers the lap without a spin that was sideways the longest. After a change: `node --test app/test/taped.test.js app/test/tandem.test.js`, `node tools/drive-next.mjs taped`.
 
 ## What was wrong
 
@@ -136,6 +159,8 @@ It leaves 0.15 to 0.35 s after GO. Its pace follows the gap slowly (1.5 s), so n
 - **A player who crosses the road**, rolls back or drives on a part of the course beside this one: `wayOut()` looks two seconds ahead at six ways (on or braking, straight or to a side) and takes the one that leaves most room.
 
 ## Results
+
+Fairlane, Ridge Run and Tsukuba are no tandem courses since Dec 31, the tables below are from before.
 
 `node tools/tandem-bot.mjs`, 40 s a run in the Mustang on all 15 courses, Dec 30, with the tires' real grip and the steering wheel that may be let go (`docs/suspension.md`):
 

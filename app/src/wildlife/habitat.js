@@ -29,7 +29,7 @@ function onTrail(land) {
 }
 const PLACES = { // tracks without a map of what grows: the same everywhere, only squirrels need trees close by. None where a few pines stand far from the track in dry, open country
   offroad: { deer: 0.5, coat: 'mule', squirrel: 0 }, dirttest: { deer: 0.3, coat: 'white', squirrel: 0 }, proving: { deer: 0.3, coat: 'mule', squirrel: 0 },
-  rocktrail: { deer: 0.2, coat: 'mule', squirrel: 0 }, river: { deer: 0.8, coat: 'white', squirrel: 0.7 }, endlessdunes: { deer: 0, coat: 'white', squirrel: 0 },
+  endlessdunes: { deer: 0, coat: 'white', squirrel: 0 },
 }, OWN = { deer: 0.5, coat: 'white', squirrel: 0.6 };
 
 /** T: sim.track. key: its id. trees: what buildWorld() planted, for tracks that end. ground(x, y, z): height of the drawn ground in game units, or nothing. */

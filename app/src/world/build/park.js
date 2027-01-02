@@ -13,11 +13,13 @@ export { SQUARES } from '../../../data/park-squares.js';
 import { waymarks } from './waymarks.js';
 import { trailMark } from '../trail-marks.js';
 import { buildRidge, floorOf, FROM, trailOf, whiten } from './ridge.js';
+import { inRiver } from '../../physics/river.js';
+import { buildRiver, shoreLook } from './river.js';
 import { sandstone } from './rock-trail.js';
 
 const METRE = 10.17, CAMP = [560, 706, 74, 40]; // CAMP: middle and half its size, metres
 const GRASS = [0.33, 0.42, 0.18], DRY = [0.55, 0.52, 0.28], FLOOR = [0.27, 0.26, 0.15], EARTH = [0.5, 0.39, 0.26], SAND = [0.74, 0.55, 0.4], GRANITE = [0.6, 0.585, 0.56], DARK = [0.42, 0.41, 0.39], BASALT = [0.41, 0.4, 0.385], ANDESITE = [0.435, 0.42, 0.4]; // the Cascades are dark volcanic rock; anything lighter counts as snow there, see photo-shader.js
-const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SOUP = [0.12, 0.08, 0.05], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
+const MUD = [0.2, 0.14, 0.09], SLOP = [0.15, 0.1, 0.063], SOUP = [0.12, 0.08, 0.05], SHORE = [0.36, 0.3, 0.2], BED = [0.4, 0.37, 0.28], GRAVEL = [0.6, 0.55, 0.46], WOOD = [0.4, 0.28, 0.17], WHITE = [0.93, 0.92, 0.88], WASHED = [0.56, 0.36, 0.25], DUNE = [0.86, 0.76, 0.59], SAGE = [0.42, 0.47, 0.34], JUNIPER = [0.27, 0.32, 0.18];
 const LAB = { dirt: [0.45, 0.33, 0.21], gravel: [0.58, 0.56, 0.53], firm: [0.76, 0.63, 0.45], sugar: [0.9, 0.83, 0.7], mud: MUD, bog: SLOP, shallow: MUD }, PAD = [0.52, 0.45, 0.35]; // the strips of the Surface Lab, and the ground between them
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), times = (c, k) => c.map(v => v * k), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const screen = text => [1, 3, 5].map(i => parseInt(text.slice(i, i + 2), 16) / 255);
@@ -44,6 +46,8 @@ export function parkLook(park, px, pz, high, flat) {
   if (on?.rock && rocky < 0.5) colour = mix(colour, mix(red > 0.5 ? times(SAND, 0.75) : x > FROM ? ANDESITE : GRANITE, x > FROM ? times(DARK, 0.72) : DARK, 0.7 - 0.6 * on.id), on.rock * 0.9);
   if (on?.face && rocky < 0.5 && p.d < p.trail.half + 3) colour = mix(colour, east ? [0.25, 0.18, 0.12] : [0.36, 0.22, 0.16], on.face * (on.worn ? 0.95 : 0.75));
   if (on?.mud) colour = mix(colour, SLOP, on.mud);
+  if (on?.earth) colour = mix(colour, WASHED, 0.85 * on.earth * (1 - on.rock)); // over the last climb of the Sandstone Trail
+  if (inRiver(x, z)) colour = shoreLook(colour, x, z, p.trail && p.d < p.trail.half);
   if (east && !(on?.mud > 0.5)) colour = whiten(colour, park, x, z, p, on);
   const lab = inLab(x, z);
   if (lab > 0) {
@@ -102,6 +106,7 @@ export function buildPark(X) {
   for (const [s, turn, side] of [[62, 0, 1], [98, Math.PI, -1]]) { const [x, z, way] = park.placeAt('meadow', s, side * (meadow.half + 1.8)); boards.push(board(X, x, z, way + turn, ["SAND DUNES AND HELL'S GATE", turn ? 'NEXT LEFT, SOUTH ROAD' : 'NEXT RIGHT, SOUTH ROAD'], 0.8)); }
 
   lab(X, boards, ground);
+  buildRiver(X, ground, far);
   plants(X, { ground, far, dry });
   buildRidge(X, { boards, far: (x, z) => { const { trail, d } = park.near(x, z); return trail ? d - trail.half : 99; }, trunk: (x, z, way, r) => { X.trees.push({ x: x * METRE, y: ground(x * METRE, z * METRE) - 1, z: z * METRE, set: 'cascades', kind: 'oldfir', tall: 34 * METRE, turn: r * 40, tint: [1.12, 1.12, 1.06, 0], bush: false }); X.trunks.push([x * METRE, z * METRE, r * METRE]); } });
   camp(X, boards);

@@ -1,6 +1,7 @@
 // The BBS RS: a mesh of thin crossing spokes, a waffle plate with two rings of small pockets around a hexagonal nut, and a polished lip held by gold bolts. Our own shape, measured in photos of a 17 x 8.5 +13: docs/wheels.md.
 // No three.js here. Millimetres and directions as in te37.js.
-import { TAU, Skin, barrel, bolted, disc, outside, printed, start, studs, valve, window } from './kit.js';
+import { FROM } from './brake-room.js';
+import { TAU, Skin, barrel, bolted, clear, disc, outside, printed, shallow, start, studs, valve, window } from './kit.js';
 
 const { hypot, max, min, round } = Math;
 const CROSSINGS = 17; // spokes that fork towards the rim
@@ -11,8 +12,8 @@ const OUTER = [[0.592, 0], [0.592, 0.8], [0.57, 2.6], [0.502, 6.8, 0.02], [0.472
 const HIGH = 56; // mm: how far the ring of bolts stands before the mounting face; the lip takes up the rest
 
 export function bbsrs(size) {
-  const o = start(size), { R, z, pad, total, seg, fine, car, paint, lip, dark, stickers } = o, gold = new Skin(), rb = R - 59.4, sunk = max(16, pad - HIGH), r0 = 0.29 * rb, r1 = 0.952 * rb;
-  const front = (x, y) => sunk + 2.6 + 5 * min(1, max(0, (0.93 * rb - hypot(x, y)) / (0.4 * rb))), back = (x, y) => { const r = hypot(x, y); return min(pad - 1, front(x, y) + (r < 0.6 * rb ? 30 : 17)); };
+  const o = start(size), { R, z, pad, total, seg, fine, car, paint, lip, dark, stickers } = o, gold = new Skin(), { room } = o, rb = R - 59.4, r0 = 0.29 * rb, r1 = 0.952 * rb, sunk = max(4, min(max(16, pad - HIGH), shallow(room, FROM, r1, r => (r < 0.6 * rb ? 29 : 20))));
+  const face = (x, y) => sunk + 2.6 + 5 * min(1, max(0, (0.93 * rb - hypot(x, y)) / (0.4 * rb))), [front, back] = clear(face, (x, y) => min(pad - 1, face(x, y) + (hypot(x, y) < 0.6 * rb ? 30 : 17)), room, { thin: 12 });
   const step = fine > 0.6 ? 4 : 12, line = list => window(list.map(([r, a, q]) => (q === undefined ? [r * rb, a] : [r * rb, a, q * rb])), step), pocket = () => 4.4;
   disc(paint, { n: CROSSINGS, r0, r1, front, back, z, fine, bare: car && fine <= 0.6, step: fine > 0.6 ? 7 : 20, turned: TAU / 4, openings: [
     { at: 0, line: line(OUTER), soft: 0.7, floor: pocket }, { at: 0, line: line(TRIANGLE), soft: 0.8 },
@@ -33,7 +34,7 @@ export function bbsrs(size) {
   const bolts = 2 * round(TAU * rb / 32.2 / 2);
   studs(gold, { n: bolts, r: rb, h: z(sunk), sides: fine > 0.6 ? 12 : 6, turned: TAU / bolts / 2, section: [[6.4, -0.2], [6.3, 1.4], [4.8, 1.8], [4.7, 6.2], [3.7, 7], [2.4, 7.1], [2, 6.2], [0.01, 6.2]].filter((_, k) => fine > 0.6 || k % 2 === 1 || k === 0) });
   bolted(lip, { R, z, to: [r1 + 1, sunk], seg, fine, car });
-  barrel(paint, { R, z, total, seg: seg(72), steps: 1, from: [[R - 0.935 * rb, sunk + 6], [R - 0.94 * rb, sunk + 20], [40, sunk + 24], [30, sunk + 40], [26, sunk + 54]].filter(([, y]) => y < total - 22) });
+  barrel(paint, { R, z, total, room, seg: seg(72), steps: 1, from: [[R - 0.935 * rb, sunk + 6], [R - 0.94 * rb, sunk + 20], [40, sunk + 24], [30, sunk + 40], [26, sunk + 54]].filter(([, y]) => y < total - 22) });
   if (!car) outside(lip, { R, z, total, seg: seg(96) });
   valve(dark, { at: [R - 25.6, max(13, min(sunk - 6, 24))], axis: [0, 0.94, 0.34], z, seg, long: 0.6 });
   return { ...o, more: [['metal', gold, [0.83, 0.58, 0.2]]], shape: { hub: pad - sunk, sunk, rim: 'pieces' }, pad: size.et, P: 0.45 * rb };

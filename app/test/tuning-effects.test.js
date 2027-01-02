@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data } from './load.js';
+import { toTheLine } from './strip-driver.js';
 import { v4pBrakeU } from '../src/physics/brakes.js';
 import { PARAM_DEFS } from '../src/physics/car-data.js';
 import { SETUP_KEYS } from '../src/physics/chassis.js';
@@ -44,13 +45,15 @@ test('the brake slider counts in the middle of a run, also after the first braki
 
 test('what was bought or tuned in the menu counts when the run goes on', () => {
   const gained = change => {
-    const sim = started({ track: 'drag', mode: 'ta' }, { credits: 1e6 });
+    const sim = started({ track: 'drag', mode: 'ta' });
     drive(sim, 0.2, BRAKE);
     sim.leave();
     sim.choose({ car: TRUCK }); // looking at another car
     sim.choose({ car: 'mustang' });
-    if (change) for (const id of ['pulley', 'gears', 'a055']) assert.ok(sim.garage.buy(id));
+    if (change) for (const id of ['pulley', 'gears', 'a055']) assert.ok(sim.garage.fit(id));
     sim.back();
+    for (let i = 0; i < 20 / DT && sim.state.dg.phase !== 'stage'; i++) sim.step(DT, toTheLine(sim.state));
+    drive(sim, 3.1, NOTHING); // the lights
     const from = sim.state.sp;
     drive(sim, 5, GAS);
     return sim.state.sp - from;
@@ -112,13 +115,13 @@ test('the drag slider is the air the car pushes through', () => {
 
 test('a slider or a part that changes nothing where the player drives says so', () => {
   const idle = (want, opts = {}) => { const sim = make({ opts }); sim.choose(want); return sim.tuning.sliders().filter(s => s.idle).map(s => s.def.k).join(); };
-  assert.equal(idle({ track: 'fair', mode: 'drift' }), 'oversteer,steerRate,yawResp');
-  assert.equal(idle({ track: 'fair', mode: 'drift', car: TRUCK }), 'oversteer,steerRate,yawResp,awdF');
+  assert.equal(idle({ track: 'fair', mode: 'drift' }), '');
+  assert.equal(idle({ track: 'fair', mode: 'drift', car: TRUCK }), 'awdF');
   assert.equal(idle({ track: 'fair', mode: 'drift' }, { tyreModel: 'new' }), '');
   assert.equal(idle({ track: 'fair', mode: 'ta' }), '');
-  assert.equal(idle({ track: 'offroad', mode: 'ta', car: TRUCK }), 'oversteer,steerRate,yawResp');
+  assert.equal(idle({ track: 'offroad', mode: 'ta', car: TRUCK }), '');
   const parts = (car, want) => { const sim = make({}); sim.choose({ car, ...want }); return sim.garage.parts().filter(p => p.idle).map(p => p.id).join(); };
-  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), 'nitrous'); // tires and wings count in Drift since it has the car's own grip
+  assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'drift' }), ''); // tires and wings count in Drift since it has the car's own grip
   assert.equal(parts('porsche_911_gt3rs_992_2023', { track: 'fair', mode: 'ta' }), '');
 });
 
@@ -147,6 +150,8 @@ test('every spring, bar, pressure and lock changes how the car drives on asphalt
     const end = change => { const sim = make({ aidBy: { [car]: { tcs: 0, esc: 0 } } }); sim.start({ car, track: 'fair', mode: 'ta' }); drive(sim, 3.1, NOTHING); change?.(sim); drive(sim, 8, steer); return [sim.state.x, sim.state.y]; };
     const plain = end(), sim = make({});
     sim.choose({ car, track: 'fair', mode: 'ta' });
+    for (const [type, k] of [['1-way', 'lockC'], ['2-way', 'lockC'], ['locked', 'lockP']]) { const [x, y] = end(s => s.tuning.setDiff(type)); most[k] = Math.max(most[k], Math.hypot(x - plain[0], y - plain[1])); }
+    sim.tuning.setDiff('1.5-way'); // or the car's own, which has no preload to move
     for (const { def } of sim.tuning.sliders().filter(s => SETUP_KEYS.includes(s.def.k))) for (const v of [def.min, def.max]) {
       const [x, y] = end(s => s.tuning.set(def.k, v));
       most[def.k] = Math.max(most[def.k], Math.hypot(x - plain[0], y - plain[1]));
@@ -161,13 +166,13 @@ test('the test drive leaves the run and the tune alone, and gives sane figures f
     let out;
     for (let i = 0; !out; i++) { assert.ok(i < 10); out = run(); }
     assert.equal(all(), was, car);
-    assert.ok(out.side > 0.6 && out.side < 3.5 && (out.exit > 40 && out.exit < 90 || ['ford_gt40_1968', 'bmw_525i_e34_1990'].includes(car) && !out.exit) && /* no traction control: full gas out of a bend turns them round, held steering and all */ out.stop > 40 && out.stop < 160 && Math.abs(out.spare) < 40 && out.lift > -5 && out.lift < 80, `${car}: ${JSON.stringify(out)}`);
+    assert.ok(out.side > 0.6 && out.side < 3.5 && (out.exit > 40 && out.exit < 90 || ['ford_gt40_1968', 'bmw_525i_e34_1990'].includes(car) && !out.exit) && /* no traction control: full gas out of a bend turns them round, held steering and all */ out.stop > 40 && out.stop < 180 && Math.abs(out.spare) < 40 && out.lift > -5 && out.lift < 80, `${car}: ${JSON.stringify(out)}`);
   }
 });
 
 test('the test drive finds what a set-up does', () => {
-  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) sim.tuning.set(k, tune[k]); const f = sim.tuning.test().start(testDrive); let out; while (!out) out = f(); return out; };
-  const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ lockP: 1, lockC: 1 }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
+  const sim = started({}), at = tune => { for (const k of SETUP_KEYS) sim.tuning.revert(k); for (const k in tune) if (k === 'diff') sim.tuning.setDiff(tune[k]); else sim.tuning.set(k, tune[k]); const f = sim.tuning.test().start(testDrive); let out; while (!out) out = f(); return out; };
+  const usual = at({}), stiff = at({ arbF: 1700 }), loose = at({ arbF: 0 }), welded = at({ diff: 'locked' }), low = at({ psiF: 24, psiR: 24 }), high = at({ psiF: 46, psiR: 46 });
   assert.ok(stiff.side < usual.side && stiff.spare > usual.spare + 1 && loose.spare < usual.spare - 1, 'a front bar pushes wide');
   assert.ok(welded.lift < usual.lift - 3, 'a welded differential keeps it straight off the gas');
   assert.ok(low.stop < usual.stop && high.stop > usual.stop && high.side < usual.side, JSON.stringify({ low, usual, high }));

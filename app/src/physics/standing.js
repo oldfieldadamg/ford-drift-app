@@ -15,11 +15,11 @@ export function slicesOf([x, z, hx, hz, ry], n, off = 0) {
 
 /** R: the collider file. list, add(o, r): all solid things and how to put one on the map. */
 export function hang(sim, T, R, list, add) {
-  const on = !sim.as48, rows = new Map(), boxes = new Map(), rounds = new Map(), own = [], fell = on && R.fell;
+  const rows = new Map(), boxes = new Map(), rounds = new Map(), own = [], fell = R.fell;
   T.breaks = [];
   const stand = (kind, more) => { const L = { kind, hold: KINDS[kind].hold, worn: 0, gone: false, ...more }; T.breaks.push(L); return L; };
   const solid = (o, r) => { list.push(o); add(o, r); return o; };
-  if (on) for (const l of looseOf(R)) {
+  for (const l of looseOf(R)) {
     if (isRow(l)) { rows.set(l[1], l); continue; }
     const [kind, x, y, yaw, hx, hz, h, b = [], c = [], thing] = l, L = stand(kind, { x, y, yaw, hx, hz, h, thing });
     for (const n of b) boxes.set(n, L);
@@ -34,7 +34,7 @@ export function hang(sim, T, R, list, add) {
       if (row) {
         const [kind, , many, off, deep, h, stays = []] = row, seen = slicesOf(box, many, off);
         slicesOf(box, many).forEach((p, k) => solid({ t: 1, ...p, concrete: false, ...(!stays.includes(k) && { loose: stand(kind, { x: seen[k].x, y: seen[k].z, yaw: p.ry, hx: p.hx, hz: deep, h, off }) }) }, Math.hypot(p.hx, hz)));
-      } else if (on && T.circuit && hx > LONG && hz < 60) for (const p of slicesOf(box, Math.ceil(hx / PIECE))) solid({ t: 1, ...p, concrete }, Math.hypot(p.hx, hz));
+      } else if (T.circuit && hx > LONG && hz < 60) for (const p of slicesOf(box, Math.ceil(hx / PIECE))) solid({ t: 1, ...p, concrete }, Math.hypot(p.hx, hz));
       else return false;
       return true;
     },

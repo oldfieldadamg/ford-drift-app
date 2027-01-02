@@ -77,7 +77,7 @@ export function createTrailer(light) {
     },
     /** t: as in settle(), or nothing where it only stands. dirt: is it to be seen? */
     update(pose, braking, t, dirt, dt = 0) {
-      car.update(pose, { lock: 0, hand: false, boosting: false, braking, cgHeight: 5, inside: false, open: false });
+      car.update(pose, { lock: 0, hand: false, braking, cgHeight: 5, inside: false, open: false });
       kinds.grime.update(dirt && t?.dirt?.grime, car.inner, car.wheels.slice(0, 2), dt, t?.dirt?.middle); // not its spare
     },
     /** For the ground around it: { x, y, a: where its rear bumper is, len, wid }. */

@@ -1,13 +1,14 @@
-// The cars of the garage that drive in Woodward's traffic: app/data/traffic/<id>.bin and .json from app/data/models/ and models-small/, with the simple shapes made as those of the everyday cars (less.mjs). The ones in models-small/ look torn from the side, in a race one hardly sees that.
+// The cars of the garage that drive in Woodward's traffic: app/data/traffic/<id>.bin and .json from app/data/models/ and models-small/, with the simple shapes made as those of the everyday cars (less.mjs). The ones in models-small/ have more triangles than a street full of cars can take.
 //   node --max-old-space-size=6000 tools/traffic/ours.mjs [id ...]     after a change to one of these models, 10 s a car; then bake.mjs and bodies.mjs
 import fs from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { packParts, readPart } from '../../app/src/core/model.js';
-import { far, outside } from '../../app/src/core/simple-model.js';
+import { far } from '../../app/src/core/simple-model.js';
 import { lightOf } from '../car-light.mjs';
 import { METAL, PAINT, PLAIN, assemble } from '../detailed-car.mjs';
 import { less } from './less.mjs';
+import { outside } from './outside.mjs';
 import { plates, together, wheel } from './round.mjs';
 
 const OURS = ['mustang', 'ford_mustang_mach1_2021', 'f150_raptor_r', 'ford_bronco_4dr_2022', 'chevrolet_corvette_c8', 'bmw_525i_e34_1990'], data = new URL('../../app/data/', import.meta.url);

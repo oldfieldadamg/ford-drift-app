@@ -66,10 +66,6 @@ test('a parked car is shoved, not broken', () => {
   const { c, L, lost } = ram({ track: 'tsukuba', kind: 'car', mph: 35, seconds: 3 }), p = c.props.find(q => q.home === L);
   assert.ok(p && !p.broken && Math.hypot(p.x - L.x, p.y - L.y) > METRE * 0.5 && lost > 8, `${lost.toFixed(1)} mph lost`);
 });
-test('the recordings of v4.8 know nothing of it', () => {
-  const sim = createSim({ ...data, as48: true, random: () => 0.4 }); sim.start({ car: 'mustang', track: 'haruna', mode: 'drift' });
-  assert.equal(sim.track.breaks.length, 0); assert.ok(sim.track.colL.every(o => !o.loose));
-});
 test('the pieces of a thing are the whole thing', () => {
   const tri = (a, b, c) => [a, b, c].flatMap(p => [...p, 0, 0, 1, 200, 100, 50, 0, 0]), points = [...tri([-9, 0, 0], [9, 0, 0], [9, 8, 0]), ...tri([-9, 0, 0], [9, 8, 0], [-9, 8, 0])];
   const area = list => { let v = 0; for (let i = 0; i < list.length; i += 33) { const u = [0, 1, 2].map(k => list[i + 11 + k] - list[i + k]), w = [0, 1, 2].map(k => list[i + 22 + k] - list[i + k]); v += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; } return v; };

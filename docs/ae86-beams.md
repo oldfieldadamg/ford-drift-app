@@ -21,21 +21,21 @@ Made by Adam with Claude in Blender (`1987_toyota_ae86_trueno_coupe_beams.glb`, 
 
 Compared with [a 1987 Sprinter Trueno GT at Cars & Bids](https://carsandbids.com/auctions/3LeAoZYy/1987-toyota-sprinter-trueno-gt), 20 photos of its cabin, only looked at. Dash, doors and console are nearly black vinyl with a grain, the upper door panels a salt-and-pepper tweed, the carpet black, the roof lining beige-grey. Different on purpose, because Adam's file has it so: left-hand drive, checkered mats, striped seats with a thin blue line, a deep wheel with blue bolts, silver door handles.
 
-Gauges: `cockpit/gauge-beams.js`, drawn after the file's own cluster: tachometer to 8 with red from 7,500, speedometer to 130 mph (the car reaches 138, the hand then stands a little past the end), fuel, water, oil. Those three and the mileage stand still, the game has no such numbers.
+Gauges: `cockpit/gauge-beams.js`, drawn after the file's own cluster: tachometer to 9 with red from 8,200 (the file's: to 8 with red from 7,500, too short since the limit went up), speedometer to 130 mph (the car reaches 141, the hand then stands a little past the end), fuel, water, oil. Those three and the mileage stand still, the game has no such numbers.
 
 ## Figures
 
 | | In the game | Where from |
 |---|---|---|
 | Engine | 1,998 cc, 86 x 86 mm, 11.5 to 1, 210 PS at 7,600, 216 Nm at 6,400 | the Altezza RS200, [goo-net](https://www.goo-net-exchange.com/catalog/TOYOTA__ALTEZZA/1009948/) |
-| Limiter | 7,700 rpm | [projectjdm](https://projectjdm.org/blog/engine-3s-ge-beams-deep-dive) |
+| Limiter | 8,200 rpm | Adam, Jan 1, 2027: "Raise beams ae86 redline to 8200rpm". The Altezza's is 7,700 ([projectjdm](https://projectjdm.org/blog/engine-3s-ge-beams-deep-dive)), so this stands for an engine computer of its own. Power stays 207 hp and the pull below 7,700 stays as it was (`peak` in `drivetrain.js`); each gear goes 6% further, 2nd to 59 mph, 3rd to 86 |
 | With 45 mm throttle bodies | 200 hp on a dyno in another AE86, so 207 hp was kept | [Cyrious Garageworks](https://www.cyriousgarageworks.com/swapped-beams-3sge-ae86/2/) |
 | Gears | 3.874, 2.175, 1.484, 1.223, 1, 0.869 (J160), final drive 4.3 | goo-net; the final drive is Adam's |
 | Size | 4,217 x 1,644 x 1,338 mm, wheelbase 2,400, track 1,415 and 1,406 | the file |
 | Wheels | RS Watanabe 14 x 8, offset -3, 195/60R14. An inch wider than the tire's maker allows (5.5 to 7), so the rim stands out a little, in the file too | the file |
 
-**Estimates**, because no magazine tested such a car: 985 kg (coupes weighed [about 925 to 940](https://www.ae86drivingclub.com.au/forums/archive/index.php/t-8614.html), the engine and gearbox add to it), 54% in front, 0-60 mph in 5.7 s, quarter mile 14.2 s, top speed 138 mph, 0.85 g and 140 ft from 60 mph as the hatch on the same tires, clutch-type differential, noise in the cabin.
+**Estimates**, because no magazine tested such a car: 985 kg (coupes weighed [about 925 to 940](https://www.ae86drivingclub.com.au/forums/archive/index.php/t-8614.html), the engine and gearbox add to it), 54% in front, 0-60 mph in 5.7 s, quarter mile 14.2 s, top speed 141 mph (where the air holds it; 6th would go to 147), 0.85 g and 140 ft from 60 mph as the hatch on the same tires, clutch-type differential, noise in the cabin.
 
 No ABS, no traction or stability control, as in the hatch.
 
-Parts in the SHOP and their sources: `docs/parts.md`. Sound: `docs/engine-sound.md`.
+Parts and their sources: `docs/parts.md`. Sound: `docs/engine-sound.md`.

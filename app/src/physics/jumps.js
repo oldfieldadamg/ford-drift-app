@@ -1,5 +1,5 @@
 // The car on its suspension over hills, ramps, bumps and jumps: a body on four wheels, each with a spring, a shock, end stops and a tyre, and an anti-roll bar on each axle.
-// Every wheel leaves the ground by itself, its spring stretches, and in the air the body keeps the turn it had. v4.8 lifted the whole car at once, later and with an extra kick (still in step.js, for the recordings).
+// Every wheel leaves the ground by itself, its spring stretches, and in the air the body keeps the turn it had.
 // On dirt the tyres (dirt.js) push the body about, and get their grip from the load each wheel carries here.
 // Forces and masses are per unit of the car's mass. Wheels: 0 front right, 1 front left, 2 back right, 3 back left, as in tyres-sim.js.
 import { WR } from './car-data.js';
@@ -137,7 +137,7 @@ export function jumpStep(sim, c, T, dt, { len, wid }, ca, sa, vf, beta, push) {
   const down = wheels.findIndex(a => a.gap <= UP);
   if (c.air && down >= 0) land(sim, c, Math.max(0, fall[down]) * clamp(+sim.save.opts.jLand || 1, 0.2, 3), sim.P.bodyK || 1, beta);
   else if (!c.air && wheels.every(a => a.gap > FLYING)) { c.air = true; c.airT = 0; v26TakeOff(c, beta); }
-  if (c === sim.G && sim.mode === 'play' && !sim.as48) pressed(sim, c, over_, on, LANDS.takes.jumps, down_);
+  if (c === sim.G && sim.mode === 'play') pressed(sim, c, over_, on, LANDS.takes.jumps, down_);
   c.parked = false;
   if (c.air) { c.airT += dt; c.maxAir = Math.max(c.maxAir || 0, c.airT); }
   else {

@@ -42,19 +42,20 @@ function v28PropList(sim,T){
  T._props=out.slice(0,160);return T._props;
 }
 /** The same with the cones of a judged drift course in place of those at every apex: one at each inner clip, one at either end of an outside zone, and 3, 2, 1 on the way to a run's start line. */
-function judgedProps(sim,T,{line:L,zones,runs}){
- if(T._judgedProps)return T._judgedProps;
+function judgedProps(sim,T,layout){
+ if(layout.props)return layout.props;
+ const {line:L,zones,runs}=layout;
  const out=v28PropList(sim,T).filter(p=>!p.apex),cone=(q,side,aside)=>{const i=L.id(Math.round(q)),off=side>0?L.edges.hi[i]+aside:L.edges.lo[i]-aside,x=T.pts[i][0]+T.nrm[i][0]*off,y=T.pts[i][1]+T.nrm[i][1]*off;
   if(!T.colG||![0,-1,1].some(a=>[0,-1,1].some(b=>(T.colG.get((Math.floor(x/T.colC)+a)+','+(Math.floor(y/T.colC)+b))||[]).some(k=>v27Contact(k,x,y,7)))))if(!(T._walls&&v30WallHit(T,x,0,y))&&!out.some(p=>(p.x-x)**2+(p.y-y)**2<64))out.push({t:'cone',x,y,ry:q});};
  for(const z of zones)if(z.kind==='o'){cone(z.a,z.side,7);cone(z.b,z.side,7);}else cone((z.a+z.b)/2,z.side,z.kind==='i'?5:8);
  for(const r of runs)for(const k of [3,2,1]){const q=r.a-k*13*M/L.spc,side=-(r.zones[0]?.side||1);if(!T.open||q>4)for(let j=0;j<k;j++)cone(q-j*1.1*M/L.spc,side,9);}
- return T._judgedProps=out;
+ return layout.props=out;
 }
 export function v28Start(sim,c,T){
  c.props=[];
- if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T).filter(p=>c.plain?p.t!=='cone':sim.as48||!p.apex||c.gm!=='drift'||sim.save.opts.zones!==false)).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
+ if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T).filter(p=>c.plain?p.t!=='cone':!p.apex||c.gm!=='drift')).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
  if(T._cap)T._cap.forEach(q=>c.props.push(v28Inst(q.D,'cap',q.x,q.y,0,q.yb)));
- if(!sim.as48){standAgain(T,c);T.mass=sim.P.mass;}
+ standAgain(T,c);T.mass=sim.P.mass;
 }
 function v28Inst(D,t,x,y,ry,yb){return {D,t,x,y,vx:0,vy:0,ry,yb,w:0,tilt:0,tv:0,dir:0,spin:0,hit:false,fallen:false};}
 function v28Box(p){const D=p.D,a=p.yb;return {t:1,x:p.x,z:p.y,hx:D.hx,hz:D.hz,c:Math.cos(a),s:Math.sin(a)};}
@@ -69,8 +70,8 @@ function v28HitCar(sim,o,p,player,c,T){ // one car (player or bot) against one o
   else{const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy);pen=r+D.r-d;if(pen<=0)continue;nx=d>1e-3?dx/d:1;ny=d>1e-3?dy/d:0;cx=px+nx*r;cy=py+ny*r;}
   const wp=mc/(mc+D.m),wc=D.m/(mc+D.m);p.x+=nx*pen*wp;p.y+=ny*pen*wp;o.x-=nx*pen*wc;o.y-=ny*pen*wc;
   const ox=cx-p.x,oy=cy-p.y,om=-p.w; // object point velocity (w is in the yaw sense, i.e. clockwise-positive)
-  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;if(player&&D.m>=40&&!sim.as48)strike(o,[o.vx,o.vy,av],-nx,-ny,rx,ry,box||{t:0,x:p.x,z:p.y,r:D.r},{kg:D.m,moves:[p.vx,p.vy]});
-  if(!sim.as48&&wreck&&(D.kind||D.snap)&&!wreck.SHOVED.has(D.kind)&&vn>12){p.dir=Math.atan2(ny,nx);if(wreck.wrecked(sim,player?c:sim.G,T,p,vn)){if(player&&!p.hit)c.propsHit=(c.propsHit||0)+1;p.hit=true;return Math.max(worst,vn*Math.min(1,D.m/400));}} // from here on it is one of the bodies of wreck.js
+  const pvx=p.vx-om*oy,pvy=p.vy+om*ox,av=o.av||0,cvx=o.vx-av*ry,cvy=o.vy+av*rx,vn=(cvx-pvx)*nx+(cvy-pvy)*ny;if(vn<=0)continue;if(player&&D.m>=40)strike(o,[o.vx,o.vy,av],-nx,-ny,rx,ry,box||{t:0,x:p.x,z:p.y,r:D.r},{kg:D.m,moves:[p.vx,p.vy]});
+  if(wreck&&(D.kind||D.snap)&&!wreck.SHOVED.has(D.kind)&&vn>12){p.dir=Math.atan2(ny,nx);if(wreck.wrecked(sim,player?c:sim.G,T,p,vn)){if(player&&!p.hit)c.propsHit=(c.propsHit||0)+1;p.hit=true;return Math.max(worst,vn*Math.min(1,D.m/400));}} // from here on it is one of the bodies of wreck.js
   const I=D.I||D.m*D.r*D.r*0.5,rn=ox*ny-oy*nx,j=(1+D.e)*vn/(1/mc+1/D.m+rn*rn/I);
   const jit=D.tip&&D.shape!=='b'?(sim.env.random()-.5)*vn*0.25:0;
   p.vx+=nx*j/D.m+jit;p.vy+=ny*j/D.m+jit;o.vx-=nx*j/mc;o.vy-=ny*j/mc;
@@ -86,7 +87,7 @@ export function v28PropsStep(sim,c,T,dt){
  const cars=[c].concat((c.bots||[]).filter(b=>!b.gone)),many=Math.min(cars.length,32);
  for(let k=0;k<many;k++){AT[k*2]=cars[k].x;AT[k*2+1]=cars[k].y;}
  for(let q=0;q<L.length;q++){const p=L[q],D=p.D;if(p.broken)continue;
-  if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),dec=D.mu&&!sim.as48?Math.max(0,sp-D.mu*ONE_G*dt):Math.max(0,sp*Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt)-(D.tip&&D.shape!=='b'?4:30)*dt);
+  if(p.vx||p.vy){p.x+=p.vx*dt;p.y+=p.vy*dt;const sp=Math.hypot(p.vx,p.vy),dec=D.mu?Math.max(0,sp-D.mu*ONE_G*dt):Math.max(0,sp*Math.exp(-(p.tilt>0.5?D.fr*1.8:D.fr)*dt)-(D.tip&&D.shape!=='b'?4:30)*dt);
    if(dec<2){p.vx=p.vy=0;}else{p.vx*=dec/sp;p.vy*=dec/sp;}
    if(T.colG){const R=D.shape==='b'?Math.min(D.hx,D.hz):D.r,a=T.colG.get(Math.floor(p.x/T.colC)+','+Math.floor(p.y/T.colC));if(a)for(const k of a){if(k.loose?.gone)continue;const h=v27Contact(k,p.x,p.y,R);if(!h||k.loose&&givesWay(T,k.loose,p,h,0,0,D.m))continue;p.x+=h[0]*h[2];p.y+=h[1]*h[2];const vn=p.vx*h[0]+p.vy*h[1];if(vn<0){p.vx-=1.4*vn*h[0];p.vy-=1.4*vn*h[1];}}}}
   if(p.w){if(D.shape==='b')p.yb+=p.w*dt;else p.ry+=p.w*dt;p.w*=Math.exp(-(D.shape==='b'?2.5:3)*dt);if(Math.abs(p.w)<0.03)p.w=0;}
@@ -96,7 +97,7 @@ export function v28PropsStep(sim,c,T,dt){
   for(let k=0;k<many;k++){const dx=p.x-AT[k*2],dy=p.y-AT[k*2+1];if(dx*dx+dy*dy>far)continue;const o=cars[k];
    const imp=v28HitCar(sim,o,p,k===0,c,T);AT[k*2]=o.x;AT[k*2+1]=o.y;if(k===0&&imp>70&&D.m>=100)v27HitFx(sim,c,imp,true);}
  }
- if(!sim.as48&&wreck)wreck.wreckStep(sim,c,T,dt,cars);
+ if(wreck)wreck.wreckStep(sim,c,T,dt,cars);
  // objects knock into each other (only the moving ones are checked; boxes count as their short-side circle)
  const rad=q=>q.D.shape==='b'?Math.min(q.D.hx,q.D.hz):q.D.r;
  for(const a of L){if(!a.vx&&!a.vy||a.broken)continue;const A=a.D,ra=rad(a);

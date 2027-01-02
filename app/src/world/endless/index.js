@@ -2,15 +2,17 @@
 import { Group } from 'three';
 import { createCanopy } from '../canopy.js';
 import { createCaves } from './caves.js';
+import { createCrew } from './crew.js';
 import { createGround } from './ground.js';
-import { bareOf, grassOf, lookOf, propPoints, propsOf } from './look.js';
+import { grassOf, propPoints, propsOf } from './look.js';
 import { createBreaking } from '../../render/breaking.js';
 import { createMines } from './mines.js';
+import { boxesOf, NEXT, viewOf } from './view.js';
 
 const METRE = 10.17, ROOM = { endlessrockies: { rockies: 9000 }, others: { trees: 5000, cascades: 9000 } }; // how many pictures of trees of each set there can be at once
 const NEAR = 240, THINNER = 1.75, FAR = { endlessdunes: 900, endlesstrail: 800, endlessrockies: 620 }, LOW = [150, 330], AROUND = 330, SECTOR = Math.cos(80 / 57.3); // metres: up to NEAR every tree is seen, beyond that ever fewer (with this power of the distance) up to FAR; bushes up to a distance of their own between those of LOW; cells up to AROUND are there on all sides, further away only ahead of the camera, up to this angle to either side
 const CELLS = 1.5, JUMP = 40; // ms in each picture for new cells; metres further than a truck drives between two pictures
-const VISTA = { top: 7, reach: 3900, slots: 460, hem: level => (level > 4 ? 18 : 0), split: level => [1.5, 1.5, 1.3, 1.1, 1.1, 1.35, 1.1, 1.1][level] }, FIRST = 1000, NEXT = 4600, WORK = 2; // the Rockies: larger tiles, and seen from further; metres up to which their trails are there from the start, and up to which they are laid while one drives, ms in each picture
+const FIRST = 1000, BUILT = 1400, WORK = 2; // the Rockies: metres up to which their trails are there from the start, and up to which the game knows them too if the helper lays them further on (crew.js); ms for trails in each picture
 const WINDOW = 9000; // units: the square of trees that throw shade
 
 /** track: sim.track, materials: from trackMaterials(). scenery: of the Rockies, from core/venue-files.js. phone: fewer trees with every leaf. */
@@ -19,7 +21,8 @@ export function createEndless({ track, phone = false, scenery }, materials) {
   const [x0, y0] = track.endless.startAt(), at = { x: x0, y: y0 };
   const land = track.endless, C = land.cellWide, sight = FAR[land.id], group = new Group(), formula = land.outside, inside = land.roam && caveFloor(land); // outside: without the caves
   if (land.roam) while (land.ahead(at.x / METRE, at.y / METRE, FIRST, 1000));
-  const ground = createGround({ ...(land.roam && VISTA), hill: land.roam && materials.caves.hill, ...(land.roam && { cave: inside, ahead: 290 }), height: bareOf(land), look: lookOf(land), fine: (x, z, reach) => { if (!land.near) return false; return (land.nearest || land.near)(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
+  const crew = createCrew({ id: land.id, seed: land.seed }, [at.x / METRE, at.y / METRE], land.roam && land.net.ways);
+  const ground = createGround({ ...viewOf(land), crew, hill: land.roam && materials.caves.hill, ...(land.roam && { cave: inside, ahead: 290 }), fine: (x, z, reach) => { if (!land.near) return false; return (land.nearest || land.near)(x, z).d < reach + 4; }, props: { cell: C, fill: propsOf(land) } }, materials, [at.x / METRE, at.y / METRE]);
   const height = (x, z) => ground.high(x, z) ?? formula(x, z);
   const room = ROOM[land.id] || ROOM.others, usual = Object.keys(room)[0], mines = land.roam && createMines(land, scenery, materials.shape), caves = land.roam && createCaves(land, materials); let laid = land.roam && land.net.changed.count;
   /** Units up to which a tree is seen. rank: its own chance, 0 to 1. */
@@ -64,8 +67,12 @@ export function createEndless({ track, phone = false, scenery }, materials) {
   const outside = group.children.filter(m => !caves || ground.meshes.includes(m) || mines.meshes.includes(m) || sets.some(([, s]) => s.meshes.includes(m)) || grass.meshes.includes(m)); // what is not seen from deep inside a cave
   /** More trails further away. The ground that is there already is made again where they run. */
   function lay(x, z) {
-    land.ahead(x, z, NEXT, WORK); const { changed } = land.net;
-    for (; laid < changed.count; laid++) { const t = changed[laid]; for (let k = 0; k < t.n - 1; k += 24) { const xs = t.x.subarray(k, k + 25), zs = t.z.subarray(k, k + 25); ground.redo([Math.min(...xs) - 20, Math.max(...xs) + 20, Math.min(...zs) - 20, Math.max(...zs) + 20]); } }
+    const boxes = [], { changed, ways } = land.net;
+    if (crew?.works) {
+      for (const n of crew.news.splice(0)) { for (const [key, way] of n.ways) ways.set(key, way); boxes.push(...n.boxes); }
+      land.ahead(x, z, BUILT, WORK / 2, true); laid = changed.count; // the tiles come from the helper, which knows these trails
+    } else { land.ahead(x, z, NEXT, WORK); for (; laid < changed.count; laid++) boxes.push(...boxesOf(changed[laid])); }
+    if (boxes.length) ground.redo(boxes);
     mines.update(x, z);
   }
   return {
@@ -87,6 +94,6 @@ export function createEndless({ track, phone = false, scenery }, materials) {
     },
     detail(on, shade) { shaded = on && shade; grassy = on; for (const m of grass.meshes) m.visible = on && !m.userData.inCave; },
     thin(on) { ground.thin(on); for (const m of grass.meshes) m.visible = grassy && !on && !m.userData.inCave; },
-    dispose() { debris.dispose(); if (materials.rise) materials.rise.value = 0; ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); if (mines) mines.dispose(); if (caves) caves.dispose(); },
+    dispose() { crew?.dispose(); debris.dispose(); if (materials.rise) materials.rise.value = 0; ground.dispose(); for (const [, s] of sets) s.dispose(); grass.dispose(); canopy.dispose(); if (mines) mines.dispose(); if (caves) caves.dispose(); },
   };
 }

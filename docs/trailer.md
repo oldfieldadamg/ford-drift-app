@@ -1,6 +1,6 @@
 # The adventure trailer
 
-Adam, Dec 28, 2026: "Though an adventure trailer would be fun." A square-drop kitchen trailer for the Bronco and the Raptor R, in the SHOP under Off-road. The truck really tows it: the trailer is a body of its own with a ball joint, two wheels, springs and brakes.
+Adam, Dec 28, 2026: "Though an adventure trailer would be fun." A square-drop kitchen trailer for the Bronco and the Raptor R, among the parts under Off-road. The truck really tows it: the trailer is a body of its own with a ball joint, two wheels, springs and brakes.
 
 | | Where |
 |---|---|
@@ -26,7 +26,7 @@ Time attack on dirt, Endless Dunes and Endless Trail. It stays at camp in Drift,
 | On the ball | [about 150 lb](https://www.rv.com/archive/tiny-trailers-turtleback-expedition-off-road-trailer/), weighed with water, gas, tent and awning on board, 2,470 lb in all. Most allowed: [Bronco 350 lb, 3,500 lb towed](https://www.vdm.ford.com/content/dam/brand_ford/en_us/brand/towing/pdf/2022-Ford-Bronco-Towing-Guide.pdf); Raptor R [8,700 lb towed](https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/specs/2024-Ford-Raptor-and-Raptor-R-Tech-Specs.pdf) | 143 lb without gear, 200 lb (8%) with 200 lb of gear in front |
 | Brakes | 10-inch electric; ["they would not manually lock off-road"](https://expeditionportal.com/home-on-the-range-the-overland-journal-trailer-test/) | 1,400 N m a wheel at full pedal: 87% of what holds on dirt, so they do not lock either |
 | Suspension | independent trailing arms, coils | independent, 1.5 Hz, 0.23 m of travel |
-| Price | [$26,995](https://www.turtlebacktrailers.com/trailer-comparison) | the same; 5,400 credits |
+| Price | [$26,995](https://www.turtlebacktrailers.com/trailer-comparison) | the same, to read |
 
 ## Formulas
 
@@ -64,7 +64,7 @@ How its weight is shared out (`LOAD`; the sum on the ball fits the real one), he
 - 19,000 triangles, the size of its parts from photos of the real one ([front, side and rear](https://expeditionportal.com/featured-overland-trailer-turtleback-trailers-expedition-series/), [review](https://expeditionportal.com/turtleback-trailers-a-comprehensive-review/)). It wears the truck's color and stripes, wheels, tires and mud. Its lamps brake with the truck's, and the glow on the road at night lies behind the trailer.
 - Cameras behind the truck stand 45 units further back (`TOWED` in `camera.js`), the shots before and after a run have two of their own behind it (`PAST` in `bookend-views.js`), and the picture after the run shows it (`tow` in `replay/recording.js`).
 - MAKE CAMP (J) opens its tent and awning while it stands, with the shapes of `camp.js`; `roofOf()` says where they are bolted on.
-- In the SHOP it stands behind the truck while its part is looked at and the lift is down.
+- Under GARAGE, Parts it stands behind the truck while its part is looked at and the lift is down.
 - Costs about 0.25 ms a step here in Node, only while it is towed. Not measured on a phone.
 
 After a change: `node --test app/test/trailer.test.js app/test/accessories.test.js app/test/crawler.test.js app/test/mud.test.js app/test/bookends.test.js app/test/replay-film.test.js`.

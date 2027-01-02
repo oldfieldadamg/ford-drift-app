@@ -39,24 +39,23 @@ test('it drives exactly as with zones and score', () => {
 });
 
 test('sliding says nothing and scores nothing; the end tells the drive itself', () => {
-  const { sim, said } = start('depot', { save: { best: { 'toyota_ae86_trueno|depot': 500 }, credits: 0 } });
+  const { sim, said } = start('depot', { save: { best: { 'toyota_ae86_trueno|depot': 500 } } });
   slide(sim, 25);
   assert.ok(sim.state.maxAngle > 20, String(sim.state.maxAngle));
   assert.deepEqual([sim.state.score, sim.state.chain, sim.state.drifts], [0, 0, 0]);
   assert.deepEqual(said.filter(t => !/^(RESET|CLUTCH KICK|\d|GO)/.test(t)), []);
   const { title, rows, short } = endRun(sim.state, sim.track, sim.save, false), names = rows.map(([n]) => n);
   assert.equal(title, 'RUN COMPLETE');
-  assert.deepEqual(names, ['Distance', 'Time', 'Max slip angle', 'Credits earned']);
+  assert.deepEqual(names, ['Distance', 'Time', 'Max slip angle']);
   assert.equal(short.said, 'Driven');
   assert.ok(+short.head[0] > 0.05 && rows[1][1] === '0:22.0', JSON.stringify(rows));
   assert.equal(sim.save.best['toyota_ae86_trueno|depot'], 500);
-  assert.ok(sim.save.credits > 0);
   assert.deepEqual(boardsOf({ state: sim.state, track: sim.track, done: false }), []);
 });
 
-test('only in Practice with Drift handling: every other run keeps its zones, laps and score', () => {
+test('only in Practice with Drift handling: every other run keeps its laps and score, and its zones where there are some', () => {
   for (const how of [{ practice: false }, { plain: false }]) {
-    const { sim } = start('depot', how), c = sim.state;
+    const { sim } = start('irwindale', how), c = sim.state;
     assert.ok(!c.plain && c.judged && c.zones.length && c.lap && !c.noScore && c.props.some(p => p.t === 'cone'), JSON.stringify(how));
   }
   const { sim } = start('depot', { mode: 'ta' });

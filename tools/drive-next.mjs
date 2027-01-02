@@ -1,5 +1,5 @@
 // Drives the built game, from the website's main page, with real key presses and checks it against the budgets in docs/rewrite-plan.md.
-//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id ...]
+//   npm run build && node tools/drive-next.mjs [--shots=folder] [menu, phone, modes, cockpit, sound, builder, workshop, online, saves, track or car id, tandem:<track>, race:<track> ...]
 // "bench": only the benchmark cars and tracks, for checks during work. Everything (no names) before a release.
 // "phone" as a name: only the phone and gamepad checks (--all lists every overlap).
 // "menu": only the menu at five screen sizes, by mouse, keys and gamepad.
@@ -13,6 +13,7 @@
 // "start": only the skid pad and the size of the start download. "garage": only own and broken cars.
 // "cockpit": only the view from the driver's seat and the moving scenery.
 // "replay": only the drone replay after a Drift run.
+// "taped": only keeping a lap and chasing it in tandem.
 // "bookends": only the camera shots before and after a run.
 // "screens": every menu, popup, readout and result at 16 screen sizes, for cut-off text, overlaps, pale text and small buttons (see drive-screens.mjs).
 // "modes": only races, tandem and the Drag Strip.
@@ -31,6 +32,7 @@ import { launchChecks } from './drive-launch.mjs';
 import { inMenu, menuChecks } from './drive-menu.mjs';
 import { onlineChecks } from './drive-online.mjs';
 import { replayChecks } from './drive-replay.mjs';
+import { tapedChecks } from './drive-taped.mjs';
 import { rebuiltChecks } from './drive-rebuilt.mjs';
 import { reportChecks } from './drive-report.mjs';
 import { savesChecks } from './drive-saves.mjs';
@@ -39,9 +41,11 @@ import { seat } from './drive-seat.mjs';
 import { soundChecks } from './drive-sound.mjs';
 import { workshopChecks } from './drive-workshop.mjs';
 import { CARS, TRACKS } from '../app/src/core/choose.js';
+import { placeOf } from '../app/src/core/layouts.js';
 
 // A baseline, high grip, a rear engine, a truck, low power with the heaviest model; then sliding, drift, grip, hills, jumps and the strip.
 const BENCH = ['mustang', 'ford_mustang_gtd_2025', 'porsche_911_gt3rs_992_2023', 'f150_raptor_r', 'toyota_ae86_trueno', 'skid', 'depot', 'suzuka', 'haruna', 'offroad', 'drag'];
+const once = id => placeOf(id) === id || id === 'usairfull' || id === 'usairpad' || id === 'grangepad'; // the layouts of a raceway share their scenery: its first, its longest and its pad stand for all, a name drives any other
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), named = args.filter(a => !a.startsWith('--')).flatMap(a => (a === 'bench' ? BENCH : [a]));
 const MOUNTAINS = ['haruna', 'irohadown', 'irohaup'];
 const TYPES = { '.webmanifest': 'application/json', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
@@ -106,9 +110,9 @@ async function skidPad() {
     const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
     const go = track => game.open({ car: 'mustang', track, mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
     const first = [];
-    for (const t of ['fair', 'depot']) first.push(await go(t));
+    for (const t of ['lydden', 'depot']) first.push(await go(t));
     let last;
-    for (let i = 0; i < 5; i++) for (const t of ['fair', 'depot']) last = await go(t);
+    for (let i = 0; i < 5; i++) for (const t of ['lydden', 'depot']) last = await go(t);
     return [first[1], last].map(m => `${m.geometries} geometries, ${m.textures} textures`);
   });
   check('ten changes of track leave nothing behind', memory[0] === memory[1], memory.join(' then '));
@@ -123,7 +127,7 @@ async function garage() {
   check('a new player gets no empty car storage', !(await page.evaluate(() => indexedDB.databases())).length, 'none made');
   const memory = await page.evaluate(async () => {
     const go = car => game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return game.look(0.1); });
-    const pair = ['ford_gt_2017', 'cartoon_sports_car_orig'], first = [];
+    const pair = ['ford_gt_2017', 'ford_shelby_gt500_2020'], first = [];
     for (const c of pair) first.push(await go(c));
     let was = first[1], last;
     for (let round = 0; round < 3; round++) { // the clouds come after the first picture and bring their few pictures along once
@@ -170,7 +174,7 @@ async function garage() {
   await page.click('[data-key="start"]');
   const own = await page.waitForFunction(() => !game.paused && game.sim.state.car.id === 'mine', null, { timeout: 30000 }).then(() => true, () => false);
   check('an own car drives', own && !problems.length, problems.slice(0, 2).join(' | ') || 'yes');
-  const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'fair', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
+  const raced = await page.evaluate(() => game.open({ car: 'mine', track: 'depot', mode: 'race', weather: { sky: 'clear', tod: 'day' } }).then(() => { const m = game.look(0.1); return [game.sim.state.bots.length, m.triangles]; }));
   check('an own car races against its like', raced[0] > 0 && raced[1] < 520000 && !problems.length, problems[0] || `${raced[0]} others, ${raced[1].toLocaleString()} triangles`);
   await page.evaluate(() => game.toMenu('garage'));
   await page.waitForSelector('.car b');
@@ -211,7 +215,7 @@ for (const low of [false, true]) { // without and with a truck's low range
       const found = await page.evaluate(low => {
         const state = game.sim.state;
         if (low) Object.assign(state, { low: { range: 'low', lockers: 2, psi: 12 }, crawl: { hubs: [0, 1, 2, 3].map(() => ({ load: 5000, slip: 0 })) } });
-        const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'top', 'min', 'classic'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
+        const out = [], { opts } = game.sim.save, sets = { steerMode: ['tilt', 'stick', 'buttons'], pedals: ['slider', 'buttons'], hudStyle: ['clean', 'min'], swap: [false, true], gears: ['auto', 'manual'], mode: ['drift', 'ta', 'race', 'drag'] };
         const boxes = () => [...document.querySelectorAll('#touch .tb, #touch .tbar, #touch button, #touch.looking .thint, #hTL, #hTR, #hDial, #hAids i, #hTyres, #hSlip, #hChain, #hMap, #hTree, #hTan, #hInc')].map(e => ({ name: e.id || e.dataset.do || e.className, r: e.getBoundingClientRect() })).filter(b => b.r.width);
         const each = (names, picked) => {
           if (names.length) { for (const v of sets[names[0]]) each(names.slice(1), { ...picked, [names[0]]: v }); return; }
@@ -255,11 +259,24 @@ for (const low of [false, true]) { // without and with a truck's low range
   const free = await page.evaluate(() => game.touch.read());
   check('a drive with two thumbs', moved && pulled.hand && pulled.throttle > 0.9 && !free.hand && !free.throttle, 'over 30 mph, handbrake, all let go');
 
+  // The Drag Strip: gas slider under one thumb, plain brake pedal under the other, whatever the settings.
+  const strip = [];
+  for (const steerMode of ['tilt', 'stick', 'buttons']) for (const swap of [false, true]) {
+    await page.evaluate(o => { Object.assign(game.sim.save.opts, o); game.layout('drag'); }, { steerMode, swap });
+    const g = await page.locator('.tbar.gas').boundingBox(), b = await page.locator('.left-foot .tb.brake').boundingBox(), onGas = [g.x + g.width / 2, g.y + 14, 1], onBrake = [b.x + b.width / 2, b.y + b.height * 0.8, 2], read = () => page.evaluate(() => game.touch.read());
+    await touch('touchStart', [onGas]); await touch('touchStart', [onGas, onBrake]);
+    const held = await read(); await touch('touchEnd', [onBrake]);
+    const go = await read(); await touch('touchEnd', []);
+    if (!(held.throttle > 0.9 && held.brake === 1 && go.throttle > 0.9 && go.brake === 0) || await page.locator('.tb.hand').count()) strip.push(`${steerMode}${swap ? ', left-handed' : ''}: gas ${held.throttle}, brake ${held.brake}, then ${go.throttle} and ${go.brake}`);
+  }
+  await page.evaluate(() => { Object.assign(game.sim.save.opts, { steerMode: 'stick', swap: false }); game.layout('drift'); });
+  check('gas slider and brake pedal on the Drag Strip', !strip.length, strip.join(' | ') || 'both at once, the brake alone let go');
+
   // A thumb stays on the brake, another finger taps: phones make no click of it.
   const bar = await page.locator('.tbar').boundingBox(), brakeAt = [bar.x + bar.width / 2, bar.y + bar.height - 12, 1], view = () => page.evaluate(() => [game.sim.save.opts.camDr, game.paused, game.touch.read().brake > 0.5]);
   const tap = async name => { const b = await page.locator(`[data-do="${name}"]:visible`).first().boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2, 2]; await touch('touchStart', [brakeAt, at]); await touch('touchEnd', [at]); return view(); };
   await touch('touchStart', [brakeAt]);
-  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera'), [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
+  const [first] = await view(), [second, , braked] = await tap('camera'), [third] = await tap('camera').then(() => page.waitForFunction(was => game.sim.save.opts.camDr !== was, second, { timeout: 40000 }).then(view, view)), /* the driver's seat is made ready first */ [, waits] = await tap('pause'), [, still] = waits ? await tap('resume') : [];
   await touch('touchEnd', []);
   check('the camera button and others work while a thumb brakes', first !== second && second !== third && braked && waits && !still, `${first}, ${second}, ${third}; ${braked ? 'braking on' : 'the brake let go'}; ${waits ? 'paused' : 'no pause'}, ${still ? 'no way back' : 'back in the run'}`);
 
@@ -290,11 +307,12 @@ for (const low of [false, true]) { // without and with a truck's low range
 /** The camera that turns around the truck, by finger: a drag or a pinch beside a pedal never presses it, and a thumb on the gas stays there. */
 async function fingers() {
   const { page, problems } = await newPage(844, 390, { hasTouch: true, isMobile: true });
-  await page.goto(origin() + '?car=f150_raptor_r&track=rocktrail&mode=ta#test');
+  await page.goto(origin() + '?car=f150_raptor_r&track=park&mode=ta#test');
   await page.waitForSelector('#shade [data-do="start"]', { timeout: 60000 });
   await page.tap('#shade [data-do="start"]');
   await page.waitForFunction(() => document.fullscreenElement, null, { timeout: 40000 }).then(() => page.evaluate(() => document.exitFullscreen()), () => {});
-  await page.waitForFunction(() => document.querySelector('#touch').classList.contains('looking')); // the game sets that by itself
+  await page.evaluate(() => { game.camera = 5; }); // PAN-AROUND, as CAM does
+  await page.waitForFunction(() => document.querySelector('#touch').classList.contains('looking')); // the game sets that by itself then
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); // no more pictures: this is about fingers
   const wire = await page.context().newCDPSession(page), send = (type, points) => wire.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) });
   const now = () => page.evaluate(() => ({ ...game.around(), ...game.touch.read() })), begin = () => page.evaluate(() => game.around({ turn: 3, up: 0.3, near: 1 })), bad = [];
@@ -420,14 +438,14 @@ async function gamepadOnPhone() {
 async function races() {
   const { page, problems } = await newPage(320, 180);
   await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm: { bots: 3, raceLaps: 1, botCars: 'mixed' } }));
-  await page.goto(origin() + '?track=fair&mode=race#test');
+  await page.goto(origin() + '?track=depot&mode=race#test');
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { const c = game.sim.state; c.cd = 0.01; setTimeout(() => { c.rp.lap = c.laps; }, 1000); });
   await page.waitForFunction(() => game.sim.mode !== 'play', null, { timeout: 20000 }).catch(() => {});
   const title = await page.locator('[data-panel="title"]').textContent(), rows = await page.locator('[data-panel="rows"] div').count();
   await page.click('[data-do="next"]');
-  const next = await page.waitForFunction(() => game.sim.state.track !== 'fair' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
-  check('a race ends with results and goes on to the next track', rows >= 4 && next === 'depot,race,3', `${title}, ${rows} lines, then ${next}`);
+  const next = await page.waitForFunction(() => game.sim.state.track !== 'depot' && game.sim.mode === 'play' && !game.paused, null, { timeout: 20000 }).then(() => page.evaluate(() => [game.sim.state.track, game.sim.state.gm, game.sim.state.bots.length].join()), () => 'nothing');
+  check('a race ends with results and goes on to the next track', rows >= 4 && next === 'ddc,race,3', `${title}, ${rows} lines, then ${next}`);
   const memory = await page.evaluate(async () => {
     const people = async () => { while (!game.stage.track.people.crowd) await new Promise(done => setTimeout(done, 50)); }; // they come after the track
     const go = (track, mode) => game.open({ car: 'mustang', track, mode, weather: { sky: 'clear', tod: 'day' } }).then(() => { game.pause(true); return people(); }).then(() => game.look(0.1));
@@ -445,7 +463,7 @@ async function races() {
 async function drive(track, car, mode, gm) {
   const { page, problems } = await newPage(160, 90);
   if (gm) await page.addInitScript(v => localStorage.setItem('ford_racing_drift_next', v), JSON.stringify({ gm }));
-  car ||= ['offroad', 'dirttest', 'proving', 'river', 'park'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
+  car ||= ['offroad', 'dirttest', 'proving', 'park'].includes(track) ? 'f150_raptor_r' : ''; // trucks and SUVs only
   await page.goto(`${origin()}?track=${track}${car ? `&car=${car}` : ''}${mode ? `&mode=${mode}` : ''}#test`);
   await page.waitForFunction(() => window.game?.sim?.state, null, { timeout: 60000 });
   await page.evaluate(() => { game.sim.state.cd = 0.01; });
@@ -453,7 +471,7 @@ async function drive(track, car, mode, gm) {
   const moved = await page.waitForFunction(() => game.sim.state.sp * 0.22 > 20, null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
   await page.waitForFunction(() => !game.stage.track.people?.meshes.length || game.stage.track.people.crowd, null, { timeout: 60000 }).catch(() => problems.push('NO PEOPLE CAME')); // after the first picture
-  const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return T.rocks || net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
+  const soft = await page.evaluate(() => { const { track: T } = game.sim, { net } = game.stage.ground.count; return net > 0 === (T.surf === 'dirt'); }); // ruts with a real shape, on dirt and nowhere else
   const most = await page.evaluate(() => {
     game.pause(true);
     const views = Array.from({ length: 24 }, (_, i) => game.look(i / 24));
@@ -476,6 +494,7 @@ try {
   if (!named.length || named.includes('launch')) await launchChecks({ newPage, origin, check });
   if (!named.length || named.includes('saves')) await savesChecks({ newPage, origin, check });
   if (!named.length || named.includes('replay')) await replayChecks({ newPage, origin, check, shots });
+  if (!named.length || named.includes('taped')) await tapedChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('bookends')) await bookendChecks({ newPage, origin, check, shots });
   if (!named.length || named.includes('rebuilt')) await rebuiltChecks({ newPage, origin, check });
   if (named.includes('sound')) await soundChecks({ newPage, origin, check, shots });
@@ -487,11 +506,11 @@ try {
   if (named.includes('thumb')) await oneThumb();
   if (named.includes('phone')) { if (args.includes('--jobs=1')) for (const part of [phone, gamepad, gamepadOnPhone]) await part(); else await Promise.all([phone(), gamepad(), gamepadOnPhone()]); await fingers(); await oneThumb(); await seat({ newPage, origin, check }, shots); }
   if (named.includes('seat')) await seat({ newPage, origin, check }, shots);
-  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : [n]));
   const field = { bots: 7, botCars: 'mixed', grid: 'back' };
+  const names = named.length ? named.filter(n => !['start', 'garage', 'devices', 'screens', 'launch', 'replay', 'taped', 'phone', 'modes', 'cockpit', 'menu', 'sound', 'builder', 'workshop', 'online', 'report', 'saves', 'seat', 'thumb', 'rebuilt', 'bookends'].includes(n)) : [...Object.keys(CARS), ...Object.keys(TRACKS).filter(once)], queue = names.map(n => (Object.hasOwn(CARS, n) ? ['skid', n] : n.startsWith('tandem:') ? [n.slice(7), 'toyota_ae86_trueno', 'tandem'] : n.startsWith('race:') ? [n.slice(5), '', 'race', field] : [n]));
   if (!named.length || named.includes('modes')) { // seven other cars, a drag race, tandem; the last three are the closest to the limits
     for (const t of ['suzuka', 'nurb', 'offroad', ...MOUNTAINS]) queue.push([t, undefined, 'race', field]);
-    for (const t of V39_TRACKS) queue.push([t, 'toyota_ae86_trueno', 'tandem']);
+    for (const t of V39_TRACKS.filter(once)) queue.push([t, 'toyota_ae86_trueno', 'tandem']);
     queue.push(['drag', undefined, 'drag', { dOpp: 'toyota_ae86_trueno' }]);
   }
   if (!named.length) queue.push(...MOUNTAINS.map(t => [t, 'toyota_ae86_trueno'])); // the heaviest car on the heaviest tracks

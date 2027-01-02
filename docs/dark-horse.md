@@ -4,7 +4,7 @@ Adam, Dec 30, 2026: "Adjust the dark horse to be actual dark horse specs and cop
 
 | | Dark Horse | Dark Horse SC |
 |---|---|---|
-| In the game | `ford_mustang_dark_horse_2024`, new | `mustang`, as before, so saves, tunes and v4.8's recordings stay right |
+| In the game | `ford_mustang_dark_horse_2024`, new | `mustang`, as before, so saves and tunes stay right |
 | Trim | 2024 with the Handling Package | 2026 with the Track Pack, the car the magazines tested |
 | Engine | 5.0 l V8, 500 hp at 7,250, 418 lb-ft at 4,900 | supercharged 5.2 l V8, 795 hp at 7,200, 660 lb-ft at 4,600 |
 | Gearbox | Tremec TR-3160, six-speed manual: 3.25, 2.23, 1.61, 1.24, 1, 0.63; final 3.73 | Tremec TR-9070, seven-speed dual-clutch: 3.14, 2.05, 1.43, 1.1, 0.86, 0.68, 0.56; final 3.73 |
@@ -71,7 +71,6 @@ To make both again:
 - The regular car has the Handling Package, because the 3D model wears its tires and wing. Without it the real one has 255/40R19 and 275/40R19.
 - The 3D model of both is as tall as it always was, which is a little off the real height; only the picture.
 - Under the skin of the SC (wheelbase, track) nothing moved: the real one is 1 inch longer at the nose, ours is not.
-- v4.8's recordings (`as48`) keep the old weight and gears.
 
 ## After a change
 

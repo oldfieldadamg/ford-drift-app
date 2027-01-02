@@ -6,24 +6,26 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 
 | | Where |
 |---|---|
-| Parts of each car, prices, sources | `app/src/physics/catalog.js`, loaded with the SHOP, or at the start if the save has parts |
+| Parts of each car, prices, sources | `app/src/physics/catalog.js`, loaded with GARAGE, Parts, or at the start if the save has parts |
 | What is fitted, what it opens, how it adds up | `physics/parts.js`: `kitOf()`, `isOpen()`, `within()` |
 | Where it reaches the car | power and weight in `drivetrain.js` and `cars.js`, springs, bars and differential in `chassis.js`, grip of tyres in `grip.js` and `road.js` |
+| The differential's type and its two sliders | `physics/diff-type.js`, "Differential: a type and two sliders" in `docs/suspension.md` |
 | The five simple settings | `physics/simple.js` |
 | Pages | `ui/shop.js`, `ui/tuning.js`, `ui/test-drive.js`, look in `ui/shop.css` |
 
+- Sliders reach the stock setting with every part, and ride height goes to -50 mm or lower, also where the maker stops earlier (Adam, Jan 1; "STOCK" and "Ride height" in `docs/suspension.md`).
 - A part only changes what it changes on a real car: crank hp, kg and where they sit, final drive, grip of the tyres against those of the road test, stiffness of springs and roll bars against the car's own, ride height, downforce, differential. 0-60, the quarter mile, cornering and stopping follow from the driving model. No part has a figure for "speed" or "handling".
 - **Stock cars are unchanged**: without parts every car still meets its published times (`tools/perf-regression.js`, `docs/vehicle-specs.md`).
 - Settings that a car has from the factory are open without parts (`BUILT`: the GT3 RS has its rear differential and shocks on the wheel, the F1 car everything). Tyre pressure and steering are always open. Camber can be set by two parts, camber plates and adjustable arms; with both, the one that goes further counts.
-- **Free build** (SETUP, Mode) opens every slider, with any tyres and driven wheels. `state.free` marks such a run, also if it was only on for part of it, and `boardsOf()` keeps it off the online boards.
-- Prices are the US price in dollars / 50, rounded to ten: a fifth in credits. What has no published price says so in the SHOP ("Estimated: price").
+- **Free build** (GARAGE, Tuning, Tune) opens every slider, with any tyres and driven wheels. `state.free` marks such a run, also if it was only on for part of it, and `boardsOf()` keeps it off the online boards.
+- Prices are the US price in dollars (`usd`), to read, not to pay: every part goes on for free (Adam, Dec 31). What has no published price says so in the page Parts ("Estimated: price").
 - v4.8 to 6.0 had upgrades in five levels. `shopMigrate()` in `presets.js` pays back what they cost, and a car whose power, weight or grip sliders were moved starts in Free build, so that it drives as before.
 - Tyres also change how the car looks (`tread` of a part, `docs/tyres.md`). The mud-terrain, for trucks, has numbers for loose ground as well: `loose` (grip on dirt) and `rolls` (rolling resistance).
-- Tyres, aero and nitrous do nothing in Drift, where the drive mode brings its own tyres; the SHOP says so on the part.
+- Tyres and aero count on asphalt, in Drift too (`driftGrip()` in `grip.js`), and do nothing on dirt, where only the mud-terrain counts; the page Parts says so on the part.
 
 ## Sources
 
-**Tyres.** Lap time on the same car goes with one over the square root of grip, so grip = (lap time ratio) squared. Tire Rack track test 2025, average laps: ADVAN A055 1:38.67, RE-71RS 1:39.14, Supercar 3R 1:39.64, Cup 2 1:41.66. From a Cup 2: A055 +6.1%, RE-71RS +5.1%; from a Cup 2 R (taken as a Supercar 3R): A055 +2.0%. Pilot Sport 4S to RE-71RS +5.4% (Tire Rack 2024, BMW M2, 102.37 and 99.70 s). What each car wore in its road test is in the text of its tyres in the SHOP. The AE86's +10% is an estimate.
+**Tyres.** Lap time on the same car goes with one over the square root of grip, so grip = (lap time ratio) squared. Tire Rack track test 2025, average laps: ADVAN A055 1:38.67, RE-71RS 1:39.14, Supercar 3R 1:39.64, Cup 2 1:41.66. From a Cup 2: A055 +6.1%, RE-71RS +5.1%; from a Cup 2 R (taken as a Supercar 3R): A055 +2.0%. Pilot Sport 4S to RE-71RS +5.4% (Tire Rack 2024, BMW M2, 102.37 and 99.70 s). What each car wore in its road test is in the text of its tyres in the page Parts. The AE86's +10% is an estimate.
 
 | Car | Part | Figure and source |
 |---|---|---|
@@ -57,9 +59,9 @@ Adam, Dec 27, 2026, picked "Shop and setup": real parts for each car, each with 
 | Raptor R | Whipple | 3.0 l over 900 hp: fromtheroad.ford.com. 3.8 l 1,043 hp: Hennessey VelociRaptoR 1000 |
 | Raptor R, Bronco | Lifts | Eibach +2.5/+1.5 inches, $798; Icon stage 3, $5,026. No spring rates are published: as the truck's own |
 | Bronco | Tune, bumper | Ford Performance M-9603-B27, 355 hp, $850. Steel bumper with skids 140 lb |
-| Own cars, cartoon car | All | Shares of the car's own power and stiffness, from the cars above |
+| Own cars | All | Shares of the car's own power and stiffness, from the cars above |
 
-**Our own estimates**, also marked in the SHOP: most fitted prices; nitrous (100 hp shot, 10 lb bottle, 12 kg); the brake bias valve; everything under "estimate" above.
+**Our own estimates**, also marked under Parts: most fitted prices; the brake bias valve; everything under "estimate" above.
 
 Bumpers, winch, racks and the rest of the groups Trail and Camp: `docs/accessories.md`.
 

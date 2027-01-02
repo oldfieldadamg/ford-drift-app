@@ -32,6 +32,9 @@ const BLOCK = {
   3: ({ w, s, b, r }) => [[[0, 0], [w, 0, r], [w, 0.5, r * 0.3], [w, 1, r], [0, 1], [0, 1 - b], [w - s, 1 - b, r * 0.3], [w - s, 0.5 + b / 2, r * 0.3], [w * 0.24, 0.5 + b / 2], [w * 0.24, 0.5 - b / 2], [w - s, 0.5 - b / 2, r * 0.3], [w - s, b, r * 0.3], [0, b]]],
   7: ({ w, s, b }) => [[[0, 1], [w, 1], [w, 1 - b], [w * 0.42 + s * 0.6, 0], [w * 0.42 - s * 0.5, 0], [w - s * 1.15, 1 - b], [0, 1 - b]]],
   '/': ({ w }) => [box(0, 0, w, 1)],
+  4: ({ w, s, b }) => [[[w * 0.5, 0], [w * 0.5 + s, 0], [w * 0.5 + s, 0.2], [w, 0.2], [w, 0.2 + b], [w * 0.5 + s, 0.2 + b], [w * 0.5 + s, 1], [w * 0.5 - s * 0.1, 1], [0, 0.2 + b], [0, 0.2]], [[s * 1.05, 0.2 + b], [w * 0.5, 0.2 + b], [w * 0.5, 0.74]]],
+  X: ({ w, s }) => [[[0, 0], [s * 1.1, 0], [w / 2, 0.36], [w - s * 1.1, 0], [w, 0], [w / 2 + s * 0.62, 0.5], [w, 1], [w - s * 1.1, 1], [w / 2, 0.64], [s * 1.1, 1], [0, 1], [w / 2 - s * 0.62, 0.5]]],
+  '.': ({ s }) => [box(0, 0, s, s)],
 };
 /**
  * One path with a word in block letters on the canvas's context g, its lower left corner at x, y. size: height. form: w, s, b, r as above. gap: between two letters. slant: how far the tops lean over, all as shares of the height. of: { letter: more of the form }. Returns its length.
@@ -39,7 +42,7 @@ const BLOCK = {
 function block(g, text, x, y, size, { w, s, b = s, r = 0, gap = 0.1, slant = 0, of = {} }) {
   let left = 0;
   for (const c of text) {
-    const form = { w, s, b, r, ...of[c] }, broad2 = c === 'I' ? form.s : form.w, put = ([u, v]) => [x + (left + u + v * slant) * size, y - v * size];
+    const form = { w, s, b, r, ...of[c] }, broad2 = c === 'I' || c === '.' ? form.s : form.w, put = ([u, v]) => [x + (left + u + v * slant) * size, y - v * size];
     if (c === ' ') { left += w * 0.6; continue; }
     for (const line of BLOCK[c](form)) {
       const at = line.map(put), n = at.length, mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -132,6 +135,28 @@ export const PICTURES = {
     print(g, 'WHEELS', [0.06, 0.7, 0.92, 0.95], { size: 34, line: 7, stretch: 0.95, gap: 9, wide, high });
   } },
 };
+const worksBars = (g, x, y, k) => { g.beginPath(); for (const at of [0, 37, 74]) block(g, '/', x + at * k, y, 112 * k, { w: 0.25, s: 0.1, slant: 0.34 }); block(g, 'WORK', x + 120 * k, y, 94 * k, { w: 0.8, s: 0.28, b: 0.2, r: 0.32, gap: 0.03, slant: 0.27, of: { W: { w: 1.12, s: 0.26 }, O: { w: 0.86, s: 0.27, b: 0.2, r: 0.42 }, K: { w: 0.86 }, R: { r: 0.2 } } }); g.fill('evenodd'); };
+/** The round plates of the caps, which fill their square. */
+Object.assign(PICTURES, {
+  equip: { size: [512, 512], draw(g) { // black, a thin silver ring, the name with a line that runs on from the q under the last letters to the p
+    g.fillStyle = '#0b0b0c'; g.beginPath(); g.arc(256, 256, 256, 0, Math.PI * 2); g.fill();
+    Object.assign(g, { strokeStyle: '#c9cacd', lineWidth: 5 }); g.beginPath(); g.arc(256, 256, 226, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#d3d4d7';
+    const bowl = (x, w) => { const line = (l, t, r, b, q) => g.roundRect(l, t, r - l, b - t, q); line(x, 186, x + w, 262, 18); line(x + 25, 208, x + w - 25, 240, 7); };
+    g.beginPath(); block(g, 'E', 78, 262, 104, { w: 0.68, s: 0.3, b: 0.23 }); g.fill('evenodd');
+    g.beginPath(); bowl(158, 84); g.fill('evenodd');
+    g.fillRect(217, 188, 25, 112); g.fillRect(217, 282, 158, 18); // its tail
+    g.beginPath(); g.moveTo(252, 186); for (const [x, y] of [[277, 186], [277, 240], [298, 240], [298, 186], [323, 186], [323, 262], [266, 262], [252, 250]]) g.lineTo(x, y); g.fill();
+    g.fillRect(333, 186, 25, 76); g.fillRect(333, 156, 25, 21);
+    g.beginPath(); bowl(368, 82); g.fill('evenodd'); g.fillRect(368, 188, 25, 112);
+    worksBars(g, 186, 378, 0.33);
+  } },
+  xr4: { size: [256, 256], draw(g) { // yellow on black
+    g.fillStyle = '#0b0b0c'; g.beginPath(); g.arc(128, 128, 128, 0, Math.PI * 2); g.fill();
+    Object.assign(g, { strokeStyle: '#f2c512', lineWidth: 12 }); g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#f2c512'; g.beginPath(); block(g, 'XR.4', 26, 168, 84, { w: 0.66, s: 0.22, b: 0.16, r: 0.14, gap: 0.05, of: { '.': { w: 0.14, s: 0.14 }, X: { w: 0.72 } } }); g.fill('evenodd');
+  } },
+});
 /** Draws one of them on a new canvas. */
 export function drawn(name) {
   const { size: [width, height], draw } = PICTURES[name], canvas = Object.assign(document.createElement('canvas'), { width, height });

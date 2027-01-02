@@ -24,9 +24,9 @@ export const SIZE = {
   redbull_rb22_2026: [3400, 1620, 1525], // track: estimate, the 1,900 mm the rules allow less one tyre of 280 mm in front and 375 behind
 };
 
-/** Wheelbase L and track tw (the mean of both axles), metres. The player's own cars, and the cartoon car, have only their outline to go by; v4.8's recordings drive with it too (as48). */
-export function sizeOf(car, as48) {
-  const real = !as48 && SIZE[car.id];
+/** Wheelbase L and track tw (the mean of both axles), metres. The player's own cars have only their outline to go by. */
+export function sizeOf(car) {
+  const real = SIZE[car.id];
   if (real) return { L: real[0] / 1000, tw: (real[1] + real[2]) / 2000 };
   return { L: clamp((car.len || 52) * V4PU * 0.57, 1.8, 3.6), tw: clamp((car.wid || 22) * V4PU * 0.78, 1.2, 2.1) };
 }

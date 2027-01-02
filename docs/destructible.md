@@ -21,7 +21,7 @@ Everything stands in the scenery and costs nothing until it is hit.
 4. `render/debris.js` takes it out of the scenery and draws it where it is now, bent corner by corner or cut into pieces of its real shape, in one draw for each material; `render/splinters.js` has stumps, torn trunks, slivers and tires. Both files and `wreck.js` are fetched when the car first moves (`render/breaking.js`); until then, for about a tenth of a second, everything is solid. Trees lie in `render/trees.js`, the last twelve.
 5. The recording of a run keeps it all, for the replay and the slow motion (`replay/recording.js`). A new run puts everything back.
 
-The endless modes make their ground as one drives, so `physics/endless-loose.js` remembers what was broken there. The recordings of v4.8 (`as48`) know nothing of any of it.
+The endless modes make their ground as one drives, so `physics/endless-loose.js` remembers what was broken there.
 
 **A new thing beside a track:** build it inside `loose(X, kind, yaw, () => ...)`, or with `capBeg()` and `capEnd()` with any kind of `KINDS`, then `node tools/loose.mjs <track>`. A new piece of a venue needs a line in `PIECES`, `SOLID` or `MANNED`. After `golden.mjs`, `survey/solid.mjs`, `circuits/solid.mjs`, `dirt-test-solid.mjs` or `venues.mjs` run it again: they write the files without these lists. A new tree set: first `node tools/trees/trunks.mjs`.
 

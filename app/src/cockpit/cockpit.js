@@ -2,6 +2,7 @@
 // It is drawn over the finished picture, with its own depth, so that it never sticks into walls.
 import { Box3, BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { clamp } from '../physics/util.js';
+import { glance } from '../render/camera.js';
 import { partGeometry, place } from '../render/car-mesh.js';
 import { materialsFor } from '../render/car-pictures.js';
 import { INCH } from '../render/driver-view.js';
@@ -46,7 +47,7 @@ export function boxOf(thing, out = new Box3(), inner = new Matrix4()) {
 /** The eyes look a little to where the car slides. cam.head is kept between frames. */
 export function driverView(cam, pose, eye, cabin, dt) {
   const e = cabin.elements, along = pose.vx * e[0] + pose.vy * e[2], across = pose.vx * e[8] + pose.vy * e[10];
-  const want = Math.hypot(pose.vx, pose.vy) > 60 && along > -20 ? clamp(Math.atan2(across, Math.max(along, 1)), -1.1, 1.1) * 0.5 : 0, head = cam.head = (cam.head || 0) + (want - (cam.head || 0)) * Math.min(1, 4 * dt);
+  const want = along > -20 ? clamp(Math.atan2(across, Math.max(along, 1)), -1.1, 1.1) * 0.5 * glance(Math.hypot(pose.vx, pose.vy)) : 0, head = cam.head = (cam.head || 0) + (want - (cam.head || 0)) * Math.min(1, 4 * dt);
   const out = p => new Vector3(...p).applyMatrix4(cabin).toArray();
   return { eye: out(eye), target: out([eye[0] + 100 * Math.cos(head), eye[1] - 6, eye[2] + 100 * Math.sin(head)]), up: [e[4], e[5], e[6]] };
 }
@@ -248,17 +249,17 @@ export function createCockpit(scene, canvas, files, { most, prepare } = {}) {
   }
 
   return {
-    /** The seat of this car. car: sim.state.car, model: what is on the screen. general: never the car's own interior. Built when it is first needed. */
-    use(car, model, onlyGeneral) {
-      const large = !onlyGeneral && model.id && cabins.has(model.id), file = large && cabins.get(model.id), cabin = file && cabins.ready(file, twice, prepare) && file; // until its cabin has come, a car that has one shows the general cockpit
-      const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car), !!onlyGeneral].join('|');
+    /** The seat of this car. car: sim.state.car, model: what is on the screen. Built when it is first needed. */
+    use(car, model) {
+      const large = model.id && cabins.has(model.id), file = large && cabins.get(model.id), cabin = file && cabins.ready(file, twice, prepare) && file; // until its cabin has come, a car that has one shows the general cockpit
+      const next = [!!cabin, car.id, car.name, car.kind, car.len, car.wid, car.h, sideOf(car)].join('|');
       if (now?.model === model && key === next) return now;
       clear();
       key = next;
-      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !onlyGeneral && !large && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
-      if (!q.open && !onlyGeneral && !large && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
-      const inside = cabin ? cabin.meta : !q.open && !onlyGeneral && !large && !made && found.get(model);
-      now = { model, id: !onlyGeneral && (cabin || made || inside) && car.id, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
+      const seat = seatFor(car), shapes = cockpitShapes(seat), plan = !large && planOf(car.id), made = plan && interiorOf(plan, model, seat), q = made?.q || seat;
+      if (!q.open && !large && !made && !found.has(model)) found.set(model, findInterior(model, q, sideOf(car) === 'right') || null);
+      const inside = cabin ? cabin.meta : !q.open && !large && !made && found.get(model);
+      now = { model, id: (cabin || made || inside) && car.id, q, own: !!inside, open: q.open, eye: inside ? inside.eye : [q.ex, q.ey, q.ez], anchor: inside ? inside.anchor : q.anchor };
       if (cabin) detailed(cabin, model.id); else if (made) { now.drawn = materialsFor(model, kinds); drawn(model, made, car.id); } else if (inside) own(model, inside, car.id); else general(q, shapes, car.id);
       if (!q.open && !cabin) hangDice(shapes); // they would hide a real car's screens
       seatDriver(); fetchDriver();
@@ -269,7 +270,7 @@ export function createCockpit(scene, canvas, files, { most, prepare } = {}) {
     get coming() { return cabins.coming; },
     /** Fetches the cabin of this car, if it has one of its own, before it is needed. */
     prepare(id) { if (cabins.has(id)) cabins.get(id); },
-    /** Paint and stripes: { paint, finish, look }. */
+    /** Paint and stripes: { paint, look }. */
     dress(next) { looks = next; if (now) kinds.dress({ ...looks, body: now.model.meta.parts.find(p => p.name === 'body'), size: now.model.meta.dims, lined: now.model.meta.lined }); },
     light(sky, env) { surfaces.light(sky, 0); kinds.setEnv(env); },
     /** For moveCamera: eye, target and up. higher: the player's own height, in inches. */

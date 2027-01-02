@@ -25,8 +25,8 @@ test('the engine revs, crackles and mixes its loops as in v4.8', () => {
       for (let i = 0; i < secs * 120; i++, k++) {
         const c = { ...now, vx: now.vf || 0, gas: now.thr };
         revs.step(1 / 120, c, 800, now.held ? now.thr : undefined);
-        if (k % 20 !== 19) continue;
-        const [rpm, load, boost, v] = samples[(k - 19) / 20], at = `${sound.preset} after ${(k / 120).toFixed(2)} s`, m = revs.mix(c.boosting);
+        if (k % 20 !== 19 || c.boosting) continue; // nitrous is gone from the game
+        const [rpm, load, boost, v] = samples[(k - 19) / 20], at = `${sound.preset} after ${(k / 120).toFixed(2)} s`, m = revs.mix();
         near(revs.rpm, rpm, `${at}, revs`); near(revs.load, load, `${at}, load`); near(revs.boost, boost, `${at}, boost`);
         for (const side of ['on', 'off']) m[side].forEach(([gain, rate], n) => { near(gain, v[`${side}${n} gain`], `${at}, ${side}${n}`); near(rate, v[`${side}${n} rate`], `${at}, rate of ${side}${n}`); });
         near(m.tone, v.tone, `${at}, tone`); near(m.bus, v.bus, `${at}, bus`); near(m.whine.hz, v.whine, `${at}, whine`); near(m.whine.gain, v['whine gain'], `${at}, whine`);
@@ -73,14 +73,15 @@ test('the built-in songs have v4.8\u2019s notes', () => {
   assert.equal(want.length, 0);
 });
 
-test('every race type has v4.8\u2019s station', () => {
-  const files = ['drift/Eu - A.mp3', 'drift/B.mp3', 'race/Jazz - C.mp3', 'offroad/D.mp3', 'lobby/E.mp3', 'F.mp3'], DIRT = ['offroad'];
-  for (const [without, choice, track, mode, station, names] of live.stations) {
-    const songs = songList(files.filter(f => !without || !f.includes(without))), key = choice === 'auto' ? stationFor(track ? { mode, dirt: DIRT.includes(track) } : undefined, songs) : choice;
-    assert.equal(key, station, `${choice}, ${mode} on ${track}`);
-    assert.deepEqual(songsOf(key, songs).map(s => s.file).sort(), names.split(',').filter(Boolean).sort(), `${choice}, ${mode} on ${track}, without ${without}`);
-  }
-  assert.equal(stationFor(undefined, songList(['race/a.mp3']), 'race'), 'race');
+test('eurobeat is for the downhill touge, country for nobody, the other songs for every other run', () => {
+  const songs = songList(['drift/Eu - A.mp3', 'race/Jazz - C.mp3', 'offroad/D.mp3', 'lobby/E.mp3', 'F.mp3']), heard = (station, list = songs) => songsOf(station, list).map(s => s.file).join();
+  assert.ok(!songs.some(s => s.file.startsWith('offroad/')));
+  for (const track of ['haruna', 'irohadown']) assert.equal(stationFor({ track }, songs), 'drift');
+  for (const track of ['irohaup', 'motorland', 'suzuka', 'drag', 'offroad', 'park', 'own1']) assert.equal(stationFor({ track }, songs), 'race', track);
+  assert.equal(stationFor(undefined, songs), 'lobby');
+  assert.equal(stationFor(undefined, songList(['race/a.mp3'])), 'race');
+  assert.deepEqual([heard('drift'), heard('race'), heard('lobby')], ['drift/Eu - A.mp3,F.mp3', 'F.mp3,race/Jazz - C.mp3', 'F.mp3,lobby/E.mp3']);
+  assert.equal(heard('race', songList(['drift/A.mp3', 'lobby/E.mp3'])), 'lobby/E.mp3'); // no eurobeat either when its own songs are missing
 });
 
 test('song names, odd files and odd car sounds', () => {

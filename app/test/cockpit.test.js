@@ -11,7 +11,7 @@ import { LOWER, mirrorsOf, seatFor, sideOf } from '../src/cockpit/seat.js';
 import { cockpitShapes, dialShapes } from '../src/cockpit/shapes.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { carFromPkg } from '../src/physics/cars.js';
-import { CAMERAS, moveCamera } from '../src/render/camera.js';
+import { CAMERAS, glance, moveCamera } from '../src/render/camera.js';
 import { readPose } from '../src/render/pose.js';
 import { DRIVE } from './cockpit-drive.js';
 import { data, live } from './load.js';
@@ -22,7 +22,7 @@ const model = id => { const b = gunzipSync(fs.readFileSync(new URL(`../data/mode
 const MUSTANG = { id: 'mustang', name: 'Mustang', builtin: true, len: 52, wid: 22, h: 14 };
 const carOf = id => (id === 'mustang' ? MUSTANG : carFromPkg(data.cars[id]));
 
-for (const [id, was] of Object.entries(live.cockpit.cars)) test(`${id}: the same cockpit as in v4.8`, () => {
+for (const [id, was] of Object.entries(live.cockpit.cars).filter(([id]) => id === 'mustang' || data.cars[id])) test(`${id}: the same cockpit as in v4.8`, () => {
   const car = carOf(id), q = seatFor(car), shapes = cockpitShapes(q);
   assert.equal(sideOf(car), was.seat);
   for (const [k, v] of Object.entries(was.q)) {
@@ -49,20 +49,22 @@ for (const [id, was] of Object.entries(live.cockpit.cars)) test(`${id}: the same
 });
 
 test('the driver looks where v4.8 looks, and the dice swing the same', () => {
-  const dice = createDice(), cam = {}, state = {};
+  const dice = createDice(), cam = {}, state = {}; let same = Infinity, compared = 0;
   DRIVE.forEach((c, i) => {
     Object.assign(state, c);
     const pose = readPose({ ...state, gr: -state.gr }), cabin = cabinMatrix(pose, 5), e = cabin.elements;
     // -gr: v4.8 leaned the wrong way on side slopes
     dice.step(1 / 120, state, [e[0], e[1], e[2]], [e[8], e[9], e[10]]);
     const { ex, ey, ez } = seatFor(MUSTANG), v = driverView(cam, pose, [ex, ey, ez], cabin, 1 / 120);
+    const sp = Math.hypot(c.vx, c.vy); same = [0, 1].includes(glance(sp)) && glance(sp) === +(sp > 60) ? same + 1 / 120 : 0; // since 7.2 the look into a slide comes in between 7 and 26 mph, v4.8 had all of it from 13 mph on
     if (i % 20 !== 19) return;
     const [hang, eye, target, up] = live.cockpit.drive[(i - 19) / 20];
     near(dice.dice.flatMap(d => [d.f, d.s, d.sp]), hang, 2e-3, `dice at step ${i}`);
     near(v.eye, eye, 2e-3, 'eye');
-    near(v.target, target, 0.02, 'target');
+    if (same > 2.5) { near(v.target, target, 0.02, 'target'); compared++; }
     near(v.up, up, 1e-3, 'up');
   });
+  assert.ok(compared > 5, `${compared} looks compared`);
 });
 
 test('a hit shakes the driver a quarter as much', () => {
@@ -93,7 +95,6 @@ test('the cockpit is built once for each car, turns its wheel, and draws one mir
   assert.ok(own.own && own.wheel.children.length === 2, 'its own wheel, with the missing rim');
   assert.equal(draw(true).mirror, undefined);
   assert.match(own.gauges.shown, /\|22\|/, '100 is 22 mph on its dial');
-  assert.ok(!cockpit.use(carOf('ford_gt_2017'), gt, true).own, 'the setting asks for the general one');
   const f1 = cockpit.use(carOf('redbull_rb22_2026'), model('redbull_rb22_2026'));
   assert.ok(f1.open && f1.mirrors.length === 2 && !f1.dice);
   draw(true);

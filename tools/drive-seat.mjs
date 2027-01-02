@@ -35,8 +35,9 @@ export async function seat({ newPage, origin, check }, shots) {
   if (shots) await page.screenshot({ path: `${shots}/seat-upright.png` });
   await page.setViewportSize({ width: 844, height: 390 });
   await page.tap('#live [data-key="live-back"]');
-  const tray = await page.evaluate(() => document.querySelector('#live nav').checkVisibility() && document.querySelector('#touch .tbar').checkVisibility({ visibilityProperty: true }));
-  check('SETUP leads back to the whole tray', tray);
+  await page.waitForSelector('#live [data-key="tunes"]', { timeout: 30000 }); // the page is loaded then
+  const tray = await page.evaluate(() => document.querySelector('#live [data-key="tunes"]').checkVisibility() && document.querySelector('#touch .tbar').checkVisibility({ visibilityProperty: true }));
+  check('TUNING leads back to the whole tray', tray);
   await page.tap('#live [data-key="live-close"]');
   await page.evaluate(() => game.open({ car: 'ford_gt_2017', track: 'skid', mode: 'ta', weather: { sky: 'clear', tod: 'day' } }));
   const other = await now();

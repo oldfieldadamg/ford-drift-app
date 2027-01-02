@@ -30,8 +30,8 @@ function rig(id, ground = () => 0, { v = 0, grip = 0.68 } = {}) {
   };
 }
 /** A run in the game with the trailer fitted. */
-function drive(car, track, mode = 'ta') {
-  const said = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, save: { credits: 1e6, shop: 1, parts: { [car]: { trailer: 1 } } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
+function drive(car, track, mode = 'ta', parkStart = 'camp') {
+  const said = [], sim = createSim({ ...data, anyCar: true, random: () => 0.5, save: { shop: 1, parkStart, parts: { [car]: { trailer: 1 } } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
   sim.start({ car, track, mode });
   sim.state.cd = 0;
   return { sim, c: sim.state, said, go(seconds, input = {}) { for (let i = 0; i < seconds / DT; i++) sim.step(DT, { steer: 0, throttle: 0, brake: 0, ...input }); } };
@@ -187,7 +187,7 @@ test('every camera behind the truck stands further back with it', () => {
 });
 
 test('mud from its own wheels and the truck’s lands on it, and on the truck alone what its own wheels throw', () => {
-  const { sim, c, go } = drive('ford_bronco_4dr_2022', 'river');
+  const { sim, c, go } = drive('ford_bronco_4dr_2022', 'park', 'ta', 'river');
 
   go(6, { throttle: 0.6 });
   assert.ok(sim.hasCamp, 'its tent and awning open');

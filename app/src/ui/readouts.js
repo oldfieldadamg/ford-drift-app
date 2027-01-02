@@ -5,9 +5,11 @@ import { clock, lapTime, stageTime } from '../core/format.js';
 import { v4pFt } from '../modes/drag.js';
 import { V39 } from '../modes/tandem.js';
 import { hurtOff } from '../physics/hurt.js';
+import { ripe, warmth } from '../physics/burnout.js';
 import { V4PU } from '../physics/drivetrain.js';
 import { terrainAt } from '../physics/terrain.js';
 import { tripOf } from '../physics/trip.js';
+import { degrees } from '../physics/units.js';
 import { clamp } from '../physics/util.js';
 
 const MPH = 0.22;
@@ -15,13 +17,13 @@ const MPH = 0.22;
 /** The gear as one letter. */
 export const gearOf = c => (c.crawl ? (c.crawl.back ? 'R' : String(c.crawl.gear + 1)) : c.gear === 0 ? 'R' : c.sp < 5 ? 'N' : String(c.v4p && c.v4pS ? c.v4pS.g + 1 : c.gear));
 
-/** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). */
-export function readouts(state, track, switches) {
-  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-';
+/** state: sim.state. track: sim.track. switches: which of the driver aids are on, from aidsOf(). opts: the settings. */
+export function readouts(state, track, switches, { opts } = {}) {
+  const c = state, L = c.lap, stage = !!c.stage, best = c.lbest ? lapTime(c.lbest.t) : '-', roam = track.crawl; // free roam has no clock, trails time themselves (trails.js)
   const out = {
     score: null, mode: null,
     clockLabel: 'TIME', clock: c.unl ? '∞' : clock(c.t),
-    laps: L ? `LAP ${L.n + 1}  ${lapTime(L.t)}\n${L.last != null ? `LAST ${lapTime(L.last)}  ` : ''}BEST ${best}` : '',
+    laps: '', // Drift only counts down
     speed: c.crawl && c.sp * MPH < 9.95 ? (c.sp * MPH).toFixed(1) : String(Math.round(c.sp * MPH)),
     gear: gearOf(c),
     angle: null, aids: null, zone: '', tyres: null, tree: null, tandem: null,
@@ -31,16 +33,17 @@ export function readouts(state, track, switches) {
   if (c.plain) Object.assign(out, { clock: null, angle: slide(c) }); // practice where nothing counts
   else if (c.noScore) {
     out.clock = stageTime(c.rt);
-    if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null });
+    if (c.gm === 'drag') Object.assign(out, { mode: strip(c), tree: tree(c), clock: null, ...(c.dg.left == null && { tyres: { text: `TIRES ${degrees(warmth(c), opts)}`, heat: ripe(warmth(c)) } }) });
     else if (c.gm === 'race') out.mode = { label: 'RACE', big: `P${c.posN || c.bots.length + 1}/${c.bots.length + 1}`, small: stage ? `${Math.round(clamp((c.prog - 4) / Math.max(1, track.pts.length - 10), 0, 1) * 100)}% of stage` : `LAP ${clamp(c.rp.lap + 1, 1, c.laps)}/${c.laps}` };
     else if (track.endless) {
-      const { miles, average, flips, time, air } = tripOf(c, track);
-      Object.assign(out, { clock: stageTime(time), mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
+      const { miles, average, flips, air } = tripOf(c, track);
+      Object.assign(out, { clock: null, mode: { label: (track.endless.roam && c.roam?.trail?.name || track.name).toUpperCase(), big: `${miles.toFixed(2)} MI`, small: track.endless.roam ? `Avg ${average.toFixed(0)} mph · ${Math.round(track.endless.elevation(c.z / 10.17)).toLocaleString('en-US')} ft` : [`Avg ${average.toFixed(0)} mph`, `${flips} flip${flips === 1 ? '' : 's'}`, air !== undefined && `${air.toFixed(1)} s air`].filter(Boolean).join(' · ') } });
     }
     else if (track.cruise) Object.assign(out, { mode: { label: 'CRUISE', big: `${cruised(c).toFixed(1)} MI`, small: stageTime(c.rt) }, clock: null });
-    else if (track.park) {
-      const now = c.trail, strip = track.park.strips.find(s => s.id === now?.strip), trail = track.park.trails.find(t => t.id === now?.id) || track.park.trails[0];
-      out.mode = strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: trail.name.toUpperCase(), small: trail.lap ? `Rated ${trail.rated} · Best ${best}` : `Rated ${trail.rated} · ${Math.round(clamp(now.share, 0, 1) * 100)}% · ${stageTime(now.t)}` };
+    else if (roam) {
+      const now = c.trail, strip = track.park?.strips.find(s => s.id === now?.strip), trail = track.park?.trails.find(t => t.id === now?.id) || track.park?.trails[0];
+      const share = trail ? !trail.lap && now ? now.share : 0 : track.open ? (c.prog - 4) / Math.max(1, track.pts.length - 10) : 0, facts = [trail && `Rated ${trail.rated}`, share > 0.005 && `${Math.round(clamp(share, 0, 1) * 100)}%`];
+      Object.assign(out, { clock: null, mode: strip ? { label: 'SURFACE LAB', big: strip.name.toUpperCase(), small: `Grip ${strip.grip.toFixed(2)}` } : { label: 'FREE ROAM', big: (trail || track).name.toUpperCase(), small: facts.filter(Boolean).join(' · ') } });
     } else {
       if (L) Object.assign(out, { clock: lapTime(L.t), laps: `${L.last != null ? `LAST ${lapTime(L.last)}\n` : ''}${c.laps > 1 ? `TOTAL ${stageTime(c.rt)}` : ''}` });
       out.mode = { label: c.practice ? 'PRACTICE' : 'TIME TRIAL', big: L ? `LAP ${c.laps ? `${Math.min(L.n + 1, c.laps)}/${c.laps}` : L.n + 1}` : stageTime(c.t), small: L ? `Best ${best}` : c.ghost ? `Record ${stageTime(c.ghost.t)}` : 'No record yet' };
@@ -58,7 +61,7 @@ export function readouts(state, track, switches) {
       detail: `${metres < 1.5 ? 'Door to door' : `${Math.round(metres)} m ${gap >= 0 ? 'behind' : 'ahead'}`} · ${tan.toFixed(1)} s`,
     };
   }
-  if (c.ty) out.tyres = { text: `TYRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
+  if (c.ty) out.tyres = { text: `TIRES ${Math.round(c.ty.T)}°C  ·  ${Math.round((1 - c.ty.W) * 100)}%`, heat: c.ty.T < c.ty.lo ? 'cold' : c.ty.T > c.ty.hi ? 'hot' : 'good' };
   return out;
 }
 
@@ -71,10 +74,10 @@ function strip(c) {
 
 /** The start lights of the Drag Strip: rows of [your lane, their lane], and what to do. */
 function tree(c) {
-  const d = c.dg, t = d.clk, both = on => [on, on], amber = k => both(d.pro ? t >= d.amb && t < d.green : t >= d.amb + k * 0.5 && t < Math.min(d.amb + k * 0.5 + 0.5, d.green));
+  const d = c.dg, t = d.clk, heat = ripe(warmth(c)), both = on => [on, on], amber = k => both(d.pro ? t >= d.amb && t < d.green : t >= d.amb + k * 0.5 && t < Math.min(d.amb + k * 0.5 + 0.5, d.green));
   return {
     lights: { pre: both(t > 0.3), staged: both(t > d.stageT - 0.4), amber1: amber(0), amber2: amber(1), amber3: amber(2), green: [t >= d.green && !d.red, t >= d.green && !!d.opp], red: [!!d.red, false] },
-    hint: d.left != null ? '' : t < d.stageT ? 'STAGING' : 'Hold brake and gas, let go of the brake on green',
+    hint: d.left != null ? '' : d.phase === 'box' ? (!d.line && !d.burnt ? 'Burnout: hold brake and gas. Gas alone: skip' : heat === 'cold' ? 'WARMING THE TIRES' : heat === 'good' ? 'TIRES READY, let go' : 'TOO HOT, let go') : d.phase === 'roll' ? 'TO THE LINE' : t < d.stageT ? 'STAGING' : 'Hold brake and gas, let go of the brake on green',
   };
 }
 
@@ -101,9 +104,6 @@ export function incline(state, track, dt) {
     detail: `ROLL ${side}°${side ? (roll > 0 ? ' R' : ' L') : ''}`, warn: Math.abs(pitch) > 25 || Math.abs(roll) > 20,
   };
 }
-
-/** Boost is nitrous from the shop, and never in Drift or while the crawling model drives a truck. */
-export const hasBoost = (state, shot) => !!state.gm && state.gm !== 'drift' && !state.crawl && shot > 0;
 
 /** The scale of the rev counter for an engine with this redline: { max, marks }, in revs per minute. */
 export function tachScale(redline) {

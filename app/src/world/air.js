@@ -6,11 +6,17 @@ export const METRE = 10.17, WIDE = 24000 * METRE; // units; WIDE: until the clou
 /** The same objects for all materials.
  * uCloudShade: how much of the sun gets through the clouds, seen from the ground at height 0. uCloudAt: [where the clouds have drifted to, x and z, 0 to 1; how much their shade counts; nothing].
  * uCloudLean: how far the shade moves for each unit of height, towards the sun, x and z.
+ * uHazeAway, uHazeToward: colour of the haze opposite the sun and below it, when it is low. uSunSide: [way to the sun, x and z; how much of that, 0 by day].
  * uMist: [how thick at the bottom, for each unit of the way; how quickly it thins out with height; height of the bottom; time]. uMistSun: the light that it scatters towards the eye when one looks at the sun. */
-export const AIR = { uCloudShade: { value: null }, uCloudAt: { value: new Vector4() }, uCloudLean: { value: new Vector3() }, uMist: { value: new Vector4(0, 0.01, 0, 0) }, uMistSun: { value: new Vector3() } };
+export const AIR = { uCloudShade: { value: null }, uCloudAt: { value: new Vector4() }, uCloudLean: { value: new Vector3() }, uMist: { value: new Vector4(0, 0.01, 0, 0) }, uMistSun: { value: new Vector3() }, uHazeAway: { value: new Vector3() }, uHazeToward: { value: new Vector3() }, uSunSide: { value: new Vector3(1, 0, 0) } };
+
+/** A low sun lights only its own side of the sky: in photos of real evenings the horizon under it is orange and 5 to 25 times as bright as the one behind us, which is a dull blue (docs/film-look.md). way: from the eye. */
+export const SIDES_OF_SKY = `float sunSide(vec3 way) { float to = 0.5 + 0.5 * dot(way.xz, uSunSide.xy) / max(length(way.xz), 0.001); return to * to; }
+vec3 hazeAt(vec3 way, vec3 plain) { return uSunSide.z > 0.0 ? mix(plain, mix(uHazeAway, uHazeToward, sunSide(way)), uSunSide.z) : plain; }`;
 
 export const AIR_HEAD = `
-uniform sampler2D uCloudShade; uniform vec4 uCloudAt, uMist; uniform vec3 uCloudLean, uMistSun;
+uniform sampler2D uCloudShade; uniform vec4 uCloudAt, uMist; uniform vec3 uCloudLean, uMistSun, uHazeAway, uHazeToward, uSunSide;
+${SIDES_OF_SKY}
 /** The sun that the clouds let through, 0 to 1. */
 float underClouds(vec3 place) {
  return uCloudAt.z > 0.0 ? mix(1.0, texture2D(uCloudShade, (place.xz - uCloudLean.xz * place.y) * ${(1 / WIDE).toExponential(6)} + uCloudAt.xy).r, uCloudAt.z) : 1.0;
@@ -27,7 +33,7 @@ float mistOver(vec3 place) {
 /** Instead of three.js's fog, for the cars: AIR_HEAD goes before main(). */
 export const AIR_FOG = `#ifdef USE_FOG
 {
- vec3 way = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, haze = fogColor;
+ vec3 way = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, haze = hazeAt(way, fogColor);
  float mist = mistOver(cameraPosition + way);
  #if NUM_DIR_LIGHTS > 0
  haze += uMistSun * pow(max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0), 5.0);
@@ -51,3 +57,5 @@ export function mistOf({ low, high }, { sky, tod }) {
   const relief = (high - low) / METRE, hilly = soft(15, 90, relief), deep = (9 + Math.min(70, relief * 0.3) * hilly) * METRE; // height over which it thins out to a third: a layer over a field, or a valley filled with it
   return [much * (1 - 0.5 * hilly) * 0.003 / METRE, 1 / deep, low];
 }
+/** How much of the headlights one sees in the air itself, 0 to 1. power: of the lamps, thick: of the mist, uMist.x. By day next to nothing, in clear air nothing. */
+export const beamsIn = (power, thick, rain) => Math.max(0, (power - 0.4) / 0.6) * Math.min(1, thick * METRE * 130 + (rain ? 0.6 : 0));

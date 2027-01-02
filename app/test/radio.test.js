@@ -1,8 +1,10 @@
 // The radio and the music with a pretend player and network: stations, broken songs, going back to a song, tags, and what an old save gets.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { fetchTag, readOldTag, readTag } from '../src/audio/id3.js';
-import { createMusic, soundDefaults } from '../src/audio/music.js';
+import { LOUD } from '../src/audio/loudness.js';
+import { createMusic, levelFor, soundDefaults } from '../src/audio/music.js';
 import { createRadio, listSongs, musicFolder } from '../src/audio/radio.js';
 import { createHeard, createQueue, songList } from '../src/audio/stations.js';
 
@@ -14,7 +16,7 @@ class Player extends EventTarget {
 const FILES = ['drift/A - One.mp3', 'drift/B - Two.mp3', 'race/C - Three.mp3', 'lobby/D - Four.mp3'], none = async () => ({ ok: false });
 const at = path => musicFolder(new URL(path));
 function radioFor(opts = {}, files = FILES) {
-  const audio = new Player(), world = { run: { mode: 'drift' }, heard: 0 };
+  const audio = new Player(), world = { run: { track: 'haruna' }, heard: 0 };
   const radio = createRadio({ audio, folder: at('http://x/next/'), opts: () => ({ radioShuffle: false, ...opts }), where: () => world.run, onSong: () => { world.heard++; }, later: f => f(), get: none });
   radio.songs = songList(files);
   return { radio, audio, world };
@@ -64,7 +66,7 @@ test('the menu has its own station, and the run goes on with its song; a new run
   radio.tick(true);
   audio.dispatchEvent(new Event('loadedmetadata'));
   assert.deepEqual([radio.now.title, audio.currentTime], ['One', 42]);
-  world.run = { mode: 'race' };
+  world.run = { track: 'suzuka' };
   radio.fresh();
   radio.tick(true);
   assert.equal(radio.now.title, 'Three');
@@ -85,8 +87,8 @@ test('a broken song is skipped, and with none left the radio says so', () => {
 });
 
 test('which music is wanted, where', () => {
-  const opts = { musicOn: true, musicSrc: 'radio' }, world = { place: 'menu' }, { radio } = radioFor(), file = { name: '', audio: new Player() };
-  const music = createMusic({ opts: () => opts, place: () => world.place, radio, file, onSong() {} });
+  const opts = { musicOn: true, musicSrc: 'radio' }, world = { place: 'menu' }, { radio } = radioFor();
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, onSong() {} });
   assert.equal(music.wanted, false);
   opts.menuMusic = true;
   assert.equal(music.wanted, true);
@@ -99,20 +101,71 @@ test('which music is wanted, where', () => {
   opts.musicOn = false;
   assert.equal(music.wanted, false);
   assert.equal(music.source, 'radio');
-  opts.musicSrc = 'file';
-  assert.equal(music.source, 'synth'); // no file was ever chosen
-  file.name = 'Mine';
-  assert.equal(music.source, 'file');
+  opts.musicSrc = 'synth';
+  assert.equal(music.source, 'synth');
   radio.songs = [];
   opts.musicSrc = 'radio';
   assert.equal(music.source, 'synth');
+});
+
+test('all music stays behind the cars, equally loud, also the built-in songs', () => {
+  const opts = { musicSrc: 'radio', music: 0.5 }, world = { place: 'play' }, { radio, world: w } = radioFor(), heard = {};
+  const param = (at = () => {}) => ({ value: 0, setTargetAtTime: at, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }), gains = [];
+  const node = more => ({ connect: n => n, start() {}, stop() {}, setPeriodicWave() {}, getChannelData: () => new Float32Array(8), threshold: param(), ratio: param(), delayTime: param(), frequency: param(), detune: param(), Q: param(), gain: param(), ...more });
+  const ctx = new Proxy({ state: 'running', currentTime: 0, sampleRate: 4 }, { get: (o, k) => o[k] ?? (k === 'createGain' ? () => { const first = !gains.length, n = node({ gain: param(v => { if (first) heard.now = v; }) }); gains.push(n); return n; } : () => node()) });
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, onSong() {} }), now = () => { music.tick(); music.tick(); return +heard.now.toFixed(4); }; // the first tick picks the song
+  music.connect(ctx, node());
+  const at = (...a) => +(0.3 * levelFor(...a)).toFixed(4);
+  assert.equal(now(), at('play', true)); // a made-up song counts as usual
+  assert.equal(at('play', true), +(0.3 * 10 ** (-12 / 20)).toFixed(4));
+  world.place = 'pause';
+  assert.equal(now(), at('play', true)); // not quieter still
+  opts.quietMusic = false;
+  assert.ok(now() < 0.3 / 2);
+  world.place = 'play';
+  assert.equal(now(), 0.3);
+  opts.quietMusic = true;
+  w.run = { track: 'suzuka' };
+  assert.equal(now(), at('play', true));
+  opts.musicSrc = 'synth';
+  assert.equal(now(), at('play', true));
+});
+
+test('every song on the air has its loudness, and comes out at one level', () => {
+  const dir = new URL('../../music/', import.meta.url), songs = songList(fs.readdirSync(dir, { recursive: true }).map(f => f.replaceAll('\\', '/')));
+  assert.ok(songs.length > 20);
+  for (const { file } of songs) assert.ok(LOUD[file] < 0, `${file}: measure it, see audio/loudness.js`);
+  const out = (file, place, quiet) => LOUD[file] + 20 * Math.log10(levelFor(place, quiet, LOUD[file]));
+  for (const { file, station } of songs) { assert.ok(Math.abs(out(file, 'play', true) + 21.6) < 1e-6); if (station === 'lobby') assert.ok(Math.abs(levelFor('menu', true, LOUD[file]) - 1) < 0.1, file); }
+});
+
+test('without its songs the radio is silent, and only on the downhill touge the built-in eurobeat stands in', () => {
+  const { radio, world } = radioFor({}, []), music = createMusic({ opts: () => ({}), place: () => 'play', radio, onSong() {} });
+  assert.equal(music.source, 'synth');
+  world.run = { track: 'suzuka' };
+  assert.equal(music.source, 'radio');
+  radio.tick(true);
+  assert.equal(music.about, undefined);
+});
+
+test('with friends music is off until it is switched on there, and that leaves the other runs alone', () => {
+  const opts = {}, world = { place: 'menu', friends: true }, { radio } = radioFor();
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, friends: () => world.friends, onSong() {} });
+  opts.menuMusic = true;
+  assert.equal(music.wanted, true);
+  world.place = 'play';
+  assert.deepEqual([music.wanted, music.on, music.key], [false, false, 'friendsMusic']);
+  opts.friendsMusic = true;
+  assert.equal(music.wanted, true);
+  opts.friendsMusic = false;
+  world.friends = false;
+  assert.deepEqual([music.wanted, music.on, music.key], [true, true, 'musicOn']);
 });
 
 test('an old save gets the radio and menu music once, and keeps what the player chose', () => {
   const pick = ({ musicSrc, menuMusic, music, musicOn }) => [musicSrc, menuMusic, music, musicOn];
   assert.deepEqual(pick(soundDefaults(undefined)), ['radio', true, 0.6, true]);
   assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', music: 0.2 })), ['radio', true, 0.2, true]);
-  assert.deepEqual(pick(soundDefaults({ musicSrc: 'file' })), ['file', true, 0.6, true]);
   assert.deepEqual(pick(soundDefaults({ musicSrc: 'synth', radioAuto: 1, lobbyAuto: 1, menuMusic: false, musicOn: false })), ['synth', false, 0.6, false]);
 });
 

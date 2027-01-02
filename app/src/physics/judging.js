@@ -1,6 +1,7 @@
 // Judged drift runs, scored as in Formula Drift 2026: line 40, angle 40, style 20. docs/drift-zones.md has the rules it follows and what is our own choice.
 // Where the runs and their zones lie comes from drift-line.js. A run is judged from its start line to the end of its last zone, with one result at the end. What the car fills of each zone is kept for render/zones.js, which paints it.
 import { driftLine } from './drift-line.js';
+import { PUBLISHED } from './judged-courses.js';
 import { toast, v26Sub } from './events.js';
 import { clamp } from './util.js';
 
@@ -13,22 +14,23 @@ const PASS = 0.6; // seconds without a slide that a box still takes: the car swi
 
 export { driftLine };
 
-/** T's judged layout: runs: [{ a, b, start, zones, swings, angle }]: points from and to, the slides from side to side in it, mean angle in degrees of the drift line. Zones: { a, b, side, kind, depth, k: place in the list of all }. */
-export function layoutOf(T) {
-  if (T._judged) return T._judged;
-  const L = driftLine(T), all = [], many = m => Math.round(m * M / L.spc);
-  const runs = L.runs.map(r => {
+/** T's judged layout: runs: [{ a, b, start, zones, swings, angle }]: points from and to, the slides from side to side in it, mean angle in degrees of the drift line. Zones: { a, b, side, kind, depth, k: place in the list of all }. all: also runs that are only worked out; without it those with the pros' own zones, which at Road Atlanta are one run of the lap. */
+export function layoutOf(T, all = true) {
+  const kept = all ? '_judged' : '_published';
+  if (T[kept]) return T[kept];
+  const L = driftLine(T), list = [], many = m => Math.round(m * M / L.spc);
+  const real = PUBLISHED[T.key], runs = L.runs.filter(r => all || (real && r.b > real.from && r.a < real.to)).map(r => {
     const zones = r.gates.flatMap(z => {
       if (z.kind !== 'o') return [{ ...z, a: z.a - many(1.5), b: z.b + many(1.5) }];
       const long = z.b - z.a, parts = long > many(90) ? 3 : long > many(45) ? 2 : 1, each = Math.min(many(42), Math.round((long - (parts - 1) * many(6)) / parts)); // a long one is judged in pieces, as on the official drawings
       return Array.from({ length: parts }, (_, k) => { const a = parts > 1 ? Math.round(z.a + (long - each) * k / (parts - 1)) : z.a; return { ...z, a, b: a + each }; });
-    }).map(z => { const i = L.id(Math.round((z.a + z.b) / 2)), zone = { side: z.side, kind: z.kind, a: z.a, b: z.b, k: all.length, depth: clamp(0.17 * (L.edges.hi[i] - L.edges.lo[i]), 2.6 * M, 4 * M) }; all.push(zone); return zone; });
+    }).map(z => { const i = L.id(Math.round((z.a + z.b) / 2)), zone = { side: z.side, kind: z.kind, a: z.a, b: z.b, k: list.length, depth: clamp(0.17 * (L.edges.hi[i] - L.edges.lo[i]), 2.6 * M, 4 * M) }; list.push(zone); return zone; });
     let time = 0, angle = 0, swings = 0, was = 0;
     for (let q = r.a; q < r.b; q++) { const i = L.id(q), t = L.ds[i] / L.speed[i]; time += t; angle += Math.abs(L.angle[i]) * t; }
     for (const z of r.gates) { if (was && was !== z.turn) swings++; was = z.turn; }
     return { a: r.a, b: r.b, start: r.start, zones, swings, angle: angle / time * DEG };
   });
-  return (T._judged = { line: L, runs, zones: all });
+  return (T[kept] = { line: L, runs, zones: list });
 }
 
 /** What a tyre earns that stands this far inside the edge (minus: outside), 0 to 1. */
@@ -38,8 +40,8 @@ export function credit(d, depth) {
 }
 
 const fresh = layout => layout.zones.map(z => new Float32Array(z.b - z.a + 1).fill(-1));
-export function startJudging(c, T) {
-  const layout = layoutOf(T);
+export function startJudging(c, T, all) {
+  const layout = layoutOf(T, all);
   c.judged = layout.runs.length ? { layout, fill: fresh(layout), turned: 0 } : null; // fill: for each zone what each of its points earned, -1 where the car has not been. turned counts up with every change
   return layout.runs;
 }

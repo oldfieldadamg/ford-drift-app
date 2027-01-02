@@ -1,6 +1,6 @@
 # Wet roads
 
-In rain, asphalt and concrete mirror what stands around them: puddles sharply, with rings of rain drops, damp asphalt smeared out. Setting `puddles` (View, "Reflections on wet roads"), also off without "Detailed surfaces".
+In rain, asphalt and concrete mirror what stands around them: puddles sharply, with rings of rain drops, damp asphalt smeared out. `puddles` in Settings, View, Picture quality (`core/quality.js`), off with Low.
 
 ## How it works
 

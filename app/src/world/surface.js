@@ -23,7 +23,7 @@ varying float vTrail;
 #endif
 varying float vFlash;
 uniform vec3 uSkyLight, uGroundLight, uLampAt, uLampTo, uCar;
-uniform float uWet, uBar, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror;
+uniform float uWet, uBar, uLamp, uSeeCar, uNight, uDetail, uBrake, uTime, uMirror, uSheen;
 uniform vec2 uBody, uTowed; uniform vec4 uTail;
 uniform sampler2D uGrain;
 float kind, laid = 0.0, wetness, glow, goo;
@@ -96,7 +96,7 @@ ${before}
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
-  if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
+  if (along > 0.0 && along < far - 22.0 && length(off) < (is(11.0) || is(12.0) ? 14.0 * along / far : 24.0) && off.y > -7.0 && dots() < 0.82) discard; // ground only where it hides the car: beside that one would see a hole with sky in it
  }
  if (group > 1.5 && group < 2.5 && dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard; // trees never blind the camera
 #endif
@@ -188,8 +188,19 @@ ${WORN_LOOK} } else if (is(8.0)) base = mix(base, vec3(0.24), 0.5 * smoothstep(0
  diffuseColor.rgb = pow(max(base, 0.0), vec3(2.2));
 #endif
 `;
+// How rough each kind of surface is, and where on it: the same photo that gives it its colour says where stones are polished and where tar has run dry. uSheen: how much of that, 0 for one number a surface.
 const ROUGH = `
 roughnessFactor = is(4.0) ? 0.12 : is(10.0) ? 0.4 : is(12.0) ? mix(0.9 - (0.06 + 0.1 * rubber) * uWorn, 0.36, wetness) : is(11.0) ? mix(mix(1.0, 0.45, max(wetness, slick)), 0.24, goo) : 0.85;
+#ifndef USE_MAP
+if (uSheen > 0.0) {
+ float grit = pictured ? shown.g - 1.0 : fine.g - 0.5;
+ if (is(12.0)) roughnessFactor -= uSheen * (1.0 - wetness) * (0.1 + 0.34 * (wide.r - 0.5) + 0.5 * grit);
+ else if (is(8.0)) roughnessFactor -= uSheen * (0.3 + 0.3 * grit - 0.15 * wide.r);
+ else if (is(3.0)) roughnessFactor -= uSheen * (0.42 - 0.3 * smoothstep(0.6, 1.0, wide.r) + 0.2 * grit);
+ else if (is(7.0) || is(9.0)) roughnessFactor -= uSheen * (0.1 + 0.2 * (wide.r - 0.5) + 0.3 * grit);
+ roughnessFactor = clamp(roughnessFactor, 0.2, 1.0);
+}
+#endif
 `;
 // The live game's shapes point their normals outwards but not their corners in order, so face the camera instead.
 const NORMAL = `
@@ -244,7 +255,7 @@ if (is(2.0) || is(6.0)) outgoingLight = diffuseColor.rgb * (is(2.0) ? 1.36 : 1.0
 /** Far away everything fades into the haze, which is brighter and warmer towards the sun. In the forest it is thicker. */
 const HAZE = `
 #ifdef USE_FOG
-float hazy = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth - uWoods * vFogDepth * 0.00013 - (uMist.x > 0.0 ? mistOver(vPlace) * (0.45 + 1.1 * textureLod(uGrain, mix(vPlace.xz, cameraPosition.xz, 0.4) / 7000.0 + uMist.w, 0.0).r) : 0.0)); vec3 haze = fogColor;
+float hazy = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth - uWoods * vFogDepth * 0.00013 - (uMist.x > 0.0 ? mistOver(vPlace) * (0.45 + 1.1 * textureLod(uGrain, mix(vPlace.xz, cameraPosition.xz, 0.4) / 7000.0 + uMist.w, 0.0).r) : 0.0)); vec3 haze = hazeAt(vPlace - cameraPosition, fogColor);
 #if NUM_DIR_LIGHTS > 0
 float sunwards = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0); haze += directionalLights[0].color * (0.03 * sunwards * sunwards + 0.08 * pow(sunwards, 8.0)) * (1.0 - uNight) + uMistSun * pow(sunwards, 5.0);
 #endif
@@ -272,7 +283,7 @@ export function createSurfaces({ cabin } = {}) {
   const uniforms = {
     uSkyLight: { value: new Vector3() }, uGroundLight: { value: new Vector3() }, uWet: { value: 0 },
     uBar: { value: 0 }, uLamp: { value: 0 }, uLampAt: { value: new Vector3() }, uLampTo: { value: new Vector3(1, 0, 0) },
-    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...AIR, ...WET, ...STILL, ...POLES, ...WORN, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 }, uCloudAt: { value: new Vector4() }, uMist: { value: new Vector4() }, uStillShown: { value: 0 }, uPoles: { value: 0 }, uWorn: { value: 0 } }),
+    uCar: { value: new Vector3() }, uSeeCar: { value: 0 }, uTime: { value: 0 }, uMood: { value: 0 }, uPace: { value: 0 }, uRise: { value: 0 }, uGrain: { value: grain() }, uNight: { value: 0 }, uSheen: { value: 1 }, uDetail: { value: 1 }, uPhoto: photos.photo, uPhotos: photos.share, uTile: photos.tiles, uSnowFrom: photos.snowFrom, uSnowTo: photos.snowTo, uBrake: { value: 0 }, uBody: { value: new Vector2(26, 11) }, uTowed: { value: new Vector2() }, uTail: { value: new Vector4(0, 0, 1, 0) }, ...CANOPY, ...AIR, ...WET, ...STILL, ...POLES, ...WORN, ...(cabin && { uWoods: { value: 0 }, uMirror: { value: 0 }, uCloudAt: { value: new Vector4() }, uMist: { value: new Vector4() }, uStillShown: { value: 0 }, uPoles: { value: 0 }, uWorn: { value: 0 } }),
   };
   const hollow = { uSoft: { value: null }, uTopShape: { value: null }, uTopLook: { value: null }, uSoftAt: { value: new Vector3() }, uTopAt: { value: new Vector3() }, uTopPlane: { value: new Vector3() }, uEarths: { value: Array.from({ length: 11 }, () => new Vector4()) } };
   const mouths = { uMouthAt: { value: [new Vector4(), new Vector4()] }, uMouthIn: { value: [new Vector4(), new Vector4()] } }, deep = { value: 0 };
@@ -323,7 +334,7 @@ vPlace = (modelMatrix * place).xyz;`);
       m.onBeforeCompile = shader => {
         before(shader); shader.uniforms.uDeep = deep;
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 den; varying vec4 vDen; varying float vOver;').replace('vPlace = (', 'vDen = den; vOver = phase;\nvPlace = (');
-        shader.fragmentShader = shader.fragmentShader.replace('uniform sampler2D uGrain;', 'uniform sampler2D uGrain; varying vec4 vDen; varying float vOver; uniform float uDeep;').replace('float dist = length(cameraPosition', 'if (vOver < 0.0) discard;\nfloat dist = length(cameraPosition').replace('outgoingLight *= 1.0 - 0.16 * deepShade;', CAVE_LIGHT).replace('vec3 haze = fogColor;', 'hazy *= vDen.x; vec3 haze = fogColor;');
+        shader.fragmentShader = shader.fragmentShader.replace('uniform sampler2D uGrain;', 'uniform sampler2D uGrain; varying vec4 vDen; varying float vOver; uniform float uDeep;').replace('float dist = length(cameraPosition', 'if (vOver < 0.0) discard;\nfloat dist = length(cameraPosition').replace('outgoingLight *= 1.0 - 0.16 * deepShade;', CAVE_LIGHT).replace('vec3 haze = hazeAt(', 'hazy *= vDen.x; vec3 haze = hazeAt(');
       };
     }
     if (soft === 'net') {
@@ -378,6 +389,8 @@ vPlace = (modelMatrix * place).xyz;`);
     trees, photos, shape: make(),
     /** Where the headlights shine, for lamp-light.js. */
     beam: { uLamp: uniforms.uLamp, uLampAt: uniforms.uLampAt, uLampTo: uniforms.uLampTo },
+    /** The car's lamps, for smoke.js. */
+    get lampsOn() { const { uLamp, uLampAt, uLampTo, uTail, uBrake } = uniforms; return { uLamp, uLampAt, uLampTo, uTail, uBrake }; },
     land: make(null, ['LAND', 'SOLID']), holes: make(null, ['LAND']),
     softLand: make(null, ['LAND', 'SOLID'], false, 'ground'), softHoles: make(null, ['LAND'], false, 'ground'), // the same for dirt tracks
     ruts: make(null, null, true), // for render/earth.js
@@ -401,7 +414,7 @@ vPlace = (modelMatrix * place).xyz;`);
       if (tow) uniforms.uTail.value.set(tow.x, tow.y, Math.cos(tow.a), Math.sin(tow.a)); else uniforms.uTail.value.set(pose.x - cos * length / 2, pose.y - sin * length / 2, cos, sin);
     },
     /** on: patterns on roads, ground, walls and trees. Off: plain colours, for slow phones. */
-    detail(on) { uniforms.uDetail.value = on ? 1 : 0; },
+    detail(on, sheen = on) { uniforms.uDetail.value = on ? 1 : 0; uniforms.uSheen.value = sheen ? 1 : 0; },
     /** mood: how excited the crowd is, 0 to 1. speed: of the car. A game that is paused draws nothing, so everything stands still. */
     move(dt, mood, speed) { uniforms.uTime.value += dt; uniforms.uMood.value = mood; uniforms.uPace.value = Math.min(1, Math.abs(speed) / 400); },
     see(on, pose) { uniforms.uSeeCar.value = on ? 1 : 0; uniforms.uCar.value.set(pose.x, pose.z + 12, pose.y); },

@@ -10,8 +10,6 @@ import { parkLook, parkSquares } from './door.js';
 import { readBits } from './squares.js';
 import { trailMark } from '../trail-marks.js';
 import { soaked, surfaceLook } from './proving-ground.js';
-import { shoreLook } from './river.js';
-import { stoneLook } from './rock-trail.js';
 
 const PARK = [[60, 4, 1, 0.23], [160, 16, 4, 2], [600, 32, 8, 5], [1500, 64, 8, 6], [4000, 64, 16, 10], [Infinity, 256, 64, 30]]; // [up to this far from a trail, the largest square there, the smallest, how far the ground may be from it]
 const WOODS = [[60, 8, 2, 0.6], [160, 16, 4, 4], [600, 32, 8, 9], [1500, 64, 16, 12], [4000, 64, 32, 16], [Infinity, 256, 64, 30]], WOODS_FROM = 12835; // the same east of here, in the woods of Timber Ridge, where trees hide much of the ground
@@ -97,8 +95,6 @@ export function buildMeasured(X) {
     let colour, m = asphalt ? 12 : 11, trail;
     if (T.park) ({ colour, m, trail } = parkLook(T.park, x, z, known ? high(i, j) : height(x, z), n[1]));
     else if (X.site) ({ colour, m } = X.site.look(x, z, asphalt, n[1], cover(x, z)));
-    else if (T.rocks) ({ colour, m } = stoneLook(E, x, z, height(x, z), n[1]));
-    else if (T.water?.river) ({ colour, m } = shoreLook(E, x, z, asphalt, trackLine));
     else if (asphalt && T.course) ({ colour, m } = surfaceLook(E, x, z, trackLine(x, z)));
     else if (asphalt) { const d = trackLine(x, z); colour = E.asphalt.map(c => c * (1.13 - 0.3 * Math.exp(-((d / 26) ** 2)))); } // darker where everybody drives
     else { const { forest, bare } = cover(x, z), steep = clamp((0.84 - n[1]) / 0.2, 0, 1); colour = mix(mix(mix(E.ground, floor, forest), soil, bare), rock, steep * 0.8); }

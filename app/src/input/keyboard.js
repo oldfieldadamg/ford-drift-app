@@ -1,7 +1,7 @@
 // Keyboard: held keys drive the car, single presses do one thing. Same keys as the live game, but R has to be held: beside E, F and T a slip would throw the run away.
 const HELD = {
   right: ['ArrowRight', 'KeyD'], left: ['ArrowLeft', 'KeyA'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
-  hand: ['Space'], boost: ['ShiftLeft', 'ShiftRight'], clutch: ['KeyQ'],
+  hand: ['Space'], clutch: ['KeyQ'],
 };
 const PRESS = { Escape: 'pause', KeyP: 'pause', KeyF: 'reset', KeyC: 'camera', KeyT: 'tune', KeyE: 'up', KeyX: 'down', KeyM: 'mute', KeyL: 'range', KeyK: 'locker', KeyI: 'pressure', KeyH: 'winch', KeyJ: 'camp', KeyB: 'music', KeyN: 'song' };
 const LONG = { KeyR: 'restart' }, HOLD = 500; // milliseconds
@@ -31,7 +31,7 @@ export function createKeyboard(page, onPress) {
   return {
     read: () => ({
       steer: held('right') - held('left'), throttle: +held('gas'), brake: +held('brake'),
-      hand: held('hand'), boost: held('boost'), clutch: held('clutch'),
+      hand: held('hand'), clutch: held('clutch'),
     }),
   };
 }

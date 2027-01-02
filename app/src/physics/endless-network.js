@@ -112,7 +112,7 @@ export const KINDS = { pass: 'High pass', shelf: 'Shelf road', timber: 'Timber t
 
 /** chance: from createChance(seed). natural(x, z): the mountain. tree: height from which on none grow. wide: of the map. */
 export function createNetwork({ luck, bumps }, natural, tree, wide) {
-  const cells = Math.floor(wide / NET), nodes = new Map(), trails = new Map(), plans = new Map(), squares = new Map(), grid = new Map(), busy = [];
+  const cells = Math.floor(wide / NET), nodes = new Map(), trails = new Map(), plans = new Map(), squares = new Map(), grid = new Map(), ways = new Map(), busy = []; // ways: number of a trail: its way over the mountain, the part that takes long
   const heightAt = (i, j) => { const k = i * 65536 + j; let v = grid.get(k); if (v === undefined) { if (grid.size > 60000) grid.clear(); grid.set(k, v = natural(i * GRID, j * GRID)); } return v; };
   const slope = (x, z, d = 8) => Math.hypot(natural(x + d, z) - natural(x - d, z), natural(x, z + d) - natural(x, z - d)) / 2 / d;
   /** A junction: the most level place near a corner of the net. */
@@ -166,7 +166,7 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
   }
 
   function* build(key, i, j, which, { a, b, end, cave: into }) {
-    const way = yield* findWay([a.x, a.z], [b.x, b.z], heightAt, sides(key, a, b)), pick = q => luck(i, j, 500 + 10 * which + q), hole = into || !end && pick(0) < 0.75 && boreThrough(way, natural, pick); yield;
+    const way = ways.get(key) || (yield* findWay([a.x, a.z], [b.x, b.z], heightAt, sides(key, a, b))), pick = q => luck(i, j, 500 + 10 * which + q), hole = into || !end && pick(0) < 0.75 && boreThrough(way, natural, pick); ways.set(key, way); yield;
     const dug = hole && dig(way, a, b, end, hole, pick), line = dug ? dug.line : rounded(way), n = line.n, h = dug ? dug.h : graded(line, natural, a.h, b.h), under = k => !!dug && k > dug.cave.k0 && (dug.cave.end || k < dug.cave.k1); if (end === 'cave' && !dug) end = 'view'; yield;
     if (end && Math.abs(b.h - a.h) > 0.29 * (line.long - 2 * PAD)) { trails.set(key, null); return undefined; } // too steep, with no room for bends
     let high = 0, aside = 0, steep = 0, top = 0; const grades = [];
@@ -210,12 +210,12 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
   /** The trails that are there and come within far metres of a place. */
   const close = (x, z, far) => { const out = []; for (const t of trails.values()) if (t && t.box[0] - far < x && t.box[1] + far > x && t.box[2] - far < z && t.box[3] + far > z) out.push(t); return out; };
   let list = [], asked;
-  /** Works for about ms milliseconds on the trails around a place that are still missing, the nearest first. far: up to where. Returns whether something is left. */
-  function ahead(x, z, far, ms) {
-    if (!asked || Math.hypot(asked[0] - x, asked[1] - z) > 90) { asked = [x, z]; list = wanted(x, z, far); }
+  /** Works for about ms milliseconds on the trails around a place that are still missing, the nearest first. far: up to where. helped: only on those whose way somebody else has found (ways). Returns whether something is left. */
+  function ahead(x, z, far, ms, helped = false) {
+    if (!asked || asked[2] !== far || Math.hypot(asked[0] - x, asked[1] - z) > 90) { asked = [x, z, far]; list = wanted(x, z, far); }
     const until = performance.now() + ms;
     while (performance.now() < until) {
-      if (!busy.length) { let next; do next = list.shift(); while (next && trails.has(next.key)); if (!next) return false; busy.push({ key: next.key, job: build(next.key, next.i, next.j, next.w, next.p) }); }
+      if (!busy.length) { if (helped) { const k = list.findIndex(q => ways.has(q.key)); if (k < 0) return false; list.unshift(...list.splice(k, 1)); } let next; do next = list.shift(); while (next && trails.has(next.key)); if (!next) return false; busy.push({ key: next.key, job: build(next.key, next.i, next.j, next.w, next.p) }); }
       if (busy[0].job.next().done) busy.shift();
     }
     return true;
@@ -253,5 +253,5 @@ export function createNetwork({ luck, bumps }, natural, tree, wide) {
   }
   /** What the dead end at a junction leads to: 'cave', 'mine', 'view' or nothing. */
   const leads = (i, j) => plan(i, j, 2)?.end;
-  return { around, place, ahead, node, leads, need, ready, close, changed, trails, wanted, slope };
+  return { around, place, ahead, node, leads, need, ready, close, changed, trails, ways, wanted, slope };
 }
