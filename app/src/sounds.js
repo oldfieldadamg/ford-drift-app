@@ -7,9 +7,9 @@ import { createSongCard, radioDoor } from './ui/radio.js';
 
 /**
  * sim(): the sim in use. place(): menu, play, pause or over. shipped: { all, here }, the songs the build found in music/. here: only in a test version, those that the website does not have yet; they lie beside its page.
- * hud: for short messages. changed(): the save has to be written. redraw(): the menu shows a setting that changed.
+ * friends(): is this a run with friends? hud: for short messages. changed(): the save has to be written. redraw(): the menu shows a setting that changed.
  */
-export function createSounds({ page = window, sim, place, shipped, hud, changed, redraw }) {
+export function createSounds({ page = window, sim, place, friends, shipped, hud, changed, redraw }) {
   const opts = () => sim()?.save.opts || {}, element = () => Object.assign(new page.Audio(), { preload: 'auto' });
   const folder = musicFolder(page.location);
   const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { mode: s.state.gm, dirt: s.track.surf === 'dirt' || s.state.track === 'offroad' } : undefined; };
@@ -18,7 +18,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
   const sound = createSound(opts, page, () => hud.note({ text: 'Your device is busy, so the engine sound is now the light one.', secs: 5 }));
   const onSong = () => { card.show(); panel.redraw(); };
   const radio = createRadio({ audio: element(), folder, here: shipped.here, store, opts, where: run, onSong });
-  const music = createMusic({ opts, place, radio, onSong });
+  const music = createMusic({ opts, place, radio, friends, onSong });
   function set(key, value) {
     opts()[key] = value;
     changed();
@@ -55,7 +55,7 @@ export function createSounds({ page = window, sim, place, shipped, hud, changed,
 
   const keys = {
     mute() { set('mute', !opts().mute); hud.toast({ text: opts().mute ? 'MUTED' : 'SOUND ON' }); redraw(); },
-    music() { if (place() === 'menu') return; set('musicOn', opts().musicOn === false); hud.toast({ text: opts().musicOn ? 'MUSIC ON' : 'MUSIC OFF' }); },
+    music() { if (place() === 'menu') return; set(music.key, !music.on); hud.toast({ text: music.on ? 'MUSIC ON' : 'MUSIC OFF' }); },
     song() { if (music.wanted) music.next(); },
     radio: () => panel.show(),
   };

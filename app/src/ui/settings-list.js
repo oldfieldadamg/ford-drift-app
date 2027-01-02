@@ -59,6 +59,7 @@ export const SETTINGS = [
   { tab: 'sound', key: 'mute', or: false, label: 'Mute all sound', now: 'sound' },
   { tab: 'sound', key: 'ambience', or: true, label: 'Crowds and ambience', now: 'sound' },
   { tab: 'sound', key: 'musicOn', or: true, label: 'Music', now: 'sound' },
+  { tab: 'sound', key: 'euroQuiet', or: true, label: 'Eurobeat in the background', now: 'sound' },
   { tab: 'sound', key: 'menuMusic', or: false, label: 'Music in the menu', now: 'sound' },
   { tab: 'sound', key: 'musicSrc', or: 'radio', label: 'Music source', choices: [['radio', 'Radio (default)'], ['synth', 'Built-in eurobeat']], now: 'sound' },
   { tab: 'sound', key: 'radioStation', or: 'auto', label: 'Radio station', choices: [['auto', 'Fits the game type (default)'], ['drift', 'Drift FM (eurobeat)'], ['offroad', 'Backroad Country'], ['race', 'Night Drive FM (jazz-rock, funk)'], ['lobby', 'Lobby Lounge (smooth jazz)'], ['all', 'All songs']], now: 'sound' },
