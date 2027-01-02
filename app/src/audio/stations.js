@@ -1,8 +1,11 @@
 // The radio's rules: which station fits, which songs it has and in what order. No browser here.
+// As Adam wants it (Jan 1, 2027): eurobeat only on the touge, downhill; everywhere else the other songs, without the country ones.
 export const STATIONS = {
-  drift: { name: 'DRIFT FM', about: 'Eurobeat' }, offroad: { name: 'BACKROAD COUNTRY', about: 'Country' }, race: { name: 'NIGHT DRIVE FM', about: 'Jazz-rock and funk driving music' },
+  drift: { name: 'DRIFT FM', about: 'Eurobeat for the downhill touge' }, race: { name: 'NIGHT DRIVE FM', about: 'Jazz-rock and funk driving music' },
   lobby: { name: 'LOBBY LOUNGE', about: 'Smooth jazz for the menus' }, all: { name: 'CAR GAME RADIO', about: 'Every song' },
 };
+/** The mountain roads that go down. Irohazaka's other road goes up. */
+const DOWNHILL = ['haruna', 'irohadown'];
 export const isSong = file => /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)$/i.test(file);
 
 /** '01 - Artist - Title.mp3' gives { artist, title }. */
@@ -14,23 +17,23 @@ export function nameFromFile(file) {
   return title.length ? { artist: artist.trim(), title: title.join(' - ').trim() } : { artist: '', title: s };
 }
 
-/** files: paths in the music folder, such as 'drift/Artist - Title.mp3'. Songs outside a station's folder play on every station. */
+/** files: paths in the music folder, such as 'drift/Artist - Title.mp3'. Songs outside a station's folder play on every station; those of a folder without a station, such as offroad, stay off the air. */
 export function songList(files) {
   const folder = f => { const [first, ...rest] = f.split('/'); return rest.length === 1 && first !== 'all' && Object.hasOwn(STATIONS, first) ? first : rest.length ? undefined : ''; };
   return files.filter(f => isSong(f) && folder(f) !== undefined).sort((a, b) => a.localeCompare(b)).map(file => ({ file, station: folder(file), ...nameFromFile(file.split('/').pop()) }));
 }
 
-/** The station for a run: { mode, dirt }, or for the menu: undefined. mode: gm in sim.state. */
+/** The station for a run: { track }, or for the menu: undefined. */
 export function stationFor(run, songs, before) {
-  if (run) return run.dirt ? 'offroad' : !run.mode || run.mode === 'drift' ? 'drift' : 'race';
+  if (run) return DOWNHILL.includes(run.track) ? 'drift' : 'race';
   if (songs.some(s => s.station === 'lobby')) return 'lobby';
-  return before && !['all', 'lobby'].includes(before) ? before : 'drift';
+  return before && !['all', 'lobby'].includes(before) ? before : 'race';
 }
 
-/** An empty folder is filled with the songs of the others, but not with the menu's. */
+/** An empty folder is filled with the songs of the others, but never with eurobeat. */
 export function songsOf(station, songs) {
   if (station === 'all') return songs;
-  const own = songs.filter(s => s.station === station || !s.station), mix = songs.filter(s => s.station !== 'lobby');
+  const own = songs.filter(s => s.station === station || !s.station), mix = songs.filter(s => s.station !== 'drift');
   const enough = station === 'race' || station === 'lobby' ? own.some(s => s.station) : own.length;
   return enough ? own : mix;
 }

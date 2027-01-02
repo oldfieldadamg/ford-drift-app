@@ -12,7 +12,7 @@ import { createSongCard, radioDoor } from './ui/radio.js';
 export function createSounds({ page = window, sim, place, friends, shipped, hud, changed, redraw }) {
   const opts = () => sim()?.save.opts || {}, element = () => Object.assign(new page.Audio(), { preload: 'auto' });
   const folder = musicFolder(page.location);
-  const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { mode: s.state.gm, dirt: s.track.surf === 'dirt' || s.state.track === 'offroad' } : undefined; };
+  const run = () => { const s = sim(); return s?.state && place() !== 'menu' ? { track: s.state.track } : undefined; };
   const store = { read: () => page.localStorage.getItem('frd_next_heard'), write: text => page.localStorage.setItem('frd_next_heard', text) }, { document, navigator } = page;
   let card, panel, joined;
   const sound = createSound(opts, page, () => hud.note({ text: 'Your device is busy, so the engine sound is now the light one.', secs: 5 }));
@@ -32,7 +32,7 @@ export function createSounds({ page = window, sim, place, friends, shipped, hud,
 
   function wake() { // a browser allows sound only from a tap or a key
     if (!sim()) return;
-    if (folder && !radio.songs.length) radio.songs = songList(shipped.all); // or the built-in eurobeat would start until GitHub has answered
+    if (folder && !radio.songs.length) radio.songs = songList(shipped.all); // what the build found, until GitHub has answered
     sound.unlock();
     if (!sound.ctx) return;
     sound.level();
