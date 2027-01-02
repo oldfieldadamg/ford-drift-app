@@ -109,7 +109,6 @@ async function sizes({ newPage, origin, check, shots }) {
     await look('paint');
     await go('part-wheels');
     await calm(page);
-    await page.click(press('wStyle-ten'));
     await look('wheels');
     await page.click(press('wStyle-te37')); await page.waitForSelector(press('realSize'), WAIT); await look('te37');
     if (await page.$(press('wStyle-bbsrs'))) bad.push('a wheel smaller than the car\'s own is offered');
@@ -117,8 +116,8 @@ async function sizes({ newPage, origin, check, shots }) {
     if (size.split(' ')[2] !== off) bad.push(`the size ${size} gives offset ${off}`);
     await page.click(press('wheelsApart')); await page.waitForFunction(() => game.sim.garage.look.wStyleR === 'te37');
     await page.evaluate(k => { const e = document.querySelector(k); if (e.matches('select')) { e.value = 'back'; e.dispatchEvent(new Event('change', { bubbles: true })); } else e.querySelector('input[value=back], [value=back]')?.click(); }, press('axle'));
-    await page.click(press('wStyle-mesh')); await look('wheels apart');
-    if (await page.evaluate(() => `${game.sim.garage.look.wStyle} ${game.sim.garage.look.wStyleR}`) !== 'te37 mesh') bad.push('front and rear wheels are not different');
+    await page.click(press('wStyle-stock')); await look('wheels apart');
+    if (await page.evaluate(() => `${game.sim.garage.look.wStyle} ${game.sim.garage.look.wStyleR}`) !== 'te37 stock') bad.push('front and rear wheels are not different');
     await page.click(press('wheelsApart'));
     await go('part-driver');
     await calm(page);

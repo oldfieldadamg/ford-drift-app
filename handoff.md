@@ -25,9 +25,13 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
 
-## GARAGE in one place (`claude/project-thread-wthroz`, source only, on top of 7.2, with the differential's type and two sliders of `naaf67`)
+## GARAGE in one place (`claude/project-thread-wthroz`, source only, with 7.2 as of a4dad618 joined)
 
 Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tuning, Driver in place of 17 pages in three tabs; a missing part is fitted from the tuning list; on an upright phone the menu slides up. `docs/garage-menu.md`. On trial at `/test-garage/`, not in 7.2. All tests, all menu checks and the 16 screen sizes pass; not tried on a phone. Drive modes, tunes, units and sharing open from the tune's name on the Tuning page. The lobby's button to the menu should just say GARAGE (`friends/page.js`).
+
+## Your own lap as the lead car (`claude/project-thread-7c5csh`, joined into 7.2)
+
+Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". Adam on `/test-lap/`, Jan 2: "works great. and very smooth and easy to follow". Joined into 7.2 on `/test/`. `docs/tandem.md`.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
@@ -101,7 +105,7 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - **Start screen** of 6.0 with On-road and Off-road and the camera shots behind it: not judged by Adam yet.
 - Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
-- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22. Wheels that touch struts, arms or brakes today: "Still open" in `docs/best-practices.md`.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22. Since Jan 2 the garage only lists sizes that clear brakes, struts, arms and wheel well, Adam said yes to the pictures the same night, and had our seven made-up styles removed: saves that have one get the car's own wheels.
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

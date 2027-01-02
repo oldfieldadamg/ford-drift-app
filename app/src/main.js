@@ -28,6 +28,7 @@ import { blendPose, readPose } from './render/pose.js';
 import { createSharpness, mostSharp } from './render/sharpness.js';
 import { createShowroom } from './render/showroom.js';
 import { createReplay } from './replaying.js';
+import { createKeeping } from './keeping.js';
 import { createLostPicture } from './lost-picture.js';
 import { createReporting } from './reporting.js';
 import { createRivals } from './rivals.js';
@@ -85,6 +86,7 @@ async function start() {
   let before, after, unsaved = false, warned = false, behind = false, paused = true, ended, noTilt = false, tiltCheck, gone = false;
   const sounds = createSounds({ sim: () => sim, place: () => (menu.open ? 'menu' : replay.open || bookends.now === 'before' ? 'play' : sim.mode === 'over' ? 'over' : paused ? 'pause' : 'play'), shipped: songFiles, hud, changed: () => { unsaved = true; }, redraw: () => { if (menu.open) menu.redraw(); } });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; // the player's device asks for less motion
+  const keeping = createKeeping({ get sim() { return sim; }, get run() { return run; }, storage: browserStorage(), chase() { game.pick({ car: run.car, track: run.track, weather: run.weather, mode: 'tandem', practice: false }); Object.assign(sim.save.gm, { taped: true, chased: false }); tapped(); open({ ...choice }).catch(failed); } });
   const replay = createReplay({ stage, rivals, sound: sounds.sound, panel, calm });
   const bookends = createBookends({
     get sim() { return sim; }, get run() { return run; }, stage, rivals, get sounds() { return sounds; }, replay, panel, screen: document.querySelector('canvas'), does,
@@ -106,7 +108,7 @@ async function start() {
   const denting = createDenting({ get sim() { return sim; }, stage, clock: () => clockOf(sim.state) });
   const opts = () => (noTilt ? { ...sim.save.opts, steerMode: 'stick' } : sim.save.opts);
   const thumbs = () => wantsTouch(sim.save.opts, window) && !controller.desk, tilting = () => touch.on && opts().steerMode === 'tilt';
-  const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, onEvent: (type, d) => events[type]?.(d) });
+  const newSim = (save, data) => createSim({ save, ...data, cars: cars.all, ghost: ghosts.load, lap: keeping.laps.load, onEvent: (type, d) => events[type]?.(d) });
   const trackLook = o => `${pictureOf(o).lush}`; // what is built differently
   const light = env => rivals.setEnv(env, stage.lamps);
   stage.onMirror = light;
@@ -179,7 +181,7 @@ async function start() {
     controller.driving(!on);
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
-    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', ...(sim.ghost.can ? ['ghost'] : []), 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ghost: ghostSays(), ...(crawling.camping.on && { camp: 'PACK UP' }) } });
+    panel.show({ title: 'Paused', names: ['resume', 'restart', ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', ...(sim.ghost.can ? ['ghost'] : []), 'radio', ...(tilting() ? ['centre'] : []), ...(keeping.can ? ['keep'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : ['finish', 'settings', 'menu'], labels: { camera: `CAMERA: ${camera.name}`, ghost: ghostSays(), ...(crawling.camping.on && { camp: 'PACK UP' }) } });
   }
   function results({ done }) {
     paused = true;
@@ -189,7 +191,7 @@ async function start() {
     if (run.draft) { building.over({ done }); return; }
     const { title, rows, ghost, short } = endRun(sim.state, sim.track, sim.save, done);
     if (ghost) ghosts.store(ghost.key, ghost.ghost);
-    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'report', 'menu'] });
+    panel.show({ title, facts: rows, names: ['retry', ...(replay.ready ? ['replay'] : []), ...(keeping.can ? ['keep'] : []), ...(afterThis() ? ['next'] : []), 'garage', ...(online.hasBoards(run.track) ? ['boards'] : []), 'report', 'menu'] });
     unsaved = true;
     flush(); // first of all, whatever comes next
     online.finished({ done, counts: run.counts });
@@ -229,7 +231,7 @@ async function start() {
   }
 
   const game = {
-    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
+    get sim() { return sim; }, choice, build: () => building.builder.show(), edit: id => building.builder.show({ id }), sounds, report: reporting.open, get own() { return Object.keys(own); }, broken: cars.broken, get workshop() { return crafting; }, get online() { return online; }, laps: keeping.laps, show: page => menu.show(page), shop: part => menu.shop(part), setup: part => menu.setup(part),
     get canResume() { return !!run && !sim.state.over && (!sim.state.from || sim.state.from === (sim.save.parkStart || 'camp')) && ['car', 'track', 'mode', 'practice'].every(k => (run[k] || '') === (choice[k] || '')) && ['sky', 'tod'].every(k => run.weather[k] === choice.weather[k]) && (choice.mode !== 'drift' || !choice.practice || !!sim.state.plain === !!sim.save.gm.plain) && sim.garage.allowed(run.track) === 'yes'; },
     pick(change) {
       const sun = (change.mode || change.track) && (change.weather || choice.weather) === choice.weather && weatherFor(choice, change.mode || choice.mode, change.track);
@@ -380,7 +382,7 @@ async function start() {
     start() { tapped().then(restart); },
     resume() { tapped(); pause(false); },
     retry() { tapped(); restart(); },
-    replay() { replay.show(sim); },
+    replay() { replay.show(sim); }, keep() { keeping.show().catch(e => { console.info(e); ask({ title: 'That could not be loaded', detail: NOT_HERE, cancel: '' }); }); },
     next() { tapped(); open(withTrack({ ...run }, afterThis(), sim.tracks.good)).catch(failed); },
     restart() { if (panel.open && !panel.main) return; restart(); }, // not while loading
     restarthint() { if (!panel.open) hud.toast({ text: 'HOLD R TO RESTART' }); },

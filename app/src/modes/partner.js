@@ -1,11 +1,11 @@
 // Tandem with a car that drives by itself: ahead of the player or behind. Loaded with the first tandem run (tandem.js opens it). docs/tandem.md.
-import { gripHere, traction } from './drift-limits.js';
+import { engineOf, gripHere, traction } from './drift-limits.js';
 import { SLACK, angles, driveLine, lineAt, nearest, speeds, startOf, wallsOf } from './drift-plan.js';
 import { place } from './driver.js';
 import { createSecondCar, putDown, stepSecondCar } from './second-car.js';
 import { CATCH, air, driveChase, startChase } from './chase.js';
 import { driveLead, startLead } from './lead.js';
-import { v4pTick, V4PU, v4pState } from '../physics/drivetrain.js';
+import { driveTaped, lineUpTaped, meetTaped } from './taped.js';
 import { colorOf, curCar, lookOf } from '../physics/cars.js';
 import { v27HitFx, v27Pair } from '../physics/collide.js';
 import { addMark, v26Sub } from '../physics/events.js';
@@ -19,8 +19,17 @@ const SLIDES = 0.92; // of its grip: as fast as a car goes round while it slides
 export const PACES = [0.8, 0.9, 1];
 const PIECE = 6; // units: length of a piece of its tire marks
 const LIGHT = 0.4; // of the player's weight in a hit, so the player keeps going
+const WALL = 1e7; // the lead car that is a recording: only the player is pushed
 
 export function spawn(sim, c, T, chases) {
+  if (sim.save.gm.taped) { // a lap of the player's own leads
+    const kept = sim.env.lap(c.track), line = kept && driveLine(T), b = kept && meetTaped(sim, c, T, lineAt(line, startOf(T, line)), kept);
+    if (!b) { v26Sub(sim, 'No lap is kept on this track yet. Pause after a good one: KEEP A LAP', '#9fd0ff', 5); return undefined; }
+    c.bots.push(b);
+    c.v39 = { b, tan: 0, best: 0, cur: 0, on: false, line, me: meOf(line, nearest(line, c.x, c.y)) };
+    sim.cam.yaw = c.a;
+    return b;
+  }
   const car = c.car || curCar(sim), [r, g, bl] = hex3(colorOf(sim, car)), line = driveLine(T);
   // Both wait before the first corner of the course, one behind the other, with room to get up to speed.
   const s = startOf(T, line), mine = lineAt(line, s), at = s + (chases ? -APART : APART), p = lineAt(line, at), index = q => Math.floor(line.at[q.i]);
@@ -31,11 +40,13 @@ export function spawn(sim, c, T, chases) {
   b.chases = chases;
   c.bots.push(b);
   c.v39 = { b, tan: 0, best: 0, cur: 0, on: false, line, s: s, mu: 0, plan: null };
-  c.v39.me = { s, off: 0, offV: 0, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false, sides: new Float32Array(line.n).fill(NaN), paces: new Float32Array(line.n) };
+  c.v39.me = meOf(line, s);
   startLead(sim, b);
   startChase(sim, b);
   return b;
 }
+
+const meOf = (line, s) => ({ s, off: 0, offV: 0, v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false, sides: new Float32Array(line.n).fill(NaN), paces: new Float32Array(line.n) });
 
 /** The player pressed RECOVER: both line up again where they are, as at the start. Without that they would stand in the other car's way. */
 function again(sim, c, tv) {
@@ -49,19 +60,9 @@ function again(sim, c, tv) {
   startChase(sim, b);
 }
 
-/** What the engine gives at each speed, units/s2, in its best gear: measured once per run. */
-function engineOf(b) {
-  const S = v4pState(), list = [];
-  let v = 1, t = 0;
-  for (; t < 40 && v < 90; t += 1 / 30) { S.v = v; const a = v4pTick(b.M, S, 1, 1 / 30, { ...b.E, mu: 60, muCap: 0 }); list[Math.floor(v)] = Math.max(a, 0.2); v += Math.max(a, 0.2) / 30; }
-  for (let i = 1; i < 90; i++) if (list[i] === undefined) list[i] = list[i - 1] ?? 5;
-  // While it changes gear nothing pulls. That is over at once and belongs to no speed: a plan that finds next to no push at 50 mph never gets past it.
-  const pulls = list.map((a, i) => i < 1 || i > 88 ? a : Math.max(a, Math.min(Math.max(list[i - 1] ?? a, list[i - 2] ?? 0), Math.max(list[i + 1] ?? 0, list[i + 2] ?? 0))));
-  return u => (pulls[clamp(Math.floor(u * V4PU), 1, 89)]) / V4PU;
-}
-
 export function step(sim, c, T, dt) {
   const tv = c.v39, { b, line } = tv;
+  if (b.taped) return stepTaped(sim, c, T, dt);
   if (c.resetT !== tv.resetT) { tv.resetT = c.resetT; again(sim, c, tv); }
   stepSecondCar(sim, c, b, dt); // the player's car has just moved: now this one, with the pedals its driver chose a moment ago. So they see both cars at the same time
   place(b, line);
@@ -91,6 +92,28 @@ export function step(sim, c, T, dt) {
   lines(sim, c, T, b);
 }
 
+/** The same with a lap of the player's own in front: nobody drives it, and nothing moves it. */
+function stepTaped(sim, c, T, dt) {
+  const tv = c.v39, { b, line, me } = tv;
+  if (c.resetT !== tv.resetT) { tv.resetT = c.resetT; lineUpTaped(sim, c, T, b); Object.assign(me, { s: nearest(line, c.x, c.y), v: 0, a: 0, jolt: 0, beta: 0, betaV: 0, moved: false }); tv.through = false; }
+  driveTaped(sim, c, T, b, me, dt);
+  place(b, line);
+  b.lost = (b.lost || 0) - dt;
+  if (Math.abs(b.off) > LOST && b.lost <= 0) { b.lost = 0.2; b.s = null; place(b, line); }
+  watch(c, line, me, b, dt);
+  const gap = b.s - me.s;
+  b.dist = b.s;
+  tv.gap = gap - Math.round(gap / line.len) * line.len; // it never waits, so it may be a lap ahead
+  const far = Math.hypot(c.x - b.x, c.y - b.y);
+  tv.air = far < 40 * M ? air(b, c.x - b.x, c.y - b.y, b.a, c.a) : Math.max(far, Math.abs(tv.gap));
+  // From behind it would push a player who has spun off the road, with the weight of a wall. Then it drives through them.
+  if (tv.gap < -6 * M) tv.through = true; else if (tv.through && tv.gap > 0 && far > 8 * M) tv.through = false;
+  b.passed = !!tv.through && far < 40 * M;
+  if (tv.through) tv.hit = 0; else touch(sim, c, b, WALL);
+  score(sim, c, b, dt);
+  lines(sim, c, T, b);
+}
+
 /** What the driver of the other car sees of the player. */
 function watch(c, line, me, b, dt) {
   me.lost = (me.lost || 0) - dt;
@@ -114,9 +137,9 @@ function watch(c, line, me, b, dt) {
   me.i = p.i;
 }
 
-function touch(sim, c, b) {
+function touch(sim, c, b, weight = LIGHT) {
   const { P } = b;
-  b.P = { ...P, mass: (P.mass || 1900) * LIGHT };
+  b.P = { ...P, mass: (P.mass || 1900) * weight };
   const hard = c.v39.hit = v27Pair(sim, c, b); // how hard the two met in this step, units/s
   b.P = P;
   if (hard) v27HitFx(sim, c, hard, true);
@@ -130,10 +153,10 @@ function score(sim, c, b, dt) { // tandem: close together while both are sideway
 
 /** Its rear tires as [{ x, z, half }], units: x forward, z to the right, half the section width on their rims. It has the player's car, so they stand where the player's do as they are drawn (c.feet, from stage.js); without a picture about there. */
 function treads(sim, c, b) {
-  const drawn = c.feet?.filter(f => f.of > 1);
+  const drawn = !b.taped && c.feet?.filter(f => f.of > 1);
   if (drawn?.length) return drawn;
   if (b.treads) return b.treads;
-  const { car } = b, { now, unit } = sizesOf(car.id, car.pkg?.mesh?.wheels || [], lookOf(sim, car)), half = mounted(now.back) / 2 * unit.back;
+  const { car } = b, { now, unit } = sizesOf(car.id, car.pkg?.mesh?.wheels || [], lookOf(b.taped ? b.twin : sim, car)), half = mounted(now.back) / 2 * unit.back;
   return b.treads = [-1, 1].map(side => ({ x: -(car.len || 52) * 0.3, z: side * ((car.wid || 22) / 2 - 2), half }));
 }
 

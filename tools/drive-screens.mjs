@@ -168,7 +168,7 @@ async function one(tools, name) {
     for (const p of ['cars', 'paint', 'wheels']) {
       await go(`part-${p}`);
       if (p === 'paint') await go('stripe-lemans');
-      if (p === 'wheels') await go('wStyle-ten');
+      if (p === 'wheels') await go('wStyle-te37');
       await see(`garage ${p}`, true);
     }
     await go('part-driver');

@@ -56,7 +56,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Simpler:** picture quality is Auto, High or Low. Gone are credits, nitrous, made-up sliders, lap clocks in Drift, the HIGH and TOP-DOWN cameras, Drift on nine race circuits (Practice still drifts there), Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car.
 - **Ackermann:** both front wheels from above over the slider, which starts at the car's stock value.
 - **Stock buttons and lower cars:** every tire and suspension slider goes back to stock with one tap, ride height goes to -50 mm or lower, and parts that lower a car show on it.
-- **Wheels:** Work Equip 01, 03 and 40 and SSR Longchamp XR-4, different wheels front and rear, lips in their real finishes with polished ones as mirrors, no wheel smaller than stock and none through the brakes (`docs/wheels.md`).
+- **Wheels:** Work Equip 01, 03 and 40 and SSR Longchamp XR-4, different wheels front and rear, lips in their real finishes with polished ones as mirrors, no wheel smaller than stock, and only sizes that clear brakes and suspension, with spacers where small cars need them. Our own made-up styles are gone, saves that had one get the car's stock wheels (`docs/wheels.md`).
 - **Film look:** softer colors (setting Film colors), evening skies that are bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur at speed (`docs/film-look.md`).
 - **Judged zones** only on Formula Drift's courses, Irwindale Speedway and Road Atlanta (in Practice); best drift scores on the other tracks start over (`docs/drift-zones.md`).
 - **Two sliders in Drift:** the setting Separate brake slider works in every mode.
@@ -65,6 +65,8 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Other cars:** the cars of opponents, tandem partners and ghosts are made anew, with whole panels, round tires, real windows and lamps in the right places.
 - **Close Chase:** on tracks with hills the camera no longer cuts off the back of the car, on computers and on phones held sideways. It rises over a bank and tilts down in place of moving in.
 - **American spelling** in everything a player reads, tires above all (`app/test/spelling.test.js`).
+- **Differential:** a type (1-way, 1.5-way, 2-way, locked) and two sliders, lock on the gas and preload, in place of three sliders ("Differential: a type and two sliders" in `docs/suspension.md`).
+- **Chase your own lap:** KEEP A LAP in the pause menu of Drift keeps a lap, which then leads in Tandem as a real car ("Your own lap as the lead car" in `docs/tandem.md`).
 - **Ford GT cabin:** the 2017 Ford GT has a cabin of its own, made from 31 photos of the real car (`docs/ford-gt-cabin.md`).
 - **Quieter radio:** eurobeat only on the downhill touge (Mt. Haruna, Irohazaka downhill), jazz-rock and funk everywhere else, no country. While driving, all songs are equally loud, 12 dB below an engine at full gas. Switch: Music in the background, under RADIO and under Settings, Sound.
 ||||||| parent of e9cba4e9 (Eurobeat only on the downhill touge, jazz-rock and funk everywhere else, no country; all songs equally quiet behind the cars)

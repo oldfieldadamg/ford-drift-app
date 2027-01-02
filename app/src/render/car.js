@@ -3,8 +3,8 @@ import { CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, Mesh
 import { closeParts, partGeometry, place, shadowGeometry } from './car-mesh.js';
 import { materialsFor } from './car-pictures.js';
 import { COVER, hullOf } from './cover.js';
-import { GLASS, LIGHT, METAL, PAINT } from './materials.js';
-import { REAL_WHEELS, WFINS } from '../physics/car-data.js';
+import { GLASS, LIGHT, METAL, PAINT, PLAIN } from './materials.js';
+import { WFINS } from '../physics/car-data.js';
 import { mounted, sidewall } from '../physics/tyre-size.js';
 import { wornAt } from '../physics/wheel-look.js';
 import { toGeometry } from '../world/objects.js';
@@ -12,7 +12,7 @@ import { hasTread } from './tread.js';
 import { createTyres } from './tyre.js';
 import { SLICKS, TYRES, tyreIn, withoutSpare } from './tyre-fit.js';
 import { createAxle } from './axle.js';
-import { wheelGeometry, wheelLayout } from './wheels.js';
+import { slickGeometry, wheelLayout } from './wheels.js';
 
 let bolted; // render/accessories/, loaded with the first truck that has something fitted
 let spinning; // render/spin.js, loaded with the first car on asphalt
@@ -193,21 +193,13 @@ export function createCar(model, kinds, inside, shade) {
     }
   }
   const colorOf = (fin, paint) => WFINS[fin]?.[1] || paint; // of a wheel: its finish, or the car's paint
-  function addStyled(style, share, on, size, wide, rim = kinds.rim) {
-    const { geometry, materials } = wheelGeometry(style, share);
-    instance(geometry, materials.map(k => (k === PAINT ? rim : style === 'dish' && k === METAL ? kinds.other('chrome', { vertexColors: true, roughness: 0.06, metalness: 1, envMapIntensity: 1.25 }) : kinds[k])), on, { size, wide });
-  }
-  /** Wheels of the plain styles: on: [numbers of wheels]. look: from wornAt(). */
-  function addPlain({ style, fin }, on, paint, second) {
-    const rim = second ? kinds.second : kinds.rim;
-    rim.color.set(colorOf(fin, paint));
-    addStyled(style, 0, on, i => layout.w[i].lip, i => layout.w[i].out / 0.95, rim); // the styles have their edge at 0.95 of the width
-  }
   const reaches = new Map(); // how far the brake of an axle stands out, see wheels/brake-room.js
   function reachAt(axle) {
-    if (!reaches.has(axle)) reaches.set(axle, wheels.flatMap((w, i) => (w.spare || (w.x > 0 ? 'front' : 'back') !== axle ? [] : [volk.reachOf(model, i, layout.sizes.unit[axle], w.middle / layout.sizes.unit[axle], volk.IN_BODY.includes(model.id))])).reduce(volk.both));
+    if (!reaches.has(axle)) reaches.set(axle, volk.reachOn(model, axle, layout.sizes.unit[axle], wheels.map(w => w.middle)));
     return reaches.get(axle);
   }
+  /** How deep a wheel may reach behind its edge, for the car's own brake: from roomIn(). out: how far it stands further out than the car's own, mm. */
+  const roomAt = (axle, size, out) => { const reach = model.id && reachAt(axle); return reach && volk.roomIn(reach, { edge: size[3] * 12.7 + 12, out, scale: volk.drawnAt(reach, size[2]) }); };
   /** Wheels of real makers, worked out for the size and offset of each axle, with a brake where the car's model has none of its own. on: numbers of the wheels. */
   function addVolk(look, id, paint, on, second) {
     const sets = new Map();
@@ -215,7 +207,7 @@ export function createCar(model, kinds, inside, shade) {
       const w = wheels[i], axle = w.x > 0 ? 'front' : 'back', worn = wornAt(look, axle), { size } = layout.w[i], at = volk.mounting(id, axle, size, look.et, worn.style), unit = layout.sizes.unit[axle], brakes = !parts[`cal${i}`] && !w.spare && !volk.CALIPERS.includes(id), key = [axle, size, at.et, unit, brakes].join();
       w.out = (w.z < 0 ? -1 : 1) * at.out * unit;
       if (!sets.has(key)) {
-        const reach = !brakes && !w.spare && model.id && reachAt(axle), room = reach && volk.roomIn(reach, { edge: size[3] * 12.7 + 12, out: at.out, scale: volk.drawnAt(reach, size[2]) });
+        const room = !brakes && !w.spare ? roomAt(axle, size, at.out) : undefined;
         sets.set(key, { on: [], of: volk.volkMaterials(kinds, colorOf(worn.fin, paint), worn.style, worn.lip, second ? '-rear' : ''), make: () => volk.volkWheel(size, at, unit, { style: worn.style, brakes, room }) });
       }
       sets.get(key).on.push(i);
@@ -265,11 +257,11 @@ export function createCar(model, kinds, inside, shade) {
     get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, half: layout?.w[i].hw, of: w.of })).filter(w => w.of !== undefined); },
     /** look: from lookOf(). ride: height setting in millimetres. paint: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre that is a part, from KINDS in physics/tyre-kinds.js. stands: camber and caster, from standsOf() in physics/chassis.js: without it the wheels are upright. extras: names of the accessories that are bolted on. */
     dress(looks) {
-      const { look, ride = 0, paint, builtin = false, id = model.id, clearGlass = false, extras: on = [], stands } = looks, axles = ['front', 'back'].map(a => wornAt(look, a)), forged = axles.some(a => REAL_WHEELS.includes(a.style)), of = w => axles[w.x > 0 ? 0 : 1], real = w => REAL_WHEELS.includes(of(w).style);
+      const { look, ride = 0, paint, builtin = false, id = model.id, clearGlass = false, extras: on = [], stands } = looks, axles = ['front', 'back'].map(a => wornAt(look, a)), forged = axles.some(a => a.style !== 'stock') || !!look.fit || look.wWid > 1, of = w => axles[w.x > 0 ? 0 : 1];
       worn = looks;
       tilted = stands && { camber: stands.camber.map(d => d / DEG), back: [-Math.sin(stands.caster / DEG), Math.cos(stands.caster / DEG), 0] };
       drawn.wear(look.livery);
-      if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels
+      if (forged && !volk) import('./wheels/volk.js').then(m => { volk = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No wheels', e)); // until then the car keeps its own wheels; it also knows what a wider tire has to clear
       if (looks.tread && !hasTread(looks.tread)) import('./treads-more.js').then(() => { if (worn === looks) this.dress(looks); }).catch(e => console.info('No such tires', e)); // until then it keeps its own
       if (spare && spare.kind !== tread()) addSpare(tread());
       if (on.length && !bolted) import('./accessories/index.js').then(m => { bolted = m; if (worn === looks) this.dress(looks); }).catch(e => console.info('No accessories', e));
@@ -281,26 +273,26 @@ export function createCar(model, kinds, inside, shade) {
       shell.material = bodyShape.materials.map(k => (k === GLASS && clear ? kinds.clear : drawn.of(k)));
       layout = wheelLayout(meta.wheels, look, { id, ride });
       if (meta.towed) layout.ride = 0;
-      for (const w of wheels) w.custom = of(w).style !== 'stock' && (!real(w) || !!volk);
+      for (const w of wheels) w.custom = of(w).style !== 'stock' && !!volk;
       strip();
       const soft = wheels.length > 0 && wheels.every(w => w.tyre);
       wheels.forEach((w, i) => {
         const { y, s, ws, lip, out } = layout.w[i], { tyre, middle } = w;
         w.hub.position.set(w.x, w.spare || y, w.z);
         if (w.spare) w.hub.rotation.y = -Math.PI / 2;
-        w.out = 0;
+        w.out = volk && !w.custom && !w.spare ? (w.z < 0 ? -1 : 1) * volk.spacer(id, w.x > 0 ? 'front' : 'back', layout.w[i].size) * layout.sizes.unit[w.x > 0 ? 'front' : 'back'] : 0;
         w.turning.scale.set(s, s, ws);
-        w.turning.position.z = 0;
+        w.turning.position.z = w.out;
         if (tyre && soft) { // the model's rim is made as large as the size says, and its edge comes to where the tyre sits
           const round = lip / tyre.rim, wide = Math.min(1.25, Math.max(0.7, out / tyre.out));
           w.turning.scale.set(round, round, wide);
-          w.turning.position.z = middle * (1 - wide) + (w.z < 0 ? -1 : 1) * (out - tyre.out * wide);
+          w.turning.position.z = w.out + middle * (1 - wide) + (w.z < 0 ? -1 : 1) * (out - tyre.out * wide);
         }
         w.hidden.scale.set(s, s, ws);
-        const disc = Math.min(1.5, Math.max(0.6, tyre ? lip / tyre.rim : s)), brake = w.custom && !w.spare ? volk && real(w) ? volk.drawnAt(reachAt(w.x > 0 ? 'front' : 'back'), layout.w[i].size[2]) : Math.min(1, disc) : disc; // brakes stay as large as they are behind a larger wheel, where a stock one grows as a whole
+        const disc = Math.min(1.5, Math.max(0.6, tyre ? lip / tyre.rim : s)), brake = w.custom && !w.spare ? volk.drawnAt(reachAt(w.x > 0 ? 'front' : 'back'), layout.w[i].size[2]) : disc; // brakes stay as large as they are behind a larger wheel, where a stock one grows as a whole
         w.caliper.scale.set(brake, brake, 1);
       });
-      for (const w of wheels) w.hidden.position.z = w.middle;
+      for (const w of wheels) w.hidden.position.z = w.middle + w.out;
       if (!wheels.length) return;
       const own = i => layout.w[i], rubber = !SLICKS.includes(model.id); // the F1 car's tyres have no tread
       const all = wheels.map((_, i) => i), fitted = on => addTyres(all.map(i => { const { r, rim, hw, bead, own: half, usual } = own(i); return { r, rim, half: hw, bead, own: half, usual }; }), on);
@@ -309,13 +301,12 @@ export function createCar(model, kinds, inside, shade) {
       const same = ['style', 'fin', 'lip'].every(k => axles[0][k] === axles[1][k]), sets = same ? [mine] : [mine.filter(i => wheels[i].x > 0), mine.filter(i => wheels[i].x <= 0)]; // wheels that look the same are drawn together
       sets.forEach((on, n) => {
         if (!on.length) return;
-        const w = wheels[on[0]];
-        if (real(w)) { addVolk(look, id, paint, on, n > 0); for (const i of on) wheels[i].hidden.position.z = wheels[i].middle + wheels[i].out; }
-        else addPlain(of(w), on, paint, n > 0);
+        addVolk(look, id, paint, on, n > 0);
+        for (const i of on) wheels[i].hidden.position.z = wheels[i].middle + wheels[i].out;
       });
       const share = i => Math.round(layout.w[i].k * 50) / 50;
       if (rubber) fitted(soft ? all : mine);
-      else for (const k of new Set(mine.map(share))) addStyled('tyre', k, mine.filter(i => share(i) === k), i => layout.w[i].r, i => layout.w[i].hw);
+      else for (const k of new Set(mine.map(share))) instance(slickGeometry(k), [kinds[PLAIN]], mine.filter(i => share(i) === k), { size: i => layout.w[i].r, wide: i => layout.w[i].hw });
     },
     get materials() { return bodyShape.materials; }, place: parts.body,
     /** Its accessories, for damage/: the mesh, and which triangles of the body come off for them. */

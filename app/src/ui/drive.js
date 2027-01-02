@@ -4,6 +4,7 @@ import { CARS, HOME, PAIRS, cardFor, modesFor, oneCard } from '../core/choose.js
 import { courseOf, isReversed, turned } from '../core/layouts.js';
 import { TYPES, carFits, drifter, hasGhost, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
+import { aboutLap, dayOf } from '../core/laps.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
 import { isEndless } from '../physics/endless-door.js';
@@ -21,6 +22,7 @@ const ABOUT = {
   drift: 'Chain drifts, build the multiplier, bank points. Leaving the track drops your chain.',
   tandem: 'A car like yours leads and drifts the track. Leave the line with it, get to its door and match its angle: while you slide close together, points count x1.5. Fall far behind and it waits for you beside the road.',
   chased: 'You lead, a car like yours chases you. It leaves when you do, comes to your door, copies your angle and keeps off your bumper. While you slide close together, points count x1.5.',
+  taped: 'You chase a lap that you drove yourself. The car in front repeats it exactly, round after round: same way, same speed, same angle. Nothing pushes it aside, and it does not wait. Lost it? RECOVER lines you both up again where you are. No clock. While you slide close together, points count x1.5.',
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
@@ -111,7 +113,15 @@ export function drivePage(game, redraw, view) {
   }
   const strip = el('p.note', {}, 'This road is driven once, from start to finish.');
   const opponents = none => choice({ label: 'Opponents', key: 'gm-bots', options: [...(none ? [[0, 'None, against the clock']] : []), ...NUMBERS(7)], value: now.mode === 'ta' ? 0 : gm.bots, onchange: n => { if (n) gm.bots = n; change({ mode: n ? 'race' : 'ta' }); } });
-  const lead = () => (modesHere.includes('tandem') ? choice({ label: 'Opponents', key: 'gm-lead', options: { none: 'None', chase: 'One, you chase', lead: 'One, you lead' }, value: now.mode !== 'tandem' ? 'none' : gm.chased ? 'lead' : 'chase', onchange: v => { gm.chased = v === 'lead'; change({ mode: v === 'none' ? 'drift' : 'tandem' }); } }) : el('p.note', {}, 'No tandem on this track: the other car drifts closed circuits only.'));
+  const lead = () => (modesHere.includes('tandem') ? choice({ label: 'Opponents', key: 'gm-lead', options: { none: 'None', chase: 'One, you chase', lead: 'One, you lead', taped: 'Your kept lap' }, value: now.mode !== 'tandem' ? 'none' : gm.taped ? 'taped' : gm.chased ? 'lead' : 'chase', onchange: v => { gm.chased = v === 'lead'; gm.taped = v === 'taped'; change({ mode: v === 'none' ? 'drift' : 'tandem' }); } }) : el('p.note', {}, 'No tandem on this track: the other car drifts closed circuits only.'));
+  /** Which of the kept laps leads. */
+  function kept() {
+    if (now.mode !== 'tandem' || !gm.taped || !modesHere.includes('tandem')) return [];
+    const list = game.laps.list(now.track), at = game.laps.load(now.track);
+    if (!at) return [el('p.note', {}, 'No lap is kept on this track yet. Drive Drift here, pause after a good lap and press KEEP A LAP. Until then you drive alone.')];
+    const erase = button('DELETE THIS LAP', { key: 'lap-gone', onclick() { if (erase.textContent !== 'REALLY DELETE?') { erase.textContent = 'REALLY DELETE?'; return; } game.laps.remove(at); redraw(); } });
+    return [choice({ label: 'Lap to chase', key: 'lap', help: `${aboutLap(at)}, ${at.name}`, options: list.map(l => [l.id, `${lapTime(l.t)} · ${l.name} · ${dayOf(l)}`]), value: at.id, onchange: id => { game.laps.pick(now.track, id); redraw(); } }), el('div.buttons', {}, erase)];
+  }
   const laps = () => (cards[now.track].open ? strip : option('Laps', 'taLaps', [[1, '1 lap'], [3, '3 laps'], [5, '5 laps'], [10, '10 laps']]));
   const clock = () => (cards[now.track].open ? strip : choice({ label: 'Time', key: 'time', options: [...new Set([60, 90, 180, opts.time])].filter(Boolean).sort((a, b) => a - b).map(t => [t, t % 60 ? `${t} seconds` : `${t / 60} minute${t === 60 ? '' : 's'}`]), value: opts.time || 90, onchange: t => { opts.time = t; game.changed(); redraw(); } }));
   const race = () => [
@@ -127,7 +137,7 @@ export function drivePage(game, redraw, view) {
     practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'Grip'}`)), button('CHANGE IN TUNING', { key: 'to-tuning', onclick: () => game.setup('mode') })),
       now.mode === 'drift' && choice({ label: hasZones(now.track) ? 'Zones and score' : 'Score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
-    drift: () => [clock(), lead()],
+    drift: () => [!(now.mode === 'tandem' && gm.taped && game.laps.load(now.track)) && clock(), lead(), ...kept()],
     ta: () => [laps()],
     race: () => (now.mode === 'ta' ? [laps(), opponents(true)] : now.mode === 'drag' ? options.drag() : race()),
     drag: () => {
@@ -194,7 +204,7 @@ export function drivePage(game, redraw, view) {
     el('div.tiles', { role: 'group', 'aria-label': 'What to pick', style: '--n:2' }, tile('car', 'CAR', CARS[garage.car.id] || garage.car.name), tile('track', 'TRACK', c.name)),
     ...(view.pick === 'car' ? carPicker : trackPicker)(),
     el('h2', {}, `${typeName(now, own)} rules`),
-    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? (gm.plain ? 'plain' : 'slides') : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
+    el('p.note', {}, ABOUT[isEndless(now.track) ? 'endless' : type === 'roam' ? 'trail' : type === 'cruise' ? 'cruise' : type === 'practice' ? (now.mode === 'drift' || c.layouts ? (gm.plain ? 'plain' : 'slides') : 'practice') : type === 'race' && now.mode === 'ta' ? 'alone' : now.mode === 'tandem' && gm.taped ? 'taped' : now.mode === 'tandem' && gm.chased ? 'chased' : now.mode]),
     el('div.rows.tight', {}, rules),
     now.mode === 'drag' && performance(garage, game.sim.save.opts),
     el('h2', {}, 'Weather'),
