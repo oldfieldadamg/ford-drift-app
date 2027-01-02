@@ -1,5 +1,6 @@
 // A direct connection between two browsers (WebRTC). Ways through it: fast, where a message that gets lost stays lost, for the cars; sure, for everything that has to arrive; and the voice (voice.js), which has its place from the beginning, so that a microphone can go on and off without the two having to agree again.
 // What they need to find each other, one text each way, is carried by somebody else: meet.js, or the host for two guests.
+// max-bundle: voice and messages go the same way, so the addresses stand in the text once (the database takes 12,000 letters).
 const HELPERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]; // they only tell a browser under which address it is seen from outside. Nothing of the game goes there
 const SEARCH = 2500, FULL = 6000; // ms to look for addresses; bytes that wait to go out: a newer message is on its way anyway
 
@@ -7,7 +8,7 @@ export const canLink = () => typeof RTCPeerConnection === 'function';
 
 /** on: { open(), fast(buffer), sure(text), closed(), hears(track) }. hears: the other side's voice, silent until they talk. */
 export function createLink(on) {
-  const pc = new RTCPeerConnection({ iceServers: HELPERS }), fast = pc.createDataChannel('fast', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 }), sure = pc.createDataChannel('sure', { negotiated: true, id: 1 });
+  const pc = new RTCPeerConnection({ iceServers: HELPERS, bundlePolicy: 'max-bundle' }), fast = pc.createDataChannel('fast', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 }), sure = pc.createDataChannel('sure', { negotiated: true, id: 1 });
   let over = false, told = false, sender, mic = null;
   fast.binaryType = 'arraybuffer';
   const ready = () => { if (!told && fast.readyState === 'open' && sure.readyState === 'open') { told = true; on.open(); } };

@@ -1,5 +1,5 @@
-// Driving with friends in real browsers, against a made-up server (app/test/online-server.js): nothing reaches the live one. node tools/drive-friends.mjs [alone] [lobby] [room] [fits] [--next=test-friends] [--players=3] [--shots=folder]
-// alone: made-up friends on a phone. lobby: one phone that opens a room, goes to the garage and leaves. room: browsers that find each other by a link and drive together over real connections (WebRTC). fits: the page on small screens. Without a name all of them.
+// Driving with friends in real browsers, against a made-up server (app/test/online-server.js): nothing reaches the live one. node tools/drive-friends.mjs [alone] [lobby] [room] [offroad] [trucks] [fits] [--next=test-friends] [--players=3] [--shots=folder]
+// alone: made-up friends on a phone. lobby: one phone that opens a room, goes to the garage and leaves. room: browsers that find each other by a link and drive together over real connections (WebRTC). offroad: two trucks in the park, GO TO and voice. trucks: made-up friends off-road (--wide: on a computer, --from=<place>). fits: the page on small screens. Without a name all of them.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const names = process.argv.slice(2).filter(a => !a.startsWith('--')), does = n =
 const site = http.createServer((q, r) => { const f = path.join(root, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html')); if (!f.startsWith(path.join(root, next)) || !fs.existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
 await new Promise(done => site.once('listening', done));
 const address = `http://127.0.0.1:${site.address().port}/${next}/`, CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns', '--mute-audio'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns', '--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const PHONE = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' };
 let bad = 0;
 const check = (what, good, said = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${said === '' ? '' : `: ${typeof said === 'string' ? said : JSON.stringify(said)}`}`); };
@@ -152,6 +152,123 @@ async function room() {
   for (const g of all) await g.context.close();
 }
 
+/** Trucks in the off-road park: made-up friends first, then two browsers with a truck each, that look at each other, visit each other and talk. */
+async function offroad() {
+  const view = [480, 270], server = createServer({ today: Date.now() }), a = await open(server, view, {}, '#test', 'Ann', 'low'), { page } = a;
+  const truck = p => p.evaluate(() => { const c = game.sim.state; return { car: game.sim.garage.car.name, track: c.track, from: c.from, cd: c.cd, x: c.x, y: c.y, z: c.z, others: c.bots.map(b => ({ gone: !!b.gone, apart: Math.round(Math.hypot(b.x - c.x, b.y - c.y) / 10.17 * 10) / 10, high: b.rough?.z })) }; });
+  await page.click('[data-key="home-friends"]');
+  await page.click(text('OPEN A ROOM'));
+  const code = (await page.textContent('.friends .code')).trim(), b = await open(server, view, {}, '#test', 'Ben', 'low');
+  await b.page.waitForFunction(() => window.game);
+  await b.page.evaluate(c => { location.hash = `room=${c}`; }, code);
+  await b.page.click(text('JOIN'));
+  await b.page.waitForFunction(() => /WAITING FOR/.test(document.querySelector('dialog.friends')?.innerText), null, { timeout: 120000 });
+  check('no start places on the road', await page.evaluate(() => !document.querySelector('dialog.friends select[aria-label="Start"]').offsetParent));
+  await page.selectOption('dialog.friends select[aria-label="Track"]', 'park');
+  await page.selectOption('dialog.friends select[aria-label="Start"]', 'dunes').catch(async () => console.log('places:', await page.evaluate(() => [...document.querySelector('dialog.friends select[aria-label="Start"]').options].map(o => o.value))));
+  await page.waitForTimeout(1500);
+  const lobby = await Promise.all([page, b.page].map(p => p.evaluate(() => ({ cars: [...document.querySelector('dialog.friends select[aria-label="Your car"]').options].map(o => o.value), car: document.querySelector('dialog.friends select[aria-label="Your car"]').value, where: document.querySelector('.friends .where')?.textContent, list: [...document.querySelectorAll('.friends li')].map(l => l.innerText.replace(/\s+/g, ' ')) }))));
+  check('the park brings trucks for both', lobby.every(l => l.cars.length && l.cars.every(c => /bronco|raptor/.test(c)) && /bronco|raptor/.test(l.car)), lobby);
+  await Promise.all([shot(page, 'off-lobby'), shot(b.page, 'off-guest')]);
+  // voice, already in the lobby
+  const mic = p => p.evaluate(() => [...document.querySelectorAll('dialog.friends button')].find(x => /^MICROPHONE/.test(x.textContent)).textContent);
+  check('the microphone is off at first', /OFF/.test(await mic(page)) && /OFF/.test(await mic(b.page)));
+  await b.page.evaluate(() => [...document.querySelectorAll('dialog.friends button')].find(x => /^MICROPHONE/.test(x.textContent)).click());
+  await page.waitForSelector('.friends li .talks', { timeout: 20000 });
+  const loud = (p, n) => p.evaluate(async n => { const [, track] = game.friends.game.room.voices.find(([k]) => k === n) || []; if (!track) return -1; const ctx = new AudioContext(), an = ctx.createAnalyser(), d = new Float32Array(2048); await ctx.resume(); ctx.createMediaStreamSource(new MediaStream([track])).connect(an); let most = 0; for (let i = 0; i < 60; i++) { await new Promise(r => { setTimeout(r, 50); }); an.getFloatTimeDomainData(d); most = Math.max(most, ...d.map(Math.abs)); } await ctx.close(); return most; }, n);
+  const voices = { ben: await loud(page, 1), ann: await loud(b.page, 0) };
+  check('Ben is heard, Ann is not', voices.ben > 0.01 && voices.ann >= 0 && voices.ann < 0.001, voices);
+  await b.page.evaluate(() => [...document.querySelectorAll('dialog.friends button')].find(x => /^MICROPHONE/.test(x.textContent)).click());
+  await page.waitForFunction(() => !document.querySelector('.friends li .talks'), null, { timeout: 20000 });
+  check('off again: nothing is heard', await loud(page, 1) < 0.001);
+  await page.click(text('START DRIVING'));
+  await Promise.all([driving(page), driving(b.page)]);
+  for (const p of [page, b.page]) await p.waitForFunction(() => game.sim.state.cd <= 0 && game.sim.state.bots.length === 1 && !game.sim.state.bots[0].gone, null, { timeout: 120000 });
+  const start = await Promise.all([truck(page), truck(b.page)]);
+  check('both stand at the same start, apart', start.every(t => t.track === 'park' && t.others[0].apart > 3 && t.others[0].apart < 40), start);
+  await page.waitForTimeout(3000);
+  await Promise.all([shot(page, 'off-ann'), shot(b.page, 'off-ben')]);
+  // Ann drives on; Ben goes to her
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(at => Math.hypot(game.sim.state.x - at.x, game.sim.state.y - at.y) > 400, start[0], { timeout: 90000 });
+  await page.keyboard.up('ArrowUp'); await page.keyboard.down('ArrowDown'); await page.waitForTimeout(2500); await page.keyboard.up('ArrowDown');
+  await b.page.evaluate(() => game.pause(true));
+  await shot(b.page, 'off-paused');
+  const labels = await b.page.evaluate(() => [...document.querySelectorAll('#shade [data-do]')].filter(x => x.offsetParent).map(x => x.textContent));
+  check('the pause panel has GO TO, the microphone and ALL TO THE START', ['GO TO ANN', 'MICROPHONE: OFF', 'ALL TO THE START'].every(t => labels.includes(t)), labels);
+  const before = await truck(b.page);
+  await b.page.click(press('friend0'));
+  await b.page.waitForTimeout(3000);
+  const after = await truck(b.page), seen = await truck(page);
+  check('GO TO ANN brings Ben to her', after.others[0].apart < 25 && after.others[0].apart > 3 && !await b.page.evaluate(() => game.paused), { before: before.others, after: after.others });
+  check('at the same height for both', Math.abs(after.others[0].high - seen.z) < 3 && Math.abs(seen.others[0].high - after.z) < 3, { ann: [seen.z, after.others[0].high], ben: [after.z, seen.others[0].high] });
+  await Promise.all([shot(page, 'off-visited'), shot(b.page, 'off-visit')]);
+  // another place of the park from the pause panel, without a restart
+  await page.evaluate(() => { game.pause(true); game.friends.press.lineup(); });
+  await page.waitForFunction(() => !game.paused, null, { timeout: 20000 });
+  await page.waitForTimeout(3000);
+  const back = await truck(page);
+  check('ALL TO THE START', back.others[0].apart > 3 && back.others[0].apart < 40 && Math.hypot(back.x - start[0].x, back.y - start[0].y) < 400, back);
+  // the host takes everybody back onto the road: with the cars from before
+  await page.evaluate(() => { game.pause(true); game.friends.press.lobby(); });
+  await page.selectOption('dialog.friends select[aria-label="Track"]', 'lydden');
+  await page.click(text('DRIVE'));
+  for (const p of [page, b.page]) { await p.waitForFunction(() => game.sim.state?.track === 'lydden', null, { timeout: 120000 }); await driving(p); }
+  const road = await Promise.all([truck(page), truck(b.page)]);
+  check('back on the road with road cars', road.every(t => !/Bronco|Raptor/.test(t.car)), road);
+  for (const g of [a, b]) { check('no errors', !g.problems.length, g.problems); await g.context.close(); }
+}
+
+/** Made-up friends with trucks, on a phone held sideways or a computer (--wide): they follow over the trail, and each place of the park can be picked while driving. */
+async function trucks() {
+  const wide = process.argv.includes('--wide'), { page, problems, context } = await open(createServer(), wide ? [1280, 720] : [760, 360], wide ? {} : PHONE, '#test', 'Ann', wide ? 'high' : 'auto');
+  await page.click('[data-key="home-friends"]');
+  await page.click(text('2 FRIENDS'));
+  await driving(page);
+  await page.evaluate(() => { game.pause(true); game.friends.press.lobby(); });
+  await page.selectOption('dialog.friends select[aria-label="Track"]', 'park');
+  check('start places in the park', await page.evaluate(() => !!document.querySelector('dialog.friends select[aria-label="Start"]').offsetParent));
+  await page.selectOption('dialog.friends select[aria-label="Start"]', option('from', 'camp'));
+  await page.click(text('DRIVE'));
+  await page.waitForFunction(() => game.sim.state?.track === 'park', null, { timeout: 120000 });
+  await driving(page);
+  await page.waitForFunction(() => game.sim.state.cd <= 0 && game.sim.state.bots.every(b => !b.gone), null, { timeout: 120000 });
+  await page.waitForTimeout(2500);
+  await shot(page, 'trucks-start');
+  const gaps = () => page.evaluate(() => game.sim.state.bots.map(b => Math.round(Math.hypot(b.x - game.sim.state.x, b.y - game.sim.state.y) / 10.17))), first = await page.evaluate(() => [game.sim.state.x, game.sim.state.y]);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(([x, y]) => Math.hypot(game.sim.state.x - x, game.sim.state.y - y) > 600, first, { timeout: 100000 });
+  await page.keyboard.up('ArrowUp');
+  const far = await gaps();
+  check('they come along', far.every(m => m < 120), far);
+  await page.evaluate(() => game.pause(true));
+  await shot(page, 'trucks-paused');
+  await page.click(press('friend1'));
+  await page.waitForTimeout(3500);
+  check('GO TO a made-up friend', (await gaps())[0] < 30, await gaps());
+  await shot(page, 'trucks-friend');
+  const before = await page.evaluate(() => [game.sim.state.x, game.sim.state.y, game.sim.state.bots.length]);
+  await page.evaluate(() => { game.sim.save.parkStart = 'dunes'; game.friends.elsewhere(); });
+  await page.waitForTimeout(3000);
+  const there = await page.evaluate(() => ({ x: game.sim.state.x, y: game.sim.state.y, on: game.friends.on, others: game.sim.state.bots.length, paused: game.paused }));
+  check('another start place without a new run', Math.hypot(there.x - before[0], there.y - before[1]) > 1000 && there.on && !there.paused && there.others === 2, there);
+  await shot(page, 'trucks-dunes');
+  // the garage from there, for the other truck, and back
+  await page.evaluate(() => { game.pause(true); game.friends.press.roomgarage(); });
+  await page.waitForFunction(() => game.menu.open && game.menu.page === 'garage' && !document.querySelector('#menu.busy') && document.querySelector('#menu [data-key="car-f150_raptor_r"]'), null, { timeout: 60000 });
+  const shown = await page.evaluate(() => [...document.querySelectorAll('#menu [data-key^="car-"]')].map(b => b.dataset.key));
+  await page.evaluate(() => document.querySelector('#menu [data-key="car-f150_raptor_r"]').click());
+  await page.waitForFunction(() => !document.querySelector('#menu.busy') && game.choice.car === 'f150_raptor_r', null, { timeout: 60000 });
+  await page.click('#menu [data-key="start"]');
+  await driving(page);
+  check('back in the park with the other truck', await page.evaluate(() => game.sim.state.track === 'park' && /Raptor/.test(game.sim.garage.car.name)), shown.length);
+  await page.evaluate(() => { game.pause(true); game.friends.press.leaveroom(); });
+  await page.waitForFunction(() => game.menu.open && !document.querySelector('#menu.busy'));
+  check('back in the menu, as it was', await page.evaluate(() => !game.friends.on && game.choice.track === 'motorland' && game.choice.car === 'mustang'), await page.evaluate(() => game.choice));
+  check('no errors', !problems.length, problems);
+  await context.close();
+}
+
 /** One phone: a wrong code, a room, the garage while it is open, and out again. */
 async function lobby() {
   const { page, problems } = await open(createServer({ today: Date.now() }), [402, 760], PHONE, '#test');
@@ -165,7 +282,7 @@ async function lobby() {
   await shot(page, 'lobby');
   const box = await page.evaluate(() => { const d = document.querySelector('dialog.friends'); return { sideways: d.scrollWidth - d.clientWidth, high: d.getBoundingClientRect().height, all: d.scrollHeight }; });
   check('the lobby fits', box.sideways <= 0, box);
-  await page.click('dialog.friends button.wide');
+  await page.click(text('GARAGE'));
   await page.waitForFunction(() => game.menu.page === 'garage' && !document.querySelector('#menu.busy') && document.querySelector('#menu [data-key="car-ford_gt_2017"]'));
   await page.evaluate(() => document.querySelector('#menu [data-key="car-ford_gt_2017"]').click());
   await page.waitForFunction(() => !document.querySelector('#menu.busy') && /GT/.test(game.sim.garage.car.name) && game.choice.car === 'ford_gt_2017');
@@ -199,6 +316,6 @@ async function fits() {
     await page.context().close();
   }
 }
-try { for (const [n, f] of Object.entries({ alone, lobby, room, fits })) if (does(n)) await f().catch(e => { check(n, false, String(e.stack).slice(0, 600)); }); } finally { await browser.close(); site.close(); }
+try { for (const [n, f] of Object.entries({ alone, lobby, room, offroad, trucks, fits })) if (does(n)) await f().catch(e => { check(n, false, String(e.stack).slice(0, 600)); }); } finally { await browser.close(); site.close(); }
 console.log(bad ? `${bad} FAILED` : 'all well');
 process.exitCode = bad ? 1 : 0;

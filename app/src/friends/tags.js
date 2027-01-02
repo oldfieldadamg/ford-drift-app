@@ -6,7 +6,7 @@ const FAR = 2500, ROOF = 26; // units: no name on cars that far away; how high o
 
 export function createTags(root) {
   const box = el('div.friendtags', { 'aria-hidden': 'true' }), made = new Map();
-  const own = el('div.mic', { hidden: true }, 'MIC ON');
+  const own = el('span.mic', { hidden: true }, 'MIC ON');
   box.append(own);
   root.append(box);
   return {

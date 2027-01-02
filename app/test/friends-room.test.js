@@ -21,8 +21,8 @@ function network(lag = 5, blocked = () => false) {
     end.close = close;
     return {
       get open() { return !!end.other && !end.shut; }, offer: async () => `offer ${id} ..........`, answer: async sdp => { end.for = sdp.split(' ')[1]; return `answer ${id} .........`; },
-      async accept(sdp) { const o = ends.get(sdp.split(' ')[1]); if (blocked(owner, o.owner)) return; end.other = o; o.other = end; setTimeout(() => { on.open(); o.on.open(); }, lag); },
-      fast: send('fast'), sure: send('sure'), close, way: async () => 'same network',
+      async accept(sdp) { const o = ends.get(sdp.split(' ')[1]); if (blocked(owner, o.owner)) return; end.other = o; o.other = end; setTimeout(() => { on.hears(o.mic || 'silence'); o.on.hears(end.mic || 'silence'); on.open(); o.on.open(); }, lag); },
+      fast: send('fast'), sure: send('sure'), close, talk(track) { end.mic = track; if (end.other) end.other.on.hears(track || 'silence'); }, way: async () => 'same network',
     };
   };
 }
@@ -81,9 +81,9 @@ test('the host picks track and start, and only who has come onto that track is l
   b.room.rule({ track: 'depot' }); b.room.start({ track: 'depot' });
   await sleep(40);
   assert.equal(a.room.rules.track, 'motorland', 'a guest decides nothing');
-  a.room.start({ track: 'depot', weather: { sky: 'rain', tod: 'night' } });
+  a.room.start({ track: 'depot', place: 'rockies', weather: { sky: 'rain', tod: 'night' } });
   await sleep(40);
-  for (const p of [a, b, c]) assert.deepEqual(p.got.rules, { contact: true, track: 'depot', weather: { sky: 'rain', tod: 'night' }, run: 1 });
+  for (const p of [a, b, c]) assert.deepEqual(p.got.rules, { contact: true, track: 'depot', place: 'rockies', weather: { sky: 'rain', tod: 'night' }, run: 1 });
   a.room.line(4, true);
   assert.equal(a.got.lines.length, 0, 'nobody is there yet');
   is(a, 'Ann', 'drives', 1); is(b, 'Bo', 'loads', 1);
@@ -120,6 +120,23 @@ test('guests without a direct way get each other\u2019s cars through the host', 
   c.room.car(packCar({ from: 1, n: 2, t: 5, x: 1, y: 2, a: 1 })); // nobody drives for somebody else
   await sleep(60);
   assert.equal(c.got.cars.length, 1); assert.equal(a.got.cars.length, 1); assert.equal(b.got.cars.length, 0);
+  w.end();
+});
+test('a microphone is heard by everybody with a direct way, also by who comes later, and is off until then', async () => {
+  const w = world(5, (x, y) => [x, y].sort().join() === 'Bo,Cy'), a = w.player('Ann'), code = await a.room.open(), [b, c] = ['Bo', 'Cy'].map(n => w.player(n)), heard = p => p.room.voices.map(v => v.join(':')).join();
+  await b.room.join(code);
+  await sleep(100);
+  assert.equal(heard(a), '1:silence'); assert.equal(heard(b), '0:silence');
+  b.room.talk('Bo speaks');
+  a.room.talk('Ann speaks');
+  await c.room.join(code);
+  await sleep(200);
+  assert.equal(heard(a), '1:Bo speaks,2:silence'); assert.equal(heard(b), '0:Ann speaks'); assert.equal(heard(c), '0:Ann speaks', 'the host passes on cars, not voices');
+  a.room.talk(null);
+  assert.equal(heard(c), '0:silence');
+  b.room.am({ name: 'Bo', car: 'gt500', paint: '#00ff00', kg: 1900, at: 'lobby', run: 0, mic: true });
+  await sleep(40);
+  assert.equal(c.room.players[1].mic, true, 'everybody sees whose microphone is on');
   w.end();
 });
 test('a wrong code, another version and a full room are said in words', async () => {

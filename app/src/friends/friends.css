@@ -5,7 +5,7 @@
 .friendtags b { font-weight: 600; }
 :is(.friendtags b, .friends li div span)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--car); box-shadow: 0 0 2px #000; }
 .friendtags .talks b::after, .friends li .talks::after { content: 'MIC'; margin-left: 5px; font-size: 11px; font-weight: 600; color: #7fe08a; }
-.friendtags .mic { left: 50%; top: calc(env(safe-area-inset-top) + 4px); transform: translateX(-50%); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #7fe08a; }
+.friendtags .mic { position: absolute; text-shadow: 0 0 3px #000, 0 1px 2px #000; left: 50%; top: calc(env(safe-area-inset-top) + 4px); transform: translateX(-50%); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #7fe08a; }
 .ask.friends { width: min(460px, var(--free)); }
 .friends label { display: block; margin: 12px 0; color: var(--pale); font-size: 13px; }
 .friends label :is(input, select) { display: block; margin-top: 4px; }
@@ -25,3 +25,4 @@
 .friends button.wide { width: 100%; }
 .friends .where { margin: 14px 0 0; }
 .friends .buttons { position: sticky; bottom: -18px; margin: 6px 0 -18px; padding: 8px 0 14px; background: var(--deep); } /* in sight also below four players, as in radio.css */
+.friends [hidden] { display: none; }

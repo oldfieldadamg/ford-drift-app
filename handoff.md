@@ -4,7 +4,7 @@ Overwrite this file at the end of each session. One page at most: what is in fli
 
 **Updated:** Jan 2, 2027. **7.2 is live** (PR 36, Jan 2, after Adam picked "Release 7.2 now"). That go-ahead was for 7.2 only. Nothing is on trial on `/test/`: it holds the same game as 7.2. New work starts from `main`. Adam wants to try each version from one page, not many.
 
-Not in 7.2: the Endless Rockies' second round (`claude/project-thread-rvdlqy`, `/test-rockies/`), driving with friends (`/test-friends/`), `/test-controller/`, `/test-background/`.
+Not in 7.2: the Endless Rockies' second round (`claude/project-thread-rvdlqy`, `/test-rockies/`), driving with friends (`/test-friends/`, with off-road and voice), `/test-controller/`, `/test-background/`.
 
 ## In 7.2, now live
 
@@ -37,9 +37,9 @@ Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tunin
 
 Adam, Jan 1: "let the player keep and store a solid single lap run (they can choose the lap) and store it to use as a live Tandem". KEEP A LAP in the pause menu, then Opponents, "Your kept lap". Adam on `/test-lap/`, Jan 2: "works great. and very smooth and easy to follow". Joined into 7.2 on `/test/`. `docs/tandem.md`.
 
-## Driving with friends (`claude/project-thread-08q6m9`, source only, on top of 7.2)
+## Driving with friends (`claude/project-thread-acb7q5`, source only, on top of 7.2)
 
-Adam, Jan 1, after trying it with others: "Okay multiplayer seems to work great." On trial at `/test-friends/#friends`, second round: a lobby where the host picks the track and starts, garage and settings while the room is open, places on the grid that do not overlap, names and cars in the pause menu, music off online until switched on (`quiet-eurobeat`, which also makes eurobeat 12 dB quieter everywhere). `docs/friends.md`. Later, not now: damage between players (Adam: "I want it to in the future"). The second round is not judged, and not tried by us on a phone.
+Third round on `/test-friends/#friends`, in no release: trucks in the off-road park, the Proving Ground and the two dirt tracks with height, rollovers and wheel travel, GO TO a friend, and a microphone switch. Adam, Jan 2, to that plan: "Sounds good." (for the test page). `docs/friends.md`. Everybody has to reload (`PROTOCOL` 7.2-3). Not tried by us on a phone: voice on an iPhone (call mode makes the game quieter) is Adam's to judge. Later: endless worlds, shared ruts, winching, damage between players (Adam: "I want it to in the future").
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
