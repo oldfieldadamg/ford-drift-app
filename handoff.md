@@ -93,7 +93,7 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - **Start screen** of 6.0 with On-road and Off-road and the camera shots behind it: not judged by Adam yet.
 - Pinned by Adam: Haruna's surroundings from pictures or OpenStreetMap.
 - **Driver aids**: opponents still use the simple limit; no figures from a phone.
-- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22. Wheels that touch struts, arms or brakes today: "Still open" in `docs/best-practices.md`.
+- **Wheels**: Adam may supply rim models (what a file must be like: `docs/wheel-sizes.md`). Assumed: rim widths of the GTD and the RB22. Since Jan 2 the garage only lists sizes that clear brakes, struts, arms and wheel well, and deep dish, beadlock, turbofan and steelie have new shapes: pictures sent to Adam, waiting for their OK before it goes on a test page (branch claude/project-thread-chqin7).
 - **Left from Astra's review**: the tyre formula wants the outside diameter, not the rim (`tyre-pressure.js`), which moves the ramp travel; rut drag for each wheel; rolling resistance in Drift.
 - **Photo textures**: a picture takes 25 to 50% longer on the software renderer. On Adam's iPhone 17 Pro, Dec 25: 60 pictures a second, LOW about 40; Adam pinned it ("40 is fine for now"). No loose rocks at Hell's Gate yet. `drive-next.mjs` takes about half as long again.
 - **Tipping**: only where the crawling model drives (park, rock trail, river). Trees and rocks still do not trip a truck.

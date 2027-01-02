@@ -77,8 +77,9 @@ test('a car without published sizes wears the usual size nearest to its model\'s
   w.forEach((at, i) => near(at.r, wheels[i].r, 1e-6, `wheel ${i}`));
 });
 
-test('the wheel styles have the live game\'s shapes', () => {
+test('the wheel styles have the live game\'s shapes, but for those that were made anew to clear the brakes', () => {
   for (const [style, [count, ...totals]] of Object.entries(live.wheels.shapes)) {
+    if (['dish', 'bead'].includes(style)) continue;
     const a = wheelShape(style, 0.7), sums = Array(12).fill(0);
     a.forEach((v, i) => { sums[i % 12] += v * (1 + (i % 7)); });
     assert.equal(a.length / 12, count, style);

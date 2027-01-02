@@ -8,7 +8,7 @@ import { data } from './load.js';
 import { LOOK_DEF } from '../src/physics/car-data.js';
 import { sanitizeLook } from '../src/physics/cars.js';
 import { STOCK } from '../src/physics/tyre-size.js';
-import { HUBS, mounting, offsets, shapeOf } from '../src/physics/wheel-offset.js';
+import { HUBS, inside, mounting, offsets, shapeOf } from '../src/physics/wheel-offset.js';
 import { carMaterials } from '../src/render/materials.js';
 import { createCar } from '../src/render/car.js';
 import { readPose } from '../src/render/pose.js';
@@ -67,7 +67,7 @@ test('an offset is a whole number for both axles, and moves the wheel by as much
   assert.deepEqual(sanitizeLook({ wStyle: 'te37', et: { front: 12.4, back: '9' } }), { wStyle: 'te37' });
   assert.deepEqual(sanitizeLook({ et: { front: 12.4, back: -500 } }).et, { front: 12, back: -60 });
   assert.deepEqual(Object.keys(HUBS).sort(), Object.keys(STOCK).sort());
-  for (const [id, { front, back }] of Object.entries(STOCK)) for (const [axle, size] of [['front', front], ['back', back]]) assert.equal(mounting(id, axle, size, null, 'te37').et, size[2] < 16 ? 0 : mounting(id, axle, size, null, 'te37').own, `${id} ${axle}: TE37s stand where its own wheels do, small ones have offset 0`);
+  for (const [id, { front, back }] of Object.entries(STOCK)) for (const [axle, size] of [['front', front], ['back', back]]) assert.equal(mounting(id, axle, size, null, 'te37').et, size[2] < 16 ? Math.min(0, inside(id, axle, size)) : mounting(id, axle, size, null, 'te37').own, `${id} ${axle}: TE37s stand where its own wheels do, small ones have offset 0`);
   const [low, high] = [0, 30].map(front => mounting('mustang', 'front', STOCK.mustang.front, { front, back: 50 }));
   assert.equal(low.out - high.out, 30);
 });

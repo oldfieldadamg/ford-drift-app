@@ -138,14 +138,16 @@ test('the car points where the physics says, and its front wheels steer', () => 
   assert.ok(where(hubs[0])[1] > 9);
 });
 
-test('wheels from the garage stand where the model\'s own were, outer side out', () => {
+test('wheels from the garage stand where the model\'s own were, outer side out', async () => {
   const car = createCar(model('mustang'), carMaterials(null)), state = { lock: 1, hand: false, braking: false, cgHeight: 5 };
   car.dress({ ...plain, look: { ...LOOK_DEF, wStyle: 'five' } });
+  for (let i = 0; i < 200 && !car.wheels[0].custom; i++) await new Promise(done => setTimeout(done, 20)); // what knows the room at the brake comes a moment later
   car.update(readPose({ x: 0, y: 0, a: 0 }), state);
   const [tipped] = car.group.children, styled = tipped.children.filter(m => m.isInstancedMesh), m = new Matrix4();
   assert.equal(styled.reduce((n, s) => n + s.count, 0), 8); // four rims, four tyres
   data.models.mustang.wheels.forEach((w, i) => {
-    styled[0].getMatrixAt(i, m);
+    const rims = styled.find(s => s.userData.on?.includes(i)); // each axle has its own, for its brake
+    rims.getMatrixAt(rims.userData.on.indexOf(i), m);
     close(new Vector3().setFromMatrixPosition(m).toArray(), [w.x, w.r, w.z], 1e-4);
     assert.equal(Math.sign(new Vector3(0, 0, 1).transformDirection(m).z), Math.sign(w.z));
   });

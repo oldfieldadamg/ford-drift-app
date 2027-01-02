@@ -5,7 +5,7 @@ import { REAL_WHEELS } from '../src/physics/car-data.js';
 import { mounted, onRim, sizesOf, tall } from '../src/physics/tyre-size.js';
 import { dressedAt, fitting } from '../src/physics/wheel-catalog.js';
 import { mounting } from '../src/physics/wheel-offset.js';
-import { IN_BODY, both, drawnAt, reachOf, roomIn } from '../src/render/wheels/brake-room.js';
+import { drawnAt, reachOn, roomIn } from '../src/render/wheels/brake-room.js';
 import { makeWheel } from '../src/render/wheels/makers.js';
 import { TYRES, tyreIn } from '../src/render/tyre-fit.js';
 
@@ -45,13 +45,13 @@ const inwards = list => list.reduce((o, [x, y, z]) => { const k = Math.floor(Mat
 
 /**
  * Where wheels of real makers touch something of a car that its own wheel leaves free.
- * Returns { given: [what the garage puts on], listed: [every size it offers], sizes: their number }, each touch { style, name, by: mm, turn: degrees, lift: mm, what: 'tire' or 'spokes' }.
+ * Returns { given: [what the garage puts on], listed: [every size it offers], sizes: their number, inner: how much further in than its own tire another could stand, mm, for HUBS in wheel-offset.js }, each touch { style, name, by: mm, turn: degrees, lift: mm, what: 'tire' or 'spokes' }.
  * Where a car's own wheel already goes through its model (many do at full lock or on the stops), that piece of the surroundings is left out: it says nothing about the new wheel.
  */
 export function touches(model, axle) {
   const { id, meta } = model, { stock, unit } = sizesOf(id, meta.wheels), own = stock[axle], u = unit[axle], fit = TYRES[id], middle = i => (fit && tyreIn(model, i, fit)?.middle) || 0;
   const on = meta.wheels.flatMap((w, i) => (w.x > 0 === (axle === 'front') && !w.spare ? [i] : [])), R = tall(own) / 2, W = mounted(own) / 2, B = own[2] * 12.7 - 20;
-  const reach = on.map(i => reachOf(model, i, u, middle(i), IN_BODY.includes(id))).reduce(both), given = [], listed = [];
+  const reach = reachOn(model, axle, u, meta.wheels.map((_, i) => middle(i))), given = [], listed = [];
   for (const style of REAL_WHEELS) {
     for (const s of fitting(style, id, axle, stock)) { const on = mounting(id, axle, [0, 0, s.d, s.j], { [axle]: s.et }, style); listed.push({ style, name: `${s.d}x${s.j} ET${s.et}`, inner: on.out - mounted(onRim(own, s.d, s.j)) / 2 }); }
     const wanted = dressedAt(style, id, axle, own, stock);
@@ -60,7 +60,7 @@ export function touches(model, axle) {
     for (const { p, i } of [w.paint, w.lip, w.cut].filter(Boolean)) spread(i.length / 3, k => [p[i[k] * 3], p[i[k] * 3 + 1], p[i[k] * 3 + 2] + on.out], SLOT, (...q) => points.push(q));
     given.push({ style, name: `${size[2]}x${size[3]} ET${on.et}`, inner: on.out - mounted(size) / 2, back: inwards(points), bar: size[2] * 12.7 - 22 });
   }
-  const worst = new Map(), note = (w, what, by, turn, lift) => { if (by > LEAST && by > (worst.get(w)?.by || 0)) worst.set(w, { style: w.style, name: w.name, by: Math.round(by), turn, lift, what }); };
+  let inner = Infinity; const worst = new Map(), note = (w, what, by, turn, lift) => { if (by > LEAST && by > (worst.get(w)?.by || 0)) worst.set(w, { style: w.style, name: w.name, by: Math.round(by), turn, lift, what }); };
   for (const i of on) {
     const body = around(model, 'body', i, u, middle(i), R * 1.25), beam = axle === 'back' ? around(model, 'axle', i, u, middle(i), R * 1.25) : [], back = inwards(around(model, `wheel${i}`, i, u, middle(i), R * 1.25));
     for (const turn of axle === 'front' ? TURNS(id) : [0]) for (const lift of TRAVEL(id)) {
@@ -75,10 +75,11 @@ export function touches(model, axle) {
       for (const p of body) see(p, lift);
       for (const p of beam) see(p, 0); // it goes up and down with the wheel
       const free = list.filter(([, , cell]) => !met.has(cell)), beside = free.reduce((far, [r, z]) => (r >= B ? Math.max(far, z) : far), -NONE);
+      inner = Math.min(inner, -W - beside);
       for (const w of [...given, ...listed]) note(w, 'tire', beside - w.inner, turn, lift);
       for (const w of given) for (const [r, z] of free) if (r < Math.min(B, w.bar)) note(w, 'spokes', z - w.back[Math.floor(r / SLOT)], turn, lift);
     }
   }
   const found = list => list.flatMap(w => worst.get(w) || []).sort((a, b) => b.by - a.by);
-  return { given: found(given), listed: found(listed), sizes: listed.length };
+  return { given: found(given), listed: found(listed), sizes: listed.length, inner: Math.round(inner) };
 }

@@ -36,7 +36,7 @@ test('a car gets a size that is really made, never below its own rims, with a ty
     if (!on) continue;
     const { fit: size, et } = on, [least, most] = stretches(size), text = `${name}: ${size} ${et}`;
     if (style === 'te37' && stock[axle][2] < 16) assert.deepEqual([size[3], et], [7, 0], text); // what Adam asked for
-    else assert.ok(listed(style, size, et), text);
+    else assert.ok(all.some(s => s.d === size[2] && s.j === size[3] && s.et === et && listed(style, size, et + s.spacer)), text); // with its spacer
     assert.ok(size[3] >= least && size[3] <= most, text);
     assert.deepEqual(sizesOf(id, [], { fit: { ...stock, [axle]: size } }).now[axle], cleanSize(size), text);
   }
