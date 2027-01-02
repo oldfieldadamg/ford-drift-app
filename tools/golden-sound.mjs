@@ -72,27 +72,9 @@ export function installSoundRecorder() {
     return out;
   }
 
-  function stations() {
-    const files = ['drift/Eu - A.mp3', 'drift/B.mp3', 'race/Jazz - C.mp3', 'offroad/D.mp3', 'lobby/E.mp3', 'F.mp3'], out = [];
-    for (const without of [null, 'race/', 'drift/', 'offroad/', 'lobby/', '/']) for (const radioStation of ['auto', 'drift', 'race', 'offroad', 'lobby', 'all']) {
-      RAD.all = files.filter(f => !without || !f.includes(without)).map(file => ({ file, cat: file.includes('/') ? file.split('/')[0] : '' }));
-      for (const [track, gm] of [[null, null], ['fair', 'drift'], ['fair', 'ta'], ['suzuka', 'race'], ['drag', 'drag'], ['offroad', 'drift'], ['offroad', 'race'], ['ddc', 'ta'], ['haruna', 'drift']]) {
-        RAD.key = '';
-        RAD.cur = null;
-        save.opts.radioStation = radioStation;
-        mode = track ? 'play' : 'menu';
-        G = track ? { track, gm } : null;
-        const songs = radStation();
-        out.push([without, radioStation, track, gm, RAD.key, songs.map(s => s.file).join()]);
-      }
-    }
-    G = null;
-    return out;
-  }
-
   window.__sound = () => {
     const kinds = [{ preset: 'v8sc' }, { preset: 'v6tt', ind: 'turbo', lim: 'soft' }, { preset: 'i4t', ind: 'turbo', lim: 'pops', pops: 1.5 }, { preset: 'v8fp', ind: 'na', lim: 'hard' }, { preset: 'v10', pops: 0, indVol: 2, quiet: true }];
     const names = ['Artist - Title.mp3', '01 - Artist - Title - Live.mp3', 'just_a_name.ogg', '07. Song.wav', 'A%20B - C.mp3'];
-    return JSON.parse(JSON.stringify({ drive: DRIVE, engines: kinds.map(engine), loops: loops(), music: music(), stations: stations(), names: names.map(n => [n, radNameFromFile(n)]), odd: [null, { type: 'samples' }, { preset: 'nope', ind: 'sc', pops: 9, lim: 'x' }, { preset: 'i4t', fx: { pop: { b64: 'x' } } }].map(s => sanitizeSound(s)) }));
+    return JSON.parse(JSON.stringify({ drive: DRIVE, engines: kinds.map(engine), loops: loops(), music: music(), names: names.map(n => [n, radNameFromFile(n)]), odd: [null, { type: 'samples' }, { preset: 'nope', ind: 'sc', pops: 9, lim: 'x' }, { preset: 'i4t', fx: { pop: { b64: 'x' } } }].map(s => sanitizeSound(s)) }));
   };
 }

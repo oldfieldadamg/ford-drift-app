@@ -1,10 +1,13 @@
 // What plays now: the radio or the built-in eurobeat, and how loud.
 import { createBand } from './band.js';
+import { LOUD, USUAL } from './loudness.js';
 import { SONGS, advance, play, sixteenth, songStart } from './melody.js';
 
 const AHEAD = 0.15; // seconds of notes handed to the browser in advance
-/** How loud the eurobeat is beside the other music. At 1 it is as loud as an engine at full gas (both -26 LUFS at the usual volumes); this is 12 dB below it. */
-export const BEHIND = 0.25;
+/** How loud the songs are to be, in LUFS at full volume: as loud as an engine at full gas, or 12 dB below it, behind the cars; and in the menu and while paused, when no engine runs. */
+const FRONT = USUAL, BEHIND = USUAL - 12, CALM = -16.5;
+/** What a song of this loudness is turned up or down by. Ours made of notes is as loud as the files' usual. */
+export const levelFor = (place, quiet, lufs = USUAL) => 10 ** ((Math.min(quiet && place !== 'menu' ? BEHIND : FRONT, place === 'play' ? 0 : CALM) - lufs) / 20);
 
 /** What an existing save gets once, as in v4.8: the radio instead of the built-in songs, and music in the menu. */
 export function soundDefaults(opts) {
@@ -24,14 +27,13 @@ export function createMusic({ opts, place, radio, friends = () => false, onSong 
   const only = () => (SONGS[+opts().musicTrack] && opts().musicTrack !== 'auto' ? +opts().musicTrack : undefined);
   const key = () => (place() !== 'menu' && friends() ? 'friendsMusic' : 'musicOn'), isOn = () => opts()[key()] ?? key() === 'musicOn';
   const wanted = () => isOn() && (place() !== 'menu' || !!opts().menuMusic || trial);
-  /** radio or synth. The built-in songs stand in for a radio that is missing. */
-  const source = () => (opts().musicSrc === 'synth' || !radio.works ? 'synth' : 'radio');
-  const behind = () => (opts().euroQuiet !== false && (source() === 'synth' || radio.now?.station === 'drift') ? BEHIND : 1);
+  /** radio or synth. The built-in songs stand in for a radio that is missing, where eurobeat belongs; elsewhere it is quiet then. */
+  const source = () => (opts().musicSrc === 'synth' || !radio.works && radio.station === 'drift' ? 'synth' : 'radio');
   function restart(song = only() ?? at.song) { at = songStart(song); next = ctx ? ctx.currentTime + 0.1 : 0; }
 
   function tick() {
     if (!ctx || ctx.state !== 'running') return;
-    const on = wanted(), from = source(), loud = on ? Math.min(1, Math.max(0, +(opts().music ?? 0.6))) * 0.6 * Math.min(['pause', 'over'].includes(place()) ? 0.45 : 1, behind()) : 0;
+    const on = wanted(), from = source(), loud = on ? Math.min(1, Math.max(0, +(opts().music ?? 0.6))) * 0.6 * levelFor(place(), opts().quietMusic !== false, from === 'radio' ? LOUD[radio.now?.file] : USUAL) : 0;
     if (loud !== volume) { volume = loud; gain.gain.setTargetAtTime(loud, ctx.currentTime, 0.25); }
     const now = on ? from : undefined;
     if (now !== playing) {

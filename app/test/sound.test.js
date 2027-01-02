@@ -73,14 +73,15 @@ test('the built-in songs have v4.8\u2019s notes', () => {
   assert.equal(want.length, 0);
 });
 
-test('every race type has v4.8\u2019s station', () => {
-  const files = ['drift/Eu - A.mp3', 'drift/B.mp3', 'race/Jazz - C.mp3', 'offroad/D.mp3', 'lobby/E.mp3', 'F.mp3'], DIRT = ['offroad'];
-  for (const [without, choice, track, mode, station, names] of live.stations) {
-    const songs = songList(files.filter(f => !without || !f.includes(without))), key = choice === 'auto' ? stationFor(track ? { mode, dirt: DIRT.includes(track) } : undefined, songs) : choice;
-    assert.equal(key, station, `${choice}, ${mode} on ${track}`);
-    assert.deepEqual(songsOf(key, songs).map(s => s.file).sort(), names.split(',').filter(Boolean).sort(), `${choice}, ${mode} on ${track}, without ${without}`);
-  }
-  assert.equal(stationFor(undefined, songList(['race/a.mp3']), 'race'), 'race');
+test('eurobeat is for the downhill touge, country for nobody, the other songs for every other run', () => {
+  const songs = songList(['drift/Eu - A.mp3', 'race/Jazz - C.mp3', 'offroad/D.mp3', 'lobby/E.mp3', 'F.mp3']), heard = (station, list = songs) => songsOf(station, list).map(s => s.file).join();
+  assert.ok(!songs.some(s => s.file.startsWith('offroad/')));
+  for (const track of ['haruna', 'irohadown']) assert.equal(stationFor({ track }, songs), 'drift');
+  for (const track of ['irohaup', 'motorland', 'suzuka', 'drag', 'offroad', 'park', 'own1']) assert.equal(stationFor({ track }, songs), 'race', track);
+  assert.equal(stationFor(undefined, songs), 'lobby');
+  assert.equal(stationFor(undefined, songList(['race/a.mp3'])), 'race');
+  assert.deepEqual([heard('drift'), heard('race'), heard('lobby')], ['drift/Eu - A.mp3,F.mp3', 'F.mp3,race/Jazz - C.mp3', 'F.mp3,lobby/E.mp3']);
+  assert.equal(heard('race', songList(['drift/A.mp3', 'lobby/E.mp3'])), 'lobby/E.mp3'); // no eurobeat either when its own songs are missing
 });
 
 test('song names, odd files and odd car sounds', () => {
