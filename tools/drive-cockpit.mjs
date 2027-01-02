@@ -6,7 +6,7 @@ import { CARS } from '../app/src/core/choose.js';
 const OWN = ['ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_bronco_4dr_2022', 'porsche_911_gt3rs_992_2023', 'toyota_ae86_trueno', 'ford_shelby_gt500_2020', 'ford_gt40_1968', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
 const DETAILED = ['porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'ford_gt40_1968', 'nissan_silvia_s13_1992', 'ford_mustang_gtd_2025', 'ford_mustang_mach1_2021', 'ford_bronco_4dr_2022', 'toyota_ae86_trueno_coupe_beams', 'ford_gt_2017']; // the cabin is a file of its own and comes a moment later
 const DRAWN = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r']; // cockpit/interiors/
-const SCREENS = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's
+const SCREENS = ['mustang', 'ford_mustang_dark_horse_2024', 'f150_raptor_r', 'toyota_ae86_trueno', 'toyota_ae86_trueno_coupe_beams', ...OWN.filter(id => id.startsWith('ford_') && id !== 'ford_gt40_1968')]; // with a screen like the real car's: a flat one of up to 21 points, two round dials have 68
 const MOST = { draws: 270, triangles: 520000, shape: 130000 }; // more draws than from outside (a wide view, the cabin, a mirror), but fewer triangles, as the car's body is not drawn; seven other cars on a mountain road may take as many as from outside, 540,000 (drive-next.mjs)
 
 export async function cockpitChecks({ newPage, origin, check, shots }) {
@@ -23,7 +23,7 @@ export async function cockpitChecks({ newPage, origin, check, shots }) {
 
   async function everyCar() {
     const { page, problems } = await open('?track=skid', 480, 270), wrong = [];
-    const see = id => page.evaluate(async ([car, detailed]) => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); await game.stage.cockpit.soon; for (let i = 0; i < 100 && detailed.includes(car) && !game.stage.cockpit.own; i++) { await new Promise(r => setTimeout(r, 100)); game.drawOnce(); } await game.stage.cockpit.soon; game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, screen: !!c.gauges && c.gauges.mesh.geometry.getAttribute('position').count === 4, own: c.own, drawn: !!c.centre, open: c.open }; }, [id, DETAILED]);
+    const see = id => page.evaluate(async ([car, detailed]) => { await game.open({ car, track: 'skid', mode: 'drift', weather: { sky: 'clear', tod: 'day' } }); game.pause(true); game.camera = 3; game.look(0.1); game.drawOnce(); await game.stage.cockpit.soon; for (let i = 0; i < 100 && detailed.includes(car) && !game.stage.cockpit.own; i++) { await new Promise(r => setTimeout(r, 100)); game.drawOnce(); } await game.stage.cockpit.soon; game.drawOnce(); const m = game.renderer.info, c = game.stage.cockpit; return { ...m, screen: !!c.gauges && c.gauges.mesh.geometry.getAttribute('position').count < 30, own: c.own, drawn: !!c.centre, open: c.open }; }, [id, DETAILED]);
     for (const id of Object.keys(CARS)) {
       const m = await see(id);
       if (m.own !== OWN.includes(id) || m.open !== (id === 'redbull_rb22_2026') || m.screen !== SCREENS.includes(id) || m.drawn !== DRAWN.includes(id)) wrong.push(id);
