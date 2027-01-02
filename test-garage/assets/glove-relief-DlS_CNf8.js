@@ -1,0 +1,1 @@
+var e=new URL(`glove-relief-D2j0Mslu.webp`,import.meta.url).href;export{e as default};
