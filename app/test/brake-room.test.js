@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { REAL_WHEELS } from '../src/physics/car-data.js';
+import { REAL_WHEELS, WSTYLES } from '../src/physics/car-data.js';
 import { STOCK, sizesOf } from '../src/physics/tyre-size.js';
 import { dressedAt, offered } from '../src/physics/wheel-catalog.js';
 import { HUBS, mounting } from '../src/physics/wheel-offset.js';
 import { IN_BODY, STEP, both, drawnAt, reachOf, roomIn } from '../src/render/wheels/brake-room.js';
 import { makeWheel } from '../src/render/wheels/makers.js';
 import { TYRES, tyreIn } from '../src/render/tyre-fit.js';
+import { wheelLayout, wheelShape } from '../src/render/wheels.js';
 
 const load = id => { const b = fs.readFileSync(new URL(`../data/models/${id}.bin`, import.meta.url)), raw = b[0] === 0x1f ? gunzipSync(b) : b; return { id, meta: JSON.parse(fs.readFileSync(new URL(`../data/models/${id}.json`, import.meta.url), 'utf8')), buffer: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) }; };
 /** What of a wheel, spun around its axle, lies where the brake is: the worst overlap in mm and its radius. reach: from reachOf(). */
@@ -51,4 +52,22 @@ test('wheels of every width are only offered with offsets that leave a caliper r
       assert.ok(Math.abs(Math.max(0, far) - said) < 6, `${id} ${axle}: ${far.toFixed(0)} mm past the mounting face, HUBS says ${said}`);
     }
   }
+});
+
+/** mm: how deep the worst caliper stands in the spokes of our own plain styles (Jan 2, 2027). They are one shape for every car, without room for a brake. Lower these when one is made better; a new style gets none. */
+const PLAIN = { dish: 53, bead: 32, fan: 16, steel: 13 };
+test('the plain wheel styles go no deeper into a brake than they did, and a new one not at all', () => {
+  const worst = Object.fromEntries(Object.keys(WSTYLES).filter(s => s !== 'stock' && !REAL_WHEELS.includes(s)).map(s => [s, { by: 0 }])), shapes = Object.fromEntries(Object.keys(worst).map(s => [s, wheelShape(s)]));
+  for (const id of Object.keys(STOCK)) {
+    const model = load(id), { meta } = model, { unit } = sizesOf(id, meta.wheels), fit = TYRES[id], layout = wheelLayout(meta.wheels, {}, { id });
+    for (const [axle, front] of [['front', true], ['back', false]]) {
+      const on = meta.wheels.flatMap((w, i) => (w.x > 0 === front && !w.spare ? [i] : [])), reach = on.map(i => reachOf(model, i, unit[axle], (fit && tyreIn(model, i, fit)?.middle) || 0, IN_BODY.includes(id))).reduce(both), { lip, out } = layout.w[on[0]], size = [lip, lip, out / 0.95].map(v => v / unit[axle]); // as addPlain() in render/car.js draws them
+      for (const [style, a] of Object.entries(shapes)) for (let k = 0; k < a.length; k += 36) {
+        const p = [0, 12, 24].map(o => size.map((v, e) => a[k + o + e] * v)), n = 30;
+        if (p.some(q => q[2] < 0)) continue; // the barrel and the plate behind the brake
+        for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const [x, y, z] = [0, 1, 2].map(e => (p[0][e] * u + p[1][e] * v + p[2][e] * (n - u - v)) / n), r = Math.hypot(x, y), by = r < 100 ? 0 : reach[Math.floor(r / STEP)] - z; if (by > worst[style].by) worst[style] = { by: Math.round(by), on: `${id} ${axle}` }; }
+      }
+    }
+  }
+  for (const [style, { by, on }] of Object.entries(worst)) assert.ok(by <= (PLAIN[style] || 0) + 2, `${style}: ${by} mm into the brake of ${on}`);
 });

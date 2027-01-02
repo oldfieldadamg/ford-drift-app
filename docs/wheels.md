@@ -79,4 +79,4 @@ A lip that only mirrors the sky looks like grey paint, because in a real one mos
 
 Pictures without a build: `node tools/wheels/look.mjs <folder> <list.json>`, one wheel alone or on a car, 1 to 3 s each.
 
-After a change: `node --test app/test/brake-room.test.js app/test/real-wheels.test.js app/test/te37.test.js app/test/wheels.test.js`, then look at it from close up in the garage.
+After a change: `node --test app/test/brake-room.test.js app/test/wheel-room.test.js app/test/real-wheels.test.js app/test/te37.test.js app/test/wheels.test.js`, then look at it from close up in the garage.
