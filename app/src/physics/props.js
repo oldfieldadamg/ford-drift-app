@@ -42,17 +42,18 @@ function v28PropList(sim,T){
  T._props=out.slice(0,160);return T._props;
 }
 /** The same with the cones of a judged drift course in place of those at every apex: one at each inner clip, one at either end of an outside zone, and 3, 2, 1 on the way to a run's start line. */
-function judgedProps(sim,T,{line:L,zones,runs}){
- if(T._judgedProps)return T._judgedProps;
+function judgedProps(sim,T,layout){
+ if(layout.props)return layout.props;
+ const {line:L,zones,runs}=layout;
  const out=v28PropList(sim,T).filter(p=>!p.apex),cone=(q,side,aside)=>{const i=L.id(Math.round(q)),off=side>0?L.edges.hi[i]+aside:L.edges.lo[i]-aside,x=T.pts[i][0]+T.nrm[i][0]*off,y=T.pts[i][1]+T.nrm[i][1]*off;
   if(!T.colG||![0,-1,1].some(a=>[0,-1,1].some(b=>(T.colG.get((Math.floor(x/T.colC)+a)+','+(Math.floor(y/T.colC)+b))||[]).some(k=>v27Contact(k,x,y,7)))))if(!(T._walls&&v30WallHit(T,x,0,y))&&!out.some(p=>(p.x-x)**2+(p.y-y)**2<64))out.push({t:'cone',x,y,ry:q});};
  for(const z of zones)if(z.kind==='o'){cone(z.a,z.side,7);cone(z.b,z.side,7);}else cone((z.a+z.b)/2,z.side,z.kind==='i'?5:8);
  for(const r of runs)for(const k of [3,2,1]){const q=r.a-k*13*M/L.spc,side=-(r.zones[0]?.side||1);if(!T.open||q>4)for(let j=0;j<k;j++)cone(q-j*1.1*M/L.spc,side,9);}
- return T._judgedProps=out;
+ return layout.props=out;
 }
 export function v28Start(sim,c,T){
  c.props=[];
- if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T).filter(p=>c.plain?p.t!=='cone':!p.apex||c.gm!=='drift'||sim.save.opts.zones!==false)).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
+ if(sim.save.opts.props!==false&&!T.pad){c.props=(c.judged?judgedProps(sim,T,c.judged.layout):v28PropList(sim,T).filter(p=>c.plain?p.t!=='cone':!p.apex||c.gm!=='drift')).map(p=>v28Inst(PROP_T[p.t],p.t,p.x,p.y,p.ry,0));c.cones=[];}
  if(T._cap)T._cap.forEach(q=>c.props.push(v28Inst(q.D,'cap',q.x,q.y,0,q.yb)));
  standAgain(T,c);T.mass=sim.P.mass;
 }

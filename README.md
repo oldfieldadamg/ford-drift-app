@@ -24,7 +24,7 @@ A drift and racing game that runs in your browser, built with three.js (current 
 - **Plays on phones.** Tilt steering by default, with a level horizon (or a thumb stick or arrow buttons). Gas and brake on the right; handbrake and clutch on the left. Install it to your Home Screen to play full screen with no browser bars.
 - **Clutch kick.** Hold the clutch (Q, LB or the touch button) with the gas to rev, then let go to break the rear loose. It's the way to get low-power cars sideways.
 - **Radio.** Songs placed in this repo's [`music`](music/) folder play in the game like a radio station, with a "now playing" card showing each song's title, artist and cover art. See [music/README.md](music/README.md).
-- **Extras.** An original chiptune eurobeat soundtrack, judged drift zones, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
+- **Extras.** An original chiptune eurobeat soundtrack, judged zones on Formula Drift courses, off-road trick scoring, local leaderboards, a minimap that follows you on big tracks, and a reset-to-track button.
 
 Saves, ghosts and custom cars are stored in your browser (localStorage / IndexedDB), not in this repo. Older builds are in the commit history, and v2.1 to v2.6 are also tagged.
 
@@ -58,6 +58,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Stock buttons and lower cars:** every tire and suspension slider goes back to stock with one tap, ride height goes to -50 mm or lower, and parts that lower a car show on it.
 - **Wheels:** Work Equip 01, 03 and 40 and SSR Longchamp XR-4, different wheels front and rear, lips in their real finishes with polished ones as mirrors, no wheel smaller than stock and none through the brakes (`docs/wheels.md`).
 - **Film look:** softer colors (setting Film colors), evening skies that are bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur at speed (`docs/film-look.md`).
+- **Judged zones** only on Formula Drift's courses, Irwindale Speedway and Road Atlanta (in Practice); best drift scores on the other tracks start over (`docs/drift-zones.md`).
 - **Two sliders in Drift:** the setting Separate brake slider works in every mode.
 - **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.
 - **Tighter drifts:** the counter-steer help no longer steers a tight drift open. At 80 and 90% help the AE86 BEAMS holds a circle of 3.1 to 3.5 m instead of 6.2 to 6.7 ("Tight drifts" in `docs/suspension.md`).

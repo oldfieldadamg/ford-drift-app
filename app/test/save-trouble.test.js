@@ -44,7 +44,8 @@ test('saves of all sixteen older versions open with their progress, and drive', 
   assert.equal(Object.keys(OLD).length, 16);
   for (const [version, old] of Object.entries(OLD)) {
     const { data: s } = openSave(storage({ [LIVE_KEY]: text(old) }));
-    for (const k of ['credits', 'up', 'best', 'color', 'colorBy', 'raceWins', 'recentT', 'tune', 'tuneBy', 'lookBy', 'presets', 'gm']) assert.deepEqual(s[k], old[k], `${version} ${k}`);
+    for (const k of ['credits', 'up', 'color', 'colorBy', 'raceWins', 'recentT', 'tune', 'tuneBy', 'lookBy', 'presets', 'gm']) assert.deepEqual(s[k], old[k], `${version} ${k}`);
+    assert.deepEqual({ ...s.best, ...s.beforeZones?.best }, old.best || {}, `${version} best`);
     assert.deepEqual(s.before53, { laps: old.laps, bestT: old.bestT, ta: old.ta, lb: old.lb }, version);
     drive(s);
   }

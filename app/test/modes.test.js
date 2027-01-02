@@ -10,7 +10,7 @@ import { data, seeded } from './load.js';
 import { toTheLine } from './strip-driver.js';
 
 const DEG = 57.3, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const make = save => createSim({ ...data, save, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
+const make = save => createSim({ ...data, save, allZones: true, random: seeded(7), onEvent(type, d) { if (type === 'error') throw d.error; } });
 
 function driftLaps(car, laps = 2, target = 36) {
   const sim = make({ opts: { time: 0 } });

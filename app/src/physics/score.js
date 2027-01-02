@@ -5,7 +5,7 @@ import { CAR } from './car-data.js';
 import { partsOf, shortcut } from './circuit.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';
-import { isPlain, v26Ensure, v27GM } from './settings.js';
+import { everyZone, hasZones, isPlain, v26Ensure, v27GM } from './settings.js';
 import { clamp, wrapPi } from './util.js';
 import { V26_SKY, V26_TOD, V26_TY } from './weather.js';
 
@@ -26,7 +26,7 @@ export function v26Start(sim,c,T){
  v26Ensure(sim);
  c.test=c.track==='__test';c.plain=!c.test&&isPlain(sim);c.tt=0;c.rec=[];c.recN=0;
  c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise&&!c.plain)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
- c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard?startJudging(c,T):[];
+ c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard&&(everyZone(sim)||hasZones(c.track))?startJudging(c,T,everyZone(sim)):[];
  c.trk={n:0,combo:0,bestCombo:0,lastLand:-9,names:{}};c.tk=null;
  const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!c.plain&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
  c.lbest=(sim.save.laps[key]||null);

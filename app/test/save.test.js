@@ -45,7 +45,7 @@ test('no save, a broken save and blocked storage all start a game', () => {
 });
 
 test('6.2 starts the times on dirt again, once, also on own dirt tracks, and leaves the others', () => {
-  const custom = { mine: { opts: { surf: 'dirt' } }, road: { opts: {} } }, from = { from48: 1, grip53: 1, road72: 1, custom };
+  const custom = { mine: { opts: { surf: 'dirt' } }, road: { opts: {} } }, from = { from48: 1, grip53: 1, road72: 1, zones72: 1, custom };
   const s = storage({ [SAVE_KEY]: JSON.stringify({ ...from, laps: { 'a|spa': { t: 50 }, 'a|dirttest': { t: 40 }, 'a|mine': { t: 30 } }, bestT: { 'a|offroad': 80 }, ta: { 'a|road|3': 160 }, lb: { 'lap|offroad|': [{ t: 80 }], 'lap|spa|': [{ t: 50 }] } }) });
   const { data, write } = openSave(s);
   assert.deepEqual([data.laps, data.bestT, data.ta, data.lb], [{ 'a|spa': { t: 50 } }, undefined, { 'a|road|3': 160 }, { 'lap|spa|': [{ t: 50 }] }]);
@@ -55,7 +55,7 @@ test('6.2 starts the times on dirt again, once, also on own dirt tracks, and lea
 });
 
 test('5.3 starts lap and stage times again, once, and keeps the old ones aside', () => {
-  const times = { laps: { 'a|b': { t: 50 } }, bestT: { 'a|c': 80 }, ta: { 'a|b|3': 160 }, lb: { 'lap|b|': [{ t: 50 }] } }, kept = { credits: 7, best: { 'a|b': 900 }, drag: { 'a|1320': 10.8 }, raceWins: 2 };
+  const times = { laps: { 'a|b': { t: 50 } }, bestT: { 'a|c': 80 }, ta: { 'a|b|3': 160 }, lb: { 'lap|b|': [{ t: 50 }] } }, kept = { credits: 7, best: { 'a|irwindale': 900 }, drag: { 'a|1320': 10.8 }, raceWins: 2 };
   const s = storage({ [SAVE_KEY]: JSON.stringify({ ...times, ...kept, from48: 1 }) }), file = openSave(s), { data } = file;
   assert.deepEqual(data, { ...kept, from48: 1, ...FRESH, before53: times });
   file.write({ ...data, laps: { 'a|b': { t: 70 } } });
@@ -65,11 +65,19 @@ test('5.3 starts lap and stage times again, once, and keeps the old ones aside',
 });
 
 test('7.2 starts the times on asphalt again, once, and leaves those on dirt', () => {
-  const s = storage({ [SAVE_KEY]: JSON.stringify({ from48: 1, grip53: 1, dirt62: 1, best: { 'a|depot': 900 }, laps: { 'a|spa': { t: 50 }, 'a|dirttest': { t: 40 } }, bestT: { 'a|offroad': 80, 'a|haruna': 90 }, lb: { 'race|spa|3': [{ t: 50 }] } }) }), { data, write } = openSave(s);
+  const s = storage({ [SAVE_KEY]: JSON.stringify({ from48: 1, grip53: 1, dirt62: 1, zones72: 1, best: { 'a|depot': 900 }, laps: { 'a|spa': { t: 50 }, 'a|dirttest': { t: 40 } }, bestT: { 'a|offroad': 80, 'a|haruna': 90 }, lb: { 'race|spa|3': [{ t: 50 }] } }) }), { data, write } = openSave(s);
   assert.deepEqual([data.laps, data.bestT, data.lb, data.best], [{ 'a|dirttest': { t: 40 } }, { 'a|offroad': 80 }, undefined, { 'a|depot': 900 }]);
   assert.deepEqual(data.before72, { laps: { 'a|spa': { t: 50 } }, bestT: { 'a|haruna': 90 }, lb: { 'race|spa|3': [{ t: 50 }] } });
   write({ ...data, laps: { 'a|spa': { t: 70 } } });
   assert.deepEqual(openSave(s).data.laps, { 'a|spa': { t: 70 } });
+});
+
+test('7.2 starts the best drift scores again, once, where the judged zones are gone', () => {
+  const stay = { 'a|irwindale': 30000, 'a|burnyard': 900, 'a|skid': 800, 'a|grangepadrev': 700 }, gone = { 'a|motorland': 25000, 'a|roadatlanta': 9000, 'a|usair': 8000, 'a|mine': 5000 };
+  const s = storage({ [SAVE_KEY]: JSON.stringify({ from48: 1, grip53: 1, dirt62: 1, road72: 1, laps: { 'a|motorland': { t: 50 } }, best: { ...stay, ...gone } }) }), { data, write } = openSave(s);
+  assert.deepEqual([data.best, data.beforeZones, data.laps], [stay, { best: gone }, { 'a|motorland': { t: 50 } }]);
+  write({ ...data, best: { ...stay, 'a|motorland': 4000 } });
+  assert.equal(openSave(s).data.best['a|motorland'], 4000);
 });
 
 test('the lap times of the first visit are still there at the second', () => {
