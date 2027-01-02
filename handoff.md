@@ -18,6 +18,7 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Judged zones only at Irwindale and Road Atlanta (`claude/project-thread-xffilb`; Adam, Jan 1: "remove judging zones for now", "Maybe leave them for formula drift courses"). One word brings them back everywhere: "Where players meet them" in `docs/drift-zones.md`. Best drift scores start over on the other tracks.
 - Separate brake slider works in Drift too (Adam, Jan 1: "was unable to separate the gas and brake sliders"; up to 7.1 `pedalLayout()` kept one bar there on purpose). `drive-next.mjs screens --part=layouts` checks two bars on every size.
 - Ghost of the best run: off in Drift and Tandem by default (Adam, Jan 1), switch on DRIVE and in the pause menu (`ghostDr`, `ghost`; CLAUDE.md, "Ghost of the best run").
+- Rows that go on sideways follow the mouse (`input/grab.js`; Adam, Jan 1: "allow the mouse to grab the track panes to scroll"). `drive-next.mjs menu --only=grab`.
 - Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.

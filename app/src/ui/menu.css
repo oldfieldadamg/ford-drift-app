@@ -108,6 +108,8 @@
 .cars-row .pick span { font-size: 12px; font-weight: 600; color: var(--pale); }
 
 .tracks { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.tracks:not(.grid) { cursor: grab; }
+.grabbing, .grabbing * { cursor: grabbing !important; } /* input/grab.js */
 .tracks.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); overflow: visible; }
 .track, .car { position: relative; flex: 0 0 164px; display: grid; }
 .track .pick { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; text-align: start; letter-spacing: 0; }

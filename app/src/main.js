@@ -15,6 +15,7 @@ import { listSavedCars } from './core/saved-cars.js';
 import { VERSION } from './core/version.js';
 import { mergeInput } from './input/input.js';
 import { createTilt } from './input/tilt.js';
+import { grabRows } from './input/grab.js';
 import { secondFinger } from './input/second-finger.js';
 import { createTouch } from './input/touch.js';
 import { fillShelves } from './physics/parts.js';
@@ -436,6 +437,7 @@ async function start() {
   });
   blockZoom(window, () => touch.on && !paused);
   secondFinger(window);
+  grabRows(window);
   const screen = document.querySelector('canvas'), isUpright = () => screen.clientHeight > screen.clientWidth; let upright = isUpright();
   new ResizeObserver(() => { // not on every change: a phone's address bar must not take the thumbs off the pedals
     if (upright === (upright = isUpright()) || !touch.on || menu.open) return;

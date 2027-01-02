@@ -493,6 +493,37 @@ async function thumb({ newPage, origin, check, shots }) {
   }));
 }
 
+/** Rows that go on sideways follow the mouse on a computer: pulled on a card they move and pick nothing, a click picks, a field keeps its mouse. On a large screen the menu is drawn larger. */
+async function grab({ newPage, origin, check, shots }) {
+  for (const size of [SIZES.desktop, [1920, 1080]]) {
+    const { page, problems } = await newPage(...size), bad = [], name = size.join(' x ');
+    await page.goto(`${origin()}#test`);
+    await inMenu(page);
+    await half(page, 'on');
+    const now = box => page.evaluate(b => { const e = document.querySelector(b), r = e.getBoundingClientRect(); return { left: Math.round(e.scrollLeft), most: e.scrollWidth - e.clientWidth, at: [r.left + r.width * 0.7, r.top + Math.min(r.height / 2, 60)], grown: r.width / e.offsetWidth, on: document.querySelector('.tracks [aria-pressed="true"]')?.dataset.key }; }, box);
+    const pull = async (at, by, rest = 150) => { await page.mouse.move(...at); await page.mouse.down(); for (let k = 1; k <= 6; k++) await page.mouse.move(at[0] + by * k / 6, at[1]); await page.waitForTimeout(rest); await page.mouse.up(); await page.waitForTimeout(100); };
+    for (const [what, box, key] of [['tracks', '.tracks:not(.cars-row)'], ['cars', '.cars-row', 'show-car']]) {
+      if (key) await page.click(press(key));
+      await page.evaluate(b => { const e = document.querySelector(b); e.scrollIntoView({ block: 'center' }); e.scrollLeft = 0; }, box);
+      const a = await now(box);
+      if (a.most < 250) { bad.push(`${what}: fits, ${a.most}`); continue; }
+      await pull(a.at, -200);
+      const b = await now(box);
+      if (Math.abs(b.left - 200 / a.grown) > 2) bad.push(`${what}: pulled 200, moved ${b.left} of ${Math.round(200 / a.grown)}`);
+      if (b.on !== a.on) bad.push(`${what}: the pull picked ${b.on}`);
+      await pull(a.at, -120, 0);
+      await page.waitForTimeout(900);
+      const c = await now(box);
+      if (c.left < b.left + 120 / a.grown - 2) bad.push(`${what}: thrown, ${c.left}`);
+      if (shots) await page.screenshot({ path: `${shots}/grab-${what}-${size[0]}.png` });
+      await page.mouse.click(...a.at);
+      if (!await page.waitForFunction(old => { const e = document.querySelector('.tracks [aria-pressed="true"]')?.dataset.key; return e && e !== old && !document.querySelector('#menu.busy'); }, c.on, WAIT).catch(() => false)) bad.push(`${what}: a click picks nothing`);
+    }
+    check(`rows follow the mouse, ${name}`, !bad.length && !problems.length, [...bad, ...problems].slice(0, 4).join(' | ') || 'tracks and cars, pulled, thrown, clicked');
+    await page.close();
+  }
+}
+
 /** The F1 car does not drift (Adam, Jan 1): an old save with it in tandem, Drift picked with it, and it picked in Drift. */
 async function formula({ newPage, origin, check, shots }) {
   const { page, problems } = await newPage(393, 852, { hasTouch: true, isMobile: true }), F1 = 'redbull_rb22_2026', trail = [];
@@ -530,6 +561,7 @@ export async function menuChecks(tools) {
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, e.message.split('\n')[0])); };
   await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids), part(front)]);
   await part(thumb);
+  await part(grab);
   await part(starting); // the park is heavy: beside the others it runs out of time
   await part(sizes);
   await part(formula);
