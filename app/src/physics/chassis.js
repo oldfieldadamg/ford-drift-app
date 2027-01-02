@@ -5,9 +5,10 @@ import { factoryShare, gapOf, shareFor } from './ackermann.js';
 import { CAR, WR } from './car-data.js';
 import { V4PU, V4P_G as G, v4pAutoCls, v4pModelOf, v4pWd } from './drivetrain.js';
 import { v27DriveOf, v48Soft } from './cars.js';
+import { REACH } from './diff-type.js';
 import { angleOn, driftOn } from './drift-mode.js';
 import { skidpad } from './grip.js';
-import { isFree, kitOf, NONE, tuneIn, within } from './parts.js';
+import { isFree, kitOf, locksApart, NONE, tuneIn, within } from './parts.js';
 import { SQUAT } from './squat.js';
 import { AS_SOLD } from './tyre-kinds.js';
 import { SENSE, sizesOf } from './tyre-size.js';
@@ -58,6 +59,7 @@ export const DIFFS = {
   clutch: { name: 'Clutch type', power: 0.4, coast: 0.3, preload: 40 },
   electronic: { name: 'Electronic', power: 0.45, coast: 0.3, preload: 20 },
   race: { name: 'Race', power: 0.55, coast: 0.4, preload: 75 },
+  plates: { name: 'Clutch type', power: 0.5, coast: 0.25, preload: 50 }, // the part from the SHOP, as it comes: a 1.5-way
   welded: { name: 'Welded', power: 1, coast: 1, preload: 0 }, // 1 holds the wheels together whatever happens
 };
 
@@ -100,6 +102,8 @@ const trail = caster => CASTER.radius * Math.sin(caster) + CASTER.tyre;
 const LBIN = 175.127, LBFT = 1.35582, DEG = 57.2958;
 const LIMITS = { psiF: [5, 70], psiR: [5, 70], sprF: [20, 4000], sprR: [20, 4000], arbF: [0, 9000], arbR: [0, 9000], lockP: [0, 1], lockC: [0, 1], preload: [0, 300], camF: [-12, 6], camR: [-12, 6], cast: [0, 15], ack: [-15, 30], dmpF: [0.03, 2], dmpR: [0.03, 2] };
 export const SETUP_KEYS = Object.keys(LIMITS);
+/** What a tune says about the differential. Since 7.2 it says all three or nothing (diff-type.js). */
+export const LOCKS = ['lockP', 'lockC', 'preload'];
 const own = (tune, k, usual) => { const v = tune[k]; return v != null && Number.isFinite(+v) ? clamp(+v, ...LIMITS[k]) : usual; };
 
 const stock = new WeakMap(); // per car: what never changes in a run
@@ -116,8 +120,10 @@ export function placeOf(sim, c = sim.mode === 'play' && sim.G) {
 }
 /** In front there is nothing to set. Open, but welded like the back in Drift, and locked where Ford's trucks lock their rear one if they have a front locker too (locker: true). Both are our own choice: all-wheel drive then slides and turns as it did in 5.9. */
 const frontFor = (car, { drift, dirt }) => DIFFS[drift || (setOf(car).locker && dirt) ? 'welded' : 'open'];
-/** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. */
-const diffFor = (car, { drift, dirt }) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : setOf(car).diff];
+/** The differential a car has there if the player says nothing: welded in Drift, as drifters do it. Ford's trucks lock theirs in the modes for mud, sand and rocks. part: the one from the SHOP, if it is fitted. */
+export const diffFor = (car, { drift, dirt }, part) => DIFFS[drift || (dirt && (car.kind === 'truck' || car.kind === 'suv')) ? 'welded' : part || setOf(car).diff];
+/** Up to 7.2 a tune kept only the sliders that were moved, and the part had 55%, 40% and 75 Nm for the others, in Drift too: such tunes drive as they did. */
+const halfSaid = tune => LOCKS.some(k => tune[k] != null) && !LOCKS.every(k => tune[k] != null);
 /** The line of SETUP, or CLASS, for a car. */
 export const setOf = car => SETUP[car.id] || CLASS[v4pAutoCls(car)];
 /** Tyre pressure on the door, psi, front and rear. */
@@ -165,7 +171,7 @@ export function setupOf(sim, car, tune, drive, place = placeOf(sim), kit = kitOf
 /** The same for the car as it left the factory: no parts, no tune, no angle kit, and its own differential. */
 export const soldWith = (sim, car, drive) => numbers(sim, car, {}, drive, { drift: false, dirt: false, kit: false }, NONE);
 function numbers(sim, car, tune, drive, place, kit) {
-  const s = factory(sim, car, drive), set = setOf(car), d = DIFFS[kit.diff] || diffFor(car, place), soft = softer(s, softOf(tune, car)), now = { spring: soft.spring.map((k, i) => k * kit.spr[i]), bar: soft.bar.map((k, i) => k * kit.arb[i]) };
+  const s = factory(sim, car, drive), set = setOf(car), d = kit.diff && halfSaid(tune) ? DIFFS.race : diffFor(car, place, kit.diff), soft = softer(s, softOf(tune, car)), now = { spring: soft.spring.map((k, i) => k * kit.spr[i]), bar: soft.bar.map((k, i) => k * kit.arb[i]) };
   const rate = now.spring.map(k => k * 2 / s.tw ** 2 / LBIN), bar = now.bar.map(k => k / DEG / LBFT);
   const usual = usualDamp(s, now, tune, car);
   const ack = gapOf(factoryShare(car, s.g), s.g.tw / s.g.L); // the angle kit starts with it too (Adam, Jan 1)
@@ -187,6 +193,7 @@ export function setupDefs(sim, car, drive) {
   const { sprF, sprR, arbF, arbR } = setupOf(sim, car, {}, drive), { beam } = setOf(car), fine = Math.max(sprF, sprR) > 400 ? 10 : 5, most = round(2 * Math.max(arbF, arbR), 50);
   const air = { min: 6, max: 60, step: 0.5, unit: ' psi' }; // from what the strongest drift cars run behind to what slow ones do
   const sold = soldWith(sim, car, drive), spring = (v, was) => ({ min: Math.floor(Math.min(v * 0.5, was) / fine) * fine, max: Math.ceil(Math.max(v * 2, was) / fine) * fine, step: fine, unit: ' lb/in' }), bar = { min: 0, max: most, step: most > 1000 ? 20 : 10, unit: ' lb-ft/\u00b0' }, lock = { min: 0, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' }, tip = { min: -10, max: 5, step: 0.1, unit: '\u00b0', easy: [-4, 1] }, shock = { min: 0.1, max: 1, step: 0.05, f: 100, dstep: 5, unit: '%' };
+  const apart = locksApart(car), limits = ([min, max]) => ({ min, max });
   const { dirt, kit: angled } = placeOf(sim), kit = kitOf(sim, car), free = isFree(sim, car);
   const allowed = d => { // the holes of a roll bar and the travel of a camber plate
     const [min, max] = [-1e6, 1e6].map(v => within(kit, d.k, v, sold[d.k], sold[d.k])), step = d.k.startsWith('arb') ? 5 : d.step;
@@ -205,15 +212,13 @@ export function setupDefs(sim, car, drive) {
     { k: 'arbR', label: 'Rear roll bar', ...bar },
     { k: 'dmpF', label: 'Front shocks', ...shock },
     { k: 'dmpR', label: 'Rear shocks', ...shock },
-    { k: 'lockP', label: 'Lock on the gas', ...lock },
-    { k: 'lockC', label: 'Lock off the gas', ...lock },
-    { k: 'preload', label: 'Preload', min: 0, max: 200 * LBFT, step: 5, f: 1 / LBFT, dstep: 5, unit: ' lb-ft' },
-  ]).map(allowed);
+    { k: 'lockP', label: 'Lock on the gas', ...lock, ...(!apart && limits(REACH.lockP)) },
+    apart && { k: 'lockC', label: 'Lock off the gas', ...lock },
+    { k: 'preload', label: 'Preload', ...limits(apart ? [0, 200 * LBFT] : REACH.preload), step: 5, f: 1 / LBFT, dstep: 5, unit: ' lb-ft' },
+  ]).filter(Boolean).map(allowed);
 }
 /** What a tune says about the set-up, and nothing else. */
 export const setupTune = tune => Object.fromEntries(SETUP_KEYS.map(k => [k, own(tune, k)]).filter(([, v]) => v !== undefined));
-/** Which of DIFFS these numbers are, or ''. */
-export const diffOf = ({ lockP, lockC, preload }) => Object.keys(DIFFS).find(k => Math.abs(DIFFS[k].power - lockP) + Math.abs(DIFFS[k].coast - lockC) < 0.005 && Math.abs(DIFFS[k].preload - preload) < 0.5) || '';
 
 /**
  * What camber and caster make of a front wheel's grip, turned by the steering. side: 1 for the outer wheel, -1 for the inner one, as seen from where it pushes. out: how far the body tips it the other way, rad. x: load, see leaning(). sin, cos: of the steering, more than 0 towards where it pushes.

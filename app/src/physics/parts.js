@@ -32,6 +32,8 @@ const BUILT = {
   porsche_911_gt3rs_992_2023: ['camF', 'camR', 'cast', 'dmpF', 'dmpR', 'lockP', 'lockC'], // shocks and differential on the steering wheel
   get redbull_rb22_2026() { return [...SETUP_KEYS, 'ride', 'bbias']; }, // read later: the modules of the physics import each other
 };
+/** Cars whose maker built lock on and off the gas to be set by themselves keep a slider for each. All others have a type and two sliders (diff-type.js). */
+export const locksApart = car => !!BUILT[car.id]?.includes('lockC');
 /** Nothing fitted. */
 export const NONE = Object.freeze({ hp: 0, kg: 0, nose: 0, final: 1, grip: 1, air: 1, loose: 1, rolls: 1, tread: '', spr: [1, 1], arb: [1, 1], ride: 0, opens: [], range: {}, arbs: null, tall: 0, known: 0, wind: 0, on: [] });
 

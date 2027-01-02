@@ -8,10 +8,16 @@ import { data, seeded } from './load.js';
 
 const DT = 1 / 120, MPH = 0.22, TRUCK = 'f150_raptor_r', BRONCO = 'ford_bronco_4dr_2022';
 
+/** Sets sliders. The differential can be more open than its sliders go: as numbers, which a tune may hold. */
+function put(sim, { lockP, lockC, preload, ...tune }) {
+  for (const k in tune) sim.tuning.set(k, tune[k]);
+  if (lockP !== undefined) sim.tuning.fromText(JSON.stringify({ tune: { ...JSON.parse(sim.tuning.toText()).tune, lockP, lockC, preload } }));
+}
+
 function run({ car = 'mustang', track = 'skid', mode = 'drift', mph = 45, seconds = 4, tune = {}, input, see }) {
   const sim = createSim({ ...data, anyCar: true, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start({ car, track, mode });
-  for (const k in tune) sim.tuning.set(k, tune[k]);
+  put(sim, tune);
   const c = sim.state;
   Object.assign(c, { cd: 0, vx: mph / MPH * Math.cos(c.a), vy: mph / MPH * Math.sin(c.a) });
   const { x, y } = track === 'skid' ? { x: 2800, y: 1500 } : c;
@@ -44,7 +50,7 @@ test('with all-wheel drive the coupling in the middle keeps the front wheels fro
 const strip = (want, tune = {}) => {
   const sim = createSim({ ...data, anyCar: true, random: seeded(3), save: { opts: { time: 0 } }, onEvent(type, d) { if (type === 'error') throw d.error; } });
   sim.start(want);
-  for (const k in tune) sim.tuning.set(k, tune[k]);
+  put(sim, tune);
   const all = () => JSON.stringify([sim.state, sim.params, sim.save], (k, v) => (k === 'late' ? undefined : v)), was = all(), step = sim.tuning.test().start(testDrive);
   let out;
   while (!out) out = step();
@@ -77,11 +83,12 @@ test('every slider of the set-up changes the drive, in Drift and on dirt', () =>
   for (const want of [{ car: 'mustang', track: 'depot', mode: 'drift' }, { car: TRUCK, track: 'dirttest', mode: 'ta' }]) {
     const end = tune => { const { c } = run({ ...want, tune, seconds: 7, input: steer }); return [c.vx, c.vy, c.a * 100]; }, plain = end({}), sim = createSim({ ...data, anyCar: true, save: {} });
     sim.start(want);
+    sim.tuning.setDiff('2-way'); // a locked one has nothing to slide
     const dirt = want.mode === 'ta', all = sim.tuning.sliders().map(s => s.def).filter(d => SETUP_KEYS.includes(d.k));
-    assert.equal(all.length, SETUP_KEYS.length - (dirt ? 6 : 0)); // pressures, camber, caster, and Ackermann, which only the angle kit opens
+    assert.equal(all.length, SETUP_KEYS.length - 1 - (dirt ? 6 : 0)); // lock off the gas goes by the type. On dirt no pressures, camber, caster, and Ackermann, which only the angle kit opens
     for (const d of all.filter(({ k }) => k !== 'preload')) { // a locked differential has no use for preload
       const most = Math.max(...[d.min, d.max].map(v => Math.hypot(...end({ [d.k]: v }).map((x, i) => x - plain[i]))));
-      assert.ok(most > (dirt ? 0.2 : 0.5), `${want.track}: ${d.k} moves it by ${most}`); // where one drive ends says little about how much: the rear shocks move it by 0.28 to 0.56, up and down, with the truck's Ackermann from 0 to 70%
+      assert.ok(most > (d.k === 'lockP' ? 0.05 : dirt ? 0.2 : 0.5) /* in a slide with the gas on any lock from about 30% up is as good as a locked one: "Differential" in docs/suspension.md */, `${want.track}: ${d.k} moves it by ${most}`); // where one drive ends says little about how much: the rear shocks move it by 0.28 to 0.56, up and down, with the truck's Ackermann from 0 to 70%
     }
   }
 });

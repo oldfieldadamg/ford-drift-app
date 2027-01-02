@@ -30,7 +30,7 @@ With all aids off, full gas in a corner still turns the strong Mustangs round, a
 
 ## Step 2: the sliders (Dec 27)
 
-TUNING and the live tray have them on asphalt outside Drift. Power: differential (type, lock on the gas, lock off the gas, preload). Tyres: pressure in front and behind. Springs: springs and roll bars for each axle. Each starts at what the car comes with, and a tune only stores what differs from that (`SETUP_KEYS`, numbers only, because saves take nothing else). The type of differential is not stored: picking one sets its three numbers, and `diffOf()` finds the name again. "Suspension softness" is now only offered in Drift and on dirt. Tunes that have it keep driving as they did: springs and bars that are not set are worked out from it (`softer()`).
+TUNING and the live tray have them on asphalt outside Drift. Power: differential (since Jan 1 a type and two sliders, see below). Tyres: pressure in front and behind. Springs: springs and roll bars for each axle. Each starts at what the car comes with, and a tune only stores what differs from that (`SETUP_KEYS`, numbers only, because saves take nothing else). The type of differential is not stored: picking one sets its three numbers, and `typeOf()` in `diff-type.js` finds it again. "Suspension softness" is now only offered in Drift and on dirt. Tunes that have it keep driving as they did: springs and bars that are not set are worked out from it (`softer()`).
 
 Ride height and softness no longer add or take grip on asphalt outside Drift (`onRoad()` in `cars.js`); that was a made-up percentage. Springs work through the load on each wheel instead.
 
@@ -54,9 +54,26 @@ What it says about the Mustang as it comes: 1.02 g, nose 5%, 56.5 mph, +21%, 99 
 
 **STOCK.** Every slider of tires and suspension has a button that goes to the car as it left the factory, without parts and whatever the drive mode brings (Adam, Jan 1: "when purchasing any suspension - there needs to be a button on each slider for stock settings"): `toStock()` and `SUSPENSION` in `tuning.js`, `soldWith()` in `chassis.js`. `within()` in `parts.js` and `setupDefs()` widen what a part allows so far that the stock value is always there. The other sliders (power, brakes) keep the arrow back to the drive mode.
 
+**Differential: a type and two sliders** (`physics/diff-type.js`; Adam, Jan 1, picked "Type and two sliders" in place of three sliders). With the part or in Free build: 1-way, 1.5-way, 2-way or Locked, lock on the gas 20 to 90%, preload 0 to 150 Nm.
+
+| Part | How | Source |
+|---|---|---|
+| Most difference in torque | preload + S x the drive, S = (r - 1) / (r + 1), r the bias ratio | `road.js`, `tyres-sim.js` |
+| Ramps | S goes with n x friction x cot(ramp angle): 88% at 30 degrees, 51% at 45, 29% at 60 at [Autotech](https://www.autotech.com/pdf/183884) | [Lenzo, Engineering Letters 29:3](https://www.engineeringletters.com/issues_v29/issue_3/EL_29_3_02.pdf) |
+| Why percent and not an angle | 45 degrees is 25% at 3J, 42% in Lenzo's example, 51% at Autotech: plates and friction differ | [3J Driveline](https://www.3jdriveline.com/differentials/lsd-tech/) |
+| Type | lock off the gas: none, half, or all of the lock on the gas | how they are sold. Exactly half is our own choice: 3J's example is 40 and 25% |
+| Preload | 25 to 35 Nm Autotech, 47 to 109 3J, 48 to 90 Xtrac racing | as above, [Xtrac 1152](https://www.manualslib.com/manual/1543907/Xtracer-1152.html?page=15) |
+| Starts | Grip: 1.5-way, 50%, 50 Nm. Drift: locked; opened there, 80% and 60 Nm | [MotoIQ](https://motoiq.com/project-370z-improving-grip-by-tuning-a-cusco-rs-lsd/3): 2-way with much preload for drifting, 1.5-way with less for grip. [Formula Drift cars](https://tuners.net/articles/formula-drift-pro-car-anatomy) run spools. The numbers are our choice |
+
+- 90% is the top because 1 is not a strong clutch in the model but a welded differential, a jump.
+- A tune keeps the three numbers (`LOCKS`), all of them or none. Up to 7.2 it kept only the sliders that were moved, over the part's 55%, 40% and 75 Nm, in Drift too: `halfSaid()` in `chassis.js` gives such tunes those numbers, so they drive as they did. One that is no type says "As saved" until the differential is touched.
+- Without the part Grip has the car's own and Drift a locked one. The 911 GT3 RS and the F1 car keep a slider for each side (`locksApart()` in `parts.js`), as on the real steering wheel.
+- Measured on 7.2: with the gas on in a 30 degree slide the Mustang's rear wheels turn together from 30% up, the Silvia's and the AE86's from 20%, so a stronger one changes nothing there. In Grip, lifting off in a 45 mph bend turns the Mustang in by 28% with a 1-way, 24 with a 1.5-way, 21 with a 2-way, 8 locked; the Silvia by 37, 31, 27, 12.
+- After a change: `node --test app/test/diff-type.test.js app/test/garage.test.js app/test/parts.test.js app/test/tuning-effects.test.js app/test/tuning-places.test.js`.
+
 **Ride height** is counted from stock, in mm, whatever part is fitted; the save keeps it relative to the part. `rideOf()` in `cars.js` is the one height for physics and picture (until Jan 1 a part that lowers the car did not show). Every car with a part that sets its height goes to -50 or lower (Adam, Jan 1: "Increase lowering range to at least -50mm"), even where the maker of the part stops earlier: our own choice. The end is -75 mm; the lowest car as it comes, the GT40, has 111 mm of air under it.
 
-Our own choices here: how far the sliders go (pressure 6 to 60 psi since Dec 30, springs half to double, bars from none to double the larger one, preload to 200 lb-ft); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
+Our own choices here: how far the sliders go (pressure 6 to 60 psi since Dec 30, springs half to double, bars from none to double the larger one, preload to 150 Nm); one tyre's coefficients for all cars; no heat and no wear, so pressure is always the warm one; softer springs do not make the car ride lower.
 
 ## Step 3: camber and shocks (Dec 27)
 
