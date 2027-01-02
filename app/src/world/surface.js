@@ -96,7 +96,7 @@ ${before}
 #ifndef SOLID // pictures of what never has holes are quicker without any "discard"
  if (uSeeCar > 0.5) { // a mountainside or wall between the camera and the car turns to mesh
   vec3 to = uCar - cameraPosition; float far = length(to); to /= far; float along = dot(vPlace - cameraPosition, to); vec3 off = vPlace - cameraPosition - to * along;
-  if (along > 0.0 && along < far - 22.0 && length(off) < 24.0 && off.y > -7.0 && dots() < 0.82) discard;
+  if (along > 0.0 && along < far - 22.0 && length(off) < (is(11.0) || is(12.0) ? 14.0 * along / far : 24.0) && off.y > -7.0 && dots() < 0.82) discard; // ground only where it hides the car: beside that one would see a hole with sky in it
  }
  if (group > 1.5 && group < 2.5 && dist < 95.0 && dots() > smoothstep(30.0, 95.0, dist)) discard; // trees never blind the camera
 #endif
