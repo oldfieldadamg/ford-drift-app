@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchTag, readOldTag, readTag } from '../src/audio/id3.js';
-import { createMusic, soundDefaults } from '../src/audio/music.js';
+import { BEHIND, createMusic, soundDefaults } from '../src/audio/music.js';
 import { createRadio, listSongs, musicFolder } from '../src/audio/radio.js';
 import { createHeard, createQueue, songList } from '../src/audio/stations.js';
 
@@ -104,6 +104,40 @@ test('which music is wanted, where', () => {
   radio.songs = [];
   opts.musicSrc = 'radio';
   assert.equal(music.source, 'synth');
+});
+
+test('the eurobeat stays behind the cars, also the built-in one; the other songs keep their loudness', () => {
+  const opts = { musicSrc: 'radio', music: 0.5 }, world = { place: 'play' }, { radio, world: w } = radioFor(), heard = {};
+  const param = (at = () => {}) => ({ value: 0, setTargetAtTime: at, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }), gains = [];
+  const node = more => ({ connect: n => n, start() {}, stop() {}, setPeriodicWave() {}, getChannelData: () => new Float32Array(8), threshold: param(), ratio: param(), delayTime: param(), frequency: param(), detune: param(), Q: param(), gain: param(), ...more });
+  const ctx = new Proxy({ state: 'running', currentTime: 0, sampleRate: 4 }, { get: (o, k) => o[k] ?? (k === 'createGain' ? () => { const first = !gains.length, n = node({ gain: param(v => { if (first) heard.now = v; }) }); gains.push(n); return n; } : () => node()) });
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, onSong() {} }), now = () => { music.tick(); music.tick(); return +heard.now.toFixed(4); }; // the first tick picks the song
+  music.connect(ctx, node());
+  assert.equal(now(), +(0.3 * BEHIND).toFixed(4));
+  world.place = 'pause';
+  assert.equal(now(), +(0.3 * BEHIND).toFixed(4)); // not quieter still
+  world.place = 'play';
+  opts.euroQuiet = false;
+  assert.equal(now(), 0.3);
+  opts.euroQuiet = true;
+  w.run = { mode: 'race' };
+  assert.equal(now(), 0.3);
+  opts.musicSrc = 'synth';
+  assert.equal(now(), +(0.3 * BEHIND).toFixed(4));
+});
+
+test('with friends music is off until it is switched on there, and that leaves the other runs alone', () => {
+  const opts = {}, world = { place: 'menu', friends: true }, { radio } = radioFor();
+  const music = createMusic({ opts: () => opts, place: () => world.place, radio, friends: () => world.friends, onSong() {} });
+  opts.menuMusic = true;
+  assert.equal(music.wanted, true);
+  world.place = 'play';
+  assert.deepEqual([music.wanted, music.on, music.key], [false, false, 'friendsMusic']);
+  opts.friendsMusic = true;
+  assert.equal(music.wanted, true);
+  opts.friendsMusic = false;
+  world.friends = false;
+  assert.deepEqual([music.wanted, music.on, music.key], [true, true, 'musicOn']);
 });
 
 test('an old save gets the radio and menu music once, and keeps what the player chose', () => {
