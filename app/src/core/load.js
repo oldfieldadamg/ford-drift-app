@@ -13,6 +13,7 @@ import { openTandem } from '../modes/tandem-door.js';
 import { openTraffic } from '../modes/traffic-door.js';
 import { openGround } from '../physics/park-door.js';
 import { openJudging } from '../physics/judging-door.js';
+import { hasZones } from '../physics/settings.js';
 import { isEndless, openEndless } from '../physics/endless-door.js';
 import { openMountain, openPark, openSurveyed } from '../world/build/door.js';
 import { openEndlessLook } from '../world/endless-door.js';
@@ -140,7 +141,7 @@ async function loadEndless(track, roam) {
 export async function loadTrack(track, own, roam) {
   if (own?.spec) {
     const set = own.lush && setFor(own.spec.theme || 'fair');
-    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), meetJudges()]);
+    await Promise.all([set && loadGrowth(bytes, set), own.spec.theme === 'touge' && loadMountain(), hasZones(track) && meetJudges()]);
     const { world, colliders } = (await import('../world/solid.js')).buildOwn(track, own.spec, own.lush);
     return { colliders: { [track]: colliders }, tracks: {}, world };
   }
@@ -152,7 +153,7 @@ export async function loadTrack(track, own, roam) {
     track === 'park' ? Promise.all([import('../world/build/park.js').then(openPark), import('../physics/park.js').then(openGround)]) : need.touge && loadMountain(),
     Object.hasOwn(CRUISES, track) ? meetTown() : /^(mc.*|burnyard|irwindale|ddc|usair.*|grange.*)$/.test(track) && meetCars(),
     need.surveyed && import('../world/build/surveyed.js').then(openSurveyed),
-    !/^(skid|park|woodward)$/.test(track) && meetJudges(), // these have no judged runs
+    hasZones(track) && meetJudges(),
   ]);
   return { colliders: { [track]: venue ? joinSolid(solid, venue) : solid }, tracks: { ...(survey && { real: { [track]: layoutFrom(survey, track) } }), ...(touge && { touge }) } };
 }

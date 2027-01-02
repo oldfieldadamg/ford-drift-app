@@ -13,6 +13,7 @@ import { aidsOf } from './road.js';
 import { gear, kitOf } from './parts.js';
 import { finishSession, parkCar, startSession, v35Reset } from './session.js';
 import { createOwnTracks } from './own-tracks.js';
+import { createGhostSwitch } from './score.js';
 import { v27GM } from './settings.js';
 import { createState } from './state.js';
 import { step } from './step.js';
@@ -33,9 +34,10 @@ const NO_INPUT = { steer: 0, throttle: 0, brake: 0, hand: false, clutch: false }
  * ghost      (key) => the best run stored under 'car|track': { t, d: [x, y, heading x 1000, height x 10, ... ten times a second] }, or null
  * anyPart    every slider is open on every car, as in Free build: for tests of the physics
  * anyCar     road cars may drive on dirt too, as they could before 6.0: for tests of the physics
+ * allZones   judged zones on every track, not only where Formula Drift drives: for tests and tools/drift-zones.mjs
  * onEvent    (type, data): toast, note, mark, rut, clod, hit, sound, ghost, finish, save, refused, error
  */
-export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, anyCar = false, anyPart = false } = {}) {
+export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts = {}, random = Math.random, ghost = () => null, onEvent = () => {}, anyCar = false, anyPart = false, allZones = false } = {}) {
   let input = NO_INPUT, ready = false, time = 0;
   // The game writes its working data into the track entries, so each sim gets its own.
   const own = list => Object.fromEntries(Object.entries(list || {}).map(([k, t]) => [k, { ...t }]));
@@ -48,7 +50,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
     emit: (type, data) => { if (ready || type === 'error') onEvent(type, data); },
   });
   for (const p of Object.values(cars)) v47Base(sim.CARS[p.uid] = carFromPkg(clone(p)));
-  Object.assign(sim, { anyCar, anyPart });
+  Object.assign(sim, { anyCar, anyPart, allZones });
   for (const [id, car] of Object.entries(sim.CARS)) car.base = { ...car.base, ...realWeight(id) };
   joinGrips(sim);
   shopMigrate(sim);
@@ -57,6 +59,7 @@ export function createSim({ save, colliders = {}, tracks = {}, cars = {}, drafts
 
   return {
     tracks: createOwnTracks(sim), // the tracks the player drew
+    ghost: createGhostSwitch(sim), // the ghost of the best run: { can, on, show() }
     guide: createGuide(sim), // the racing line and where to brake
     garage: createGarage(sim), tuning: createTuning(sim), // for the menu; both work on the car in sim.save
     /** Puts a car on a track without a run, for the menu to stand behind. Nothing in the save changes. */

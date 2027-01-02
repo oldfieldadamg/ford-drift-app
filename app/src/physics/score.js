@@ -5,7 +5,7 @@ import { CAR } from './car-data.js';
 import { partsOf, shortcut } from './circuit.js';
 import { curCar, lookOf } from './cars.js';
 import { persist, toast, v26GhostLoad, v26GhostStore, v26Sub } from './events.js';
-import { isPlain, v26Ensure, v27GM } from './settings.js';
+import { everyZone, hasZones, isPlain, v26Ensure, v27GM } from './settings.js';
 import { clamp, wrapPi } from './util.js';
 import { V26_SKY, V26_TOD, V26_TY } from './weather.js';
 
@@ -22,13 +22,27 @@ function v26Rec(c,t){ // 10 samples a second: x, y, heading, height
  c.rec.push(Math.round(c.x),Math.round(c.y),Math.round(wrapPi(c.a)*1000),Math.round((c.z||0)*10));
  if(c.rec.length>4*20000)c.rec.length=4*20000;
 }
+/** Which setting says whether the ghost of the best run is shown: Drift and Tandem have one of their own, off until the player wants it (Adam, Jan 1). */
+const ghostKey=(sim,c)=>(c.gm||v27GM(sim).mode)==='drift'?'ghostDr':'ghost';
+const ghostOn=(sim,c)=>{const k=ghostKey(sim,c);return k==='ghostDr'?sim.save.opts[k]===true:sim.save.opts[k]!==false;};
+/** Runs against others, on pads, on endless grounds and on streets never have one. core/sides.js says the same to the menu: hasGhost(). */
+const canGhost=(c,T)=>!c.test&&!c.plain&&!T.pad&&!T.endless&&!T.cruise&&c.gm!=='race'&&c.gm!=='drag';
+/** Shows or hides the ghost as the settings say, also in the middle of a run. */
+function showGhost(sim,c,T){c.ghost=canGhost(c,T)&&ghostOn(sim,c)?v26GhostLoad(sim,v26Key(c)):null;}
+/** The switch of the run that is on, for the pause menu. */
+export const createGhostSwitch=sim=>({
+ get can(){const c=sim.G;return !!c&&!c.over&&canGhost(c,sim.TRACK_DEFS[c.track]);},
+ get on(){return ghostOn(sim,sim.G);},
+ set on(v){sim.save.opts[ghostKey(sim,sim.G)]=v;this.show();},
+ show(){if(this.can)showGhost(sim,sim.G,sim.TRACK_DEFS[sim.G.track]);},
+});
 export function v26Start(sim,c,T){
  v26Ensure(sim);
  c.test=c.track==='__test';c.plain=!c.test&&isPlain(sim);c.tt=0;c.rec=[];c.recN=0;
  c.lap=(!T.open&&!T.pad&&!T.endless&&!T.cruise&&!c.plain)?{on:false,n:0,t:0,seen:0,ps:-1,sp:[],last:null,sbest:null,laps:[]}:null;
- c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard?startJudging(c,T):[];
+ c.za=c.judged=null;c.zres=[];c.zones=c.plain||T.pad||T.endless||T.cruise||sim.save.opts.zones===false?[]:(v27GM(sim).mode==='drift'||c.test)&&!T.circuit?.core?.yard&&(everyZone(sim)||hasZones(c.track))?startJudging(c,T,everyZone(sim)):[];
  c.trk={n:0,combo:0,bestCombo:0,lastLand:-9,names:{}};c.tk=null;
- const key=v26Key(c);c.ghost=(sim.save.opts.ghost!==false&&!c.test&&!c.plain&&!T.pad&&!T.endless&&!T.cruise)?v26GhostLoad(sim,key):null;
+ const key=v26Key(c);showGhost(sim,c,T);
  c.lbest=(sim.save.laps[key]||null);
  if(sim.save.opts.tyreSim){const tl=lookOf(sim,c.car||curCar(sim)).tyre||'sport',d=V26_TY[tl]||V26_TY.sport,amb=sim.save.wx.sky==='rain'?14:(sim.save.wx.tod==='night'?16:24);c.ty={T:amb+22,W:0,h:d[0],w:d[1],lo:d[2],hi:d[3],amb,tl};}else c.ty=null;
  if(c.test){c.unl=true;toast(sim,'TEST DRIVE','#4aa3ff',true);v26Sub(sim,'Esc (or pause) returns to the builder. Nothing is saved.','#9cc4ff',4);}
@@ -50,7 +64,7 @@ function v26LapStep(sim,c,T,dt,tq){
   if(cnt>=partsOf(T)&&!L.cut){
    const t=L.t,key=v26Key(c),prev=c.lbest&&c.lbest.t,best=!prev||t<prev;L.n++;L.last=t;L.laps.push(t);if(!L.sbest||t<L.sbest)L.sbest=t;
    if(best){c.lbest={t,sp:L.sp.slice()};if(!c.test){sim.save.laps[key]=c.lbest;persist(sim);}
-    const g={t,d:c.rec.slice(),v:1};if(!c.test)v26GhostStore(sim,key,g);if(sim.save.opts.ghost!==false&&c.gm!=='race')c.ghost=g;
+    const g={t,d:c.rec.slice(),v:1};if(!c.test)v26GhostStore(sim,key,g);if(ghostOn(sim,c)&&c.gm!=='race')c.ghost=g;
     if(told){toast(sim,(prev?'BEST LAP ':'LAP ')+fmtLap(t),'#ffc83d',true);if(prev)v26Sub(sim,'New lap record  '+fmtDelta(t-prev),'#ffc83d',3);}}
    else if(told){toast(sim,'LAP '+fmtLap(t),'#fff');v26Sub(sim,fmtDelta(t-prev)+' vs best','#ff8a6a',2.5);}
   }

@@ -27,7 +27,7 @@ test('broken values do no harm', () => {
 test('it happens once: later progress in v4.8 and a reset stay apart', () => {
   const m = new Map([[LIVE_KEY, JSON.stringify(old)], [SAVE_KEY, JSON.stringify(own)]]), storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   const file = openSave(storage);
-  assert.equal(file.data.best.a, 70);
+  assert.equal(file.data.beforeZones.best.a, 70, 'best drift scores stand aside since 7.2');
   file.write(file.data);
   m.set(LIVE_KEY, JSON.stringify({ ...old, credits: 99999 }));
   assert.equal(openSave(storage).data.credits, 900);

@@ -53,9 +53,9 @@ test('sliding says nothing and scores nothing; the end tells the drive itself', 
   assert.deepEqual(boardsOf({ state: sim.state, track: sim.track, done: false }), []);
 });
 
-test('only in Practice with Drift handling: every other run keeps its zones, laps and score', () => {
+test('only in Practice with Drift handling: every other run keeps its laps and score, and its zones where there are some', () => {
   for (const how of [{ practice: false }, { plain: false }]) {
-    const { sim } = start('depot', how), c = sim.state;
+    const { sim } = start('irwindale', how), c = sim.state;
     assert.ok(!c.plain && c.judged && c.zones.length && c.lap && !c.noScore && c.props.some(p => p.t === 'cone'), JSON.stringify(how));
   }
   const { sim } = start('depot', { mode: 'ta' });

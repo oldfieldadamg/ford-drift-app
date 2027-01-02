@@ -7,6 +7,7 @@
   ["Real grip", "Outside Drift a car grips and stops as in its road tests, no longer a quarter better. Only tires and parts change that, so Sport / Track, Stock and Drag are one drive mode, Grip. Lap and stage times on asphalt start over."],
   ["Simpler", "Picture quality is one choice, Auto, High or Low, in place of 14 switches. Credits, nitrous and made-up sliders are gone, and so are Fairlane, Ridge Run, the MotorLand open pad and the Cartoon car. Tuning is for parts and settings a real car has."],
   ["Drift where people drift", "Nine circuits made for racing are out of the Drift list. Practice still drifts on them. The F1 car is out of Drift too, and in every other game type."],
+  ["Judged zones", "Painted zones and marks are only on Formula Drift courses now: Irwindale Speedway, and Road Atlanta in Practice. On every other track you just drift, and best drift scores start over there."],
   ["Steady camera", "In slow, tight drifts the chase camera stays behind the car. It no longer swings to the side and back."],
   ["Tighter drifts", "Counter-steer help no longer steers a tight drift open, so at 80 to 100% help a car holds a clearly smaller circle, on every track."],
   ["AE86 BEAMS", "The redline is raised to 8,200 rpm."],
@@ -15,7 +16,8 @@
   ["See the Ackermann", "Above the slider you see both front wheels from above, and the car in the shop turns its wheels along. The slider starts at the car's stock value."],
   ["Wheels", "Work Equip 01, 03 and 40 and the SSR Longchamp XR-4 are in GARAGE, and front and rear wheels can differ. Lips have the real finishes, and polished ones are mirrors. No wheel is smaller than stock, and none touches the brakes."],
   ["Film look", "Softer colors, which you can turn off with Film colors under View. Evening skies glow on the sun's side only, roads shine unevenly, headlights show in rain and mist, smoke takes the light of the lamps, and spokes blur at speed."],
-  ["Two sliders in Drift", "Separate brake slider, under Settings, Controls, now works in Drift too, so you can brake and accelerate together."]
+  ["Two sliders in Drift", "Separate brake slider, under Settings, Controls, now works in Drift too, so you can brake and accelerate together."],
+  ["Ghost on or off", "The see-through car of your best lap is off in Drift and Tandem now. Turn it on or off for any game type on DRIVE, below the tracks, or in the pause menu, also in the middle of a run."]
  ],
  "7.1": [
   ["MotorLand SP", "The real drift course near Hachinohe, Japan, built from laser heights and aerial photos, with a full paddock. Drift now starts here."],

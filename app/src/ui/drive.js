@@ -2,7 +2,7 @@
 import cards from '../../data/track-cards.json';
 import { CARS, HOME, PAIRS, cardFor, modesFor, oneCard } from '../core/choose.js';
 import { courseOf, isReversed, turned } from '../core/layouts.js';
-import { TYPES, carFits, drifter, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
+import { TYPES, carFits, drifter, hasGhost, listedFor, sideOf, suited, tidy, typeName, typeOf, withTrack, withType } from '../core/sides.js';
 import { lapTime, stageTime } from '../core/format.js';
 import { ownCards } from '../core/track-card.js';
 import { DIFFS } from '../modes/race.js';
@@ -10,7 +10,7 @@ import { isEndless } from '../physics/endless-door.js';
 import { PLACES } from '../physics/park-door.js';
 import { V4P_DIST } from '../physics/track-data.js';
 import { countOf } from '../physics/trip.js';
-import { v27GM } from '../physics/settings.js';
+import { hasZones, v27GM } from '../physics/settings.js';
 import { texts } from '../physics/units.js';
 import { V26_SKY, V26_TOD } from '../physics/weather.js';
 import { button, choice, el, search } from './dom.js';
@@ -24,7 +24,7 @@ const ABOUT = {
   trail: 'Slow going over rock, sand and water, in low range. Your time is kept by itself.',
   practice: 'No clock and no opponents. Every lap is still timed, and pausing lets you finish when you are done.',
   slides: 'No clock and no opponents. Your drift score still counts: pause and finish when you are done.',
-  plain: 'Just the car and the road: no zones, no score, no laps. It handles as in Drift. Pause and finish when you are done.',
+  plain: 'Just the car and the road: no score, no laps. It handles as in Drift. Pause and finish when you are done.',
   cruise: 'A real street, with nothing to win: no clock, no laps, no finish. Drive 45 and the lights stay green for you, in both directions. The other cars stop at the red ones. Running one still costs you nothing.',
   alone: 'You, the course and the clock. Your best time comes back as a ghost.',
   endless: 'Ground without an end. It counts how far you get, your average speed, flips and, in the dunes, airtime. In the Rockies you roam freely and find trails.',
@@ -125,7 +125,7 @@ export function drivePage(game, redraw, view) {
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
     practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'Grip'}`)), button('CHANGE IN SETUP', { key: 'to-tuning', onclick: () => game.setup('mode') })),
-      now.mode === 'drift' && choice({ label: 'Zones and score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
+      now.mode === 'drift' && choice({ label: hasZones(now.track) ? 'Zones and score' : 'Score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [clock(), lead()],
     ta: () => [laps()],
@@ -140,7 +140,9 @@ export function drivePage(game, redraw, view) {
       ];
     },
   };
-  const rules = options[type]();
+  const ghostKey = now.mode === 'drift' || now.mode === 'tandem' ? 'ghostDr' : 'ghost';
+  const ghost = hasGhost(now, gm.plain) && choice({ label: `Ghost of your best ${cards[now.track].open ? 'run' : 'lap'}`, key: 'ghost', options: [[false, 'Off'], [true, 'On']], value: ghostKey === 'ghostDr' ? opts.ghostDr === true : opts.ghost !== false, onchange: v => { game.set(ghostKey, v); redraw(); } });
+  const rules = [...options[type](), ghost];
 
   const pick = id => { game.pick(withTrack({ ...now }, id, own)); redraw(); };
   const card = id => {

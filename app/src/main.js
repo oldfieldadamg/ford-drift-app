@@ -173,6 +173,7 @@ async function start() {
     touch.build({ show: thumbs() && !controller.aside, opts: opts(), mode: sim.state.gm, clutch: !sim.state.v48off, manual: sim.manual, low: sim.hasLow, winch: sim.hasWinch, camp: sim.hasCamp });
     hud.start({ red: sim.redline, opts: sim.save.opts, touch: thumbs(), track: sim.track });
   }
+  const ghostSays = () => `GHOST: ${!sim.ghost.on ? 'OFF' : sim.state.ghost ? 'ON' : `ON, NO BEST ${sim.track.open ? 'RUN' : 'LAP'} YET`}`;
   function pause(on) {
     paused = on;
     live.toggle(false);
@@ -181,7 +182,7 @@ async function start() {
     if (!on) { panel.hide(); checkTilt(); return; }
     loading.done();
     const room = friends.on && friends.panel;
-    panel.show({ title: 'Paused', facts: room ? room.facts : [], names: ['resume', ...(room ? room.names : ['restart']), ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : room ? room.leave : ['finish', 'settings', 'menu'], labels: { ...room?.labels, camera: `CAMERA: ${camera.name}`, ...(crawling.camping.on && { camp: 'PACK UP' }) } });
+    panel.show({ title: 'Paused', facts: room ? room.facts : [], names: ['resume', ...(room ? room.names : ['restart']), ...(sim.track.park ? ['elsewhere'] : []), 'reset', ...(sim.hasCamp ? ['camp'] : []), 'camera', ...(sim.ghost.can && !room ? ['ghost'] : []), 'radio', ...(tilting() ? ['centre'] : []), 'tune', ...(camera.cockpit ? ['seat'] : []), 'report', ...(run.draft ? ['builder'] : [])], leave: run.draft ? [] : room ? room.leave : ['finish', 'settings', 'menu'], labels: { ...room?.labels, camera: `CAMERA: ${camera.name}`, ghost: ghostSays(), ...(crawling.camping.on && { camp: 'PACK UP' }) } });
   }
   function results({ done }) {
     paused = true;
@@ -289,6 +290,7 @@ async function start() {
       if (now === 'menus') fitMenus();
       if (now === 'sharpness') setSharpness();
       if (now === 'sound') sounds.set(key, value);
+      if (key === 'ghost' || key === 'ghostDr') sim.ghost.show();
       if (key === 'steerMode') { noTilt = false; tilt.centre(); }
     },
     async start() {
@@ -378,6 +380,7 @@ async function start() {
   }
 
   press = {
+    ghost() { sim.ghost.on = !sim.ghost.on; unsaved = true; panel.label('ghost', ghostSays()); },
     ...press, ...friends.press, ...createStarting(panel, { get sim() { return sim; } }, () => restart(), () => { unsaved = true; }),
     pause() { if (live.open) live.toggle(false); else if (sim.mode === 'play') pause(!paused); else if (panel.main === 'resume') does('resume'); },
     start() { tapped().then(restart); },

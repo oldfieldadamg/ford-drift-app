@@ -18,8 +18,9 @@ export const SETTINGS = [
   { tab: 'drive', key: 'csHelp', or: 0.9, label: 'Counter-steer help', min: 0, max: 1, step: 0.05, show: percent },
   { tab: 'drive', key: 'sss', or: true, label: 'Speed-sensitive steering' },
   { tab: 'drive', key: 'line', or: 'full', label: 'Racing line', choices: [['full', 'Full line (default)'], ['brake', 'Braking zones only'], ['off', 'Off']] },
-  { tab: 'drive', key: 'ghost', or: true, label: 'Ghost car' },
-  { tab: 'drive', key: 'zones', or: true, label: 'Judged drift zones and clipping points', now: 'track' },
+  { tab: 'drive', key: 'ghostDr', or: false, label: 'Ghost car in Drift and Tandem' },
+  { tab: 'drive', key: 'ghost', or: true, label: 'Ghost car in the other game types' },
+  { tab: 'drive', key: 'zones', or: true, label: 'Judged zones on Formula Drift courses', now: 'track' },
 
   { tab: 'controls', key: 'gears', or: 'auto', label: 'Gears', choices: [['auto', 'Automatic (default)'], ['manual', 'Manual: sequential + / \u2212']], now: 'controls' },
   { tab: 'controls', key: 'padCurve', or: 1.3, label: 'Controller steering', min: 1, max: 2.5, step: 0.1, show: curve },

@@ -2,6 +2,18 @@
 
 How the pros place and score zones, and what the game makes of it. Written Dec 30, 2026.
 
+## Where players meet them
+
+Only on Formula Drift's courses since 7.2. Adam, Jan 1, 2027: "Let's just go ahead and remove judging zones for now", "Maybe leave them for formula drift courses", "Those are obviously marked".
+
+- **Irwindale Speedway**, both runs.
+- **Road Atlanta**, only the run that Formula Drift drives (10A and 10B). Its other four runs were worked out by the game.
+- **Ebisu Nishi** is a course of Formula Drift Japan too ([round 3 of 2025](https://formulad.jp/wp-content/uploads/2025FDJ_RD3_ebisu_RECAP.pdf)), but has none: the zones here were worked out and follow D1's old layout, and Formula Drift Japan has driven a figure eight with concrete walls there since 2024 ([report](https://formulad.jp/news/20250801/)). Its course map was not found.
+
+Everywhere else there is no paint, no judged run, no marks, no word about them, and no cone at a bend in Drift (those on the start straight stay). Chains, score and laps are as before, and the car drives the same. The list is `JUDGED` in `physics/settings.js`; `EVERYWHERE = true` beside it brings all of them back. `judging.js`, `render/zones.js` and the drift line are only fetched with these tracks, and the drift line with tandem, whose car follows it on every track. The tests and `tools/drift-zones.mjs` still cover every map, with `allZones` of `createSim`.
+
+Without judged runs a lap gives fewer points: a simulated driver on Haruna got 4,600 instead of 21,600. So best drift scores start over once, except where nothing changed (Irwindale, the Burn Yard, skid pads); the old ones are in `save.beforeZones` (`core/new-grip.js`).
+
 | File | What |
 |---|---|
 | `app/src/physics/drift-line.js` | where a judged run goes on any track: line, angle, speed, runs, gates |
@@ -68,9 +80,9 @@ Points for the total: marks squared x 0.6, more with more zones, so that a lap i
 
 ## Without zones
 
-Practice with Drift handling has the choice "Zones and score" (`save.gm.plain`). Off, just drive: no painted zones, no cones at clips, corners or start lines, no judged runs, score, chain, laps or ghost, and no words about them on the screen. What belongs to the place stays: walls, tires, drums, the cones of a skid pad's layout. The slip angle stays beside the car. The end of a run says how far it went, for how long, and the largest angle; it pays credits by the mile, as a cruise does, because there is no score to pay for. The car drives exactly as in every other Drift run: `test/plain-drive.test.js` compares the two, and goes through every track.
+Practice with Drift handling has the choice "Score" ("Zones and score" where there are zones; `save.gm.plain`). Off, just drive: no painted zones, no cones at clips, corners or start lines, no judged runs, score, chain, laps or ghost, and no words about them on the screen. What belongs to the place stays: walls, tires, drums, the cones of a skid pad's layout. The slip angle stays beside the car. The end of a run says how far it went, for how long, and the largest angle; it pays credits by the mile, as a cruise does, because there is no score to pay for. The car drives exactly as in every other Drift run: `test/plain-drive.test.js` compares the two, and goes through every track.
 
-With the setting "Judged drift zones and clipping points" off, a scored Drift run has no cones in its corners either.
+The setting "Judged zones on Formula Drift courses" turns them off there too, with their cones.
 
 ## Checks
 

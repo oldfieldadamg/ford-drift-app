@@ -1,4 +1,4 @@
-// Drives the judged runs of each drift map with a driver who follows the line of physics/drift-line.js, with the player's own controls: what does each run score, and which zones does the car reach?
+// Drives the judged runs of each drift map, also where players have none (`allZones`), with a driver who follows the line of physics/drift-line.js, with the player's own controls: what does each run score, and which zones does the car reach?
 //   node tools/drift-zones.mjs [tracks]    CAR=ford_gt_2017  PACE=1.2 (times the line's speed)  ANGLE=1  ASIDE=20 (units beside the line)  V=1: each zone
 import { createJudgedDriver } from '../app/test/judged-driver.js';
 import { data } from '../app/test/load.js';
@@ -8,7 +8,7 @@ import { createSim } from '../app/src/physics/sim.js';
 
 const { CAR = 'mustang', PACE = '1.2', ANGLE = '1', ASIDE = '0', V } = process.env, only = process.argv.slice(2), DT = 1 / 120;
 for (const id of Object.keys(TRACKS).filter(id => (only.length ? only.includes(id) : modesFor(id).includes('drift')))) {
-  const said = [], sim = createSim({ ...data, anyCar: true, save: { opts: { time: 0 } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
+  const said = [], sim = createSim({ ...data, anyCar: true, allZones: true, save: { opts: { time: 0 } }, onEvent: (type, d) => { if (type === 'error') throw d.error; if (d?.text) said.push(d.text); } });
   try { sim.start({ car: CAR, track: id, mode: 'drift' }); } catch (e) { console.log(`${id}: ${e.message}`); continue; }
   const c = sim.state, T = sim.track;
   if (!c.judged) { console.log(`${id}: not judged`); continue; }
