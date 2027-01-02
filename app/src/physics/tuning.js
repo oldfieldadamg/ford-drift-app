@@ -139,7 +139,7 @@ export function createTuning(sim) {
     driveModes() {
       const c = car(), now = v51Next(sim, c), first = v51Default(sim, c), all = this.presets().filter(p => suitsGround(sim, p.key));
       const mine = isFree(sim, c) || now === 'mine' || !!Object.keys(sim.save.myTune[c.id]?.t || {}).length;
-      return [...all, mine && { key: 'mine', name: 'My sliders', about: 'The sliders under TUNING, as you last left them without a drive mode.', own: true }].filter(Boolean).map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
+      return [...all, mine && { key: 'mine', name: 'My sliders', about: 'The sliders under Tuning, as you last left them without a drive mode.', own: true }].filter(Boolean).map(({ key, name, about, own }) => ({ key, name, about, own, on: key === now, isDefault: key === first }));
     },
     /** Chooses one for the next run. It counts until the car, the track or the race type changes. */
     pickMode(key) { if (this.driveModes().some(m => m.key === key)) { v51Pick(sim, car(), key); v38Use(sim, car(), key); retuned(sim); } },

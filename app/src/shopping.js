@@ -3,11 +3,11 @@ import { AT } from './physics/ackermann.js';
 import { clamp } from './physics/util.js';
 import { readPose } from './render/pose.js';
 
-const PAGES = ['garage', 'shop', 'tuning', 'workshop'];
+const PAGES = ['garage', 'workshop'];
 /** Where the camera may go in the shop, see view() in showroom.js. */
 export const ROOM = { reach: 73, low: 3, top: 37 };
 
-/** m, from main.js: { sim, stage, showroom, page, part, button, screen }; page: the page of the menu that is open, part: the kind of parts that is open in the SHOP, item: the part that is looked at, button: from ui/lift-button.js, screen: the canvas. calm: for players who asked their device for less movement. */
+/** m, from main.js: { sim, stage, showroom, page, inside, part, item, button, screen }; page: the page of the menu that is open, inside: the one of the garage, item: the part that is looked at, part: its kind, button: from ui/lift-button.js, screen: the canvas. calm: for players who asked their device for less movement. */
 export function createShopping(m, calm, load = () => import('./shop/room.js').then(r => r.loadRoom(m.stage.renderer.gl, m.stage.renderer.maker)).then(r => m.stage.furnish(r))) {
   let room, asked = false, here = false, turned = 0, apart = 0, wanting = 0; // turned: how far the front wheels are turned to the left, 0 to 1
   const pose = readPose({}); // level; the lift says how high
@@ -23,7 +23,7 @@ export function createShopping(m, calm, load = () => import('./shop/room.js').th
   const leave = () => { if (here) { here = false; m.button.show(); m.stage.stand(); } };
   /** Turns the front wheels of the car while the player sets how far apart they stand. */
   function steer(dt) {
-    if (m.page !== 'tuning') wanting = 0;
+    if (m.inside !== 'tuning') wanting = 0;
     if (!wanting && !turned) return;
     turned = clamp(turned + (wanting ? dt : -dt) / 0.6, 0, 1);
     const eased = turned * turned * (3 - 2 * turned) / 57.2958;
