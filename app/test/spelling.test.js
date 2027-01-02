@@ -30,7 +30,7 @@ test('buttons, help and messages are in American English', () => {
 });
 test("so are help, What's New, the tracks and the cars", () => {
   assert.deepEqual(british([read('data/how-to-play.html').replace(/<[^>]*>/g, ' ')]), []);
-  assert.deepEqual(british(JSON.parse(read('data/whats-new.json')).flat(3)), []);
+  assert.deepEqual(british(JSON.stringify(JSON.parse(read('data/whats-new.json'))).split('"')), []);
   assert.deepEqual(british(Object.values(JSON.parse(read('data/track-cards.json'))).flatMap(t => [t.name, t.desc].filter(Boolean))), []);
   for (const f of readdirSync(new URL('data/cars/', root)).filter(f => f.endsWith('.json'))) { const { name = '', desc = '', credit = '' } = JSON.parse(read(`data/cars/${f}`)); assert.deepEqual(british([name, desc, credit]), [], f); }
 });

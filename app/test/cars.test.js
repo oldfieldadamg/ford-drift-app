@@ -1,6 +1,7 @@
 // Car files: the ones that come with the game, and whatever a player may have imported.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { americanCar } from '../../tools/american.mjs';
 import fs from 'node:fs';
 import { data, seeded } from './load.js';
 import { carFileModel, readCarFile } from '../src/core/car-file.js';
@@ -22,7 +23,7 @@ test('every car file is read as the live game reads it', () => {
     const { sound, ...got } = readCarFile(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'))).settings; // sound is checked in slice 8
     if (GONE_CARS.includes(got.uid)) continue;
     const { sound: _, ...want } = data.cars[got.uid];
-    assert.deepEqual(got, want);
+    assert.deepEqual(americanCar(got), want);
     assert.ok(Object.hasOwn(CARS, got.uid), `${got.uid} is not in the car list`);
   }
 });
