@@ -22,14 +22,16 @@ function surroundings(studio) {
   if (studio) { lamp(-20, 30, 20, 7, 4); lamp(25, 25, 15, 6, 3.4); } else lamp(28, 32, 20, 3, 18);
   return new PMREMGenerator(renderer).fromScene(sky, 0, 0.1, 100, { size: 512 }).texture;
 }
-const envs = {}, envOf = studio => (envs[studio] ||= surroundings(studio)), bytes = async url => new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-function stage(studio) {
+const envs = {};
+export const envOf = studio => (envs[studio] ||= surroundings(studio));
+const bytes = async url => new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+export function stage(studio) {
   const scene = new Scene(); scene.background = new Color(studio ? 0xffffff : 0x9db4cc);
   const sun = new DirectionalLight(0xfff6ea, studio ? 1.4 : 3); sun.position.set(28, 60, studio ? 60 : 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 250 }); sun.shadow.normalBias = 0.05;
   scene.add(sun, new AmbientLight(0xffffff, studio ? 0.7 : 0.35));
   return scene;
 }
-function shoot(scene, { eye, target, fov = 24 }, w, h) {
+export function shoot(scene, { eye, target, fov = 24 }, w, h) {
   const c = new PerspectiveCamera(fov, w / h, 1, 600); c.position.set(...eye); c.lookAt(...target);
   renderer.setSize(w, h); renderer.render(scene, c);
   return canvas.toDataURL('image/png');

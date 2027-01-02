@@ -6,12 +6,13 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { packParts } from '../../app/src/core/model.js';
-import { far, outside } from '../../app/src/core/simple-model.js';
+import { far } from '../../app/src/core/simple-model.js';
 import { lightOf } from '../car-light.mjs';
 import { GLASS, K, LIGHT, METAL, PAINT, PLAIN, TAIL, assemble, moved, only } from '../detailed-car.mjs';
 import { readGlb } from '../glb-full.mjs';
 import { CARS } from './cars.mjs';
 import { less } from './less.mjs';
+import { outside } from './outside.mjs';
 import { plates, together, wheel } from './round.mjs';
 
 const DENSE = 45000, KINDS = { paint: PAINT, metal: METAL, glass: GLASS, plain: PLAIN, light: LIGHT, tail: TAIL }, MOST = { body: 8000, farBody: 3200, tinyBody: 500 }, MM = K / 1000;

@@ -62,6 +62,7 @@ Open a 3D model or a car file in the Car Workshop to play with it yourself. For 
 - **Two sliders in Drift:** the setting Separate brake slider works in every mode.
 - **Ghost on or off:** off in Drift and Tandem unless you turn it on, on the DRIVE page or in the pause menu, also in the middle of a run. The other game types keep theirs, with a switch of its own.
 - **Grab with the mouse:** on a computer, rows of tracks and cars scroll when you pull them with the mouse. A click still picks.
+- **Other cars:** the cars of opponents, tandem partners and ghosts are made anew, with whole panels, round tires, real windows and lamps in the right places.
 - **Close Chase:** on tracks with hills the camera no longer cuts off the back of the car, on computers and on phones held sideways. It rises over a bank and tilts down in place of moving in.
 - **Quieter eurobeat:** eurobeat stays in the background, 12 dB below the other stations. The switch is called Eurobeat in the background, under RADIO and under Settings, Sound.
 - **Camera in tight drifts:** the chase cameras stay behind the car and no longer swing to its side at 15 mph.

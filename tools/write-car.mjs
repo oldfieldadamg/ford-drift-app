@@ -20,7 +20,7 @@ export function writeCar(id, { dims, wheels, parts, picture, livery, plain = p =
   };
   const small = livery && packParts(parts.map(plain));
   if (picture) fs.writeFileSync(at(`models/${id}.webp`), picture);
-  const size = write('models', full), little = write('models-small', simpleModel(livery ? { meta: { dims, wheels, parts: small.parts }, buffer: small.buffer } : full, MeshoptSimplifier, near)), count = parts.reduce((n, p) => n + p.idx.length / 3, 0);
+  const size = write('models', full), little = write('models-small', simpleModel({ id, ...(livery ? { meta: { dims, wheels, parts: small.parts }, buffer: small.buffer } : full) }, MeshoptSimplifier, { near })), count = parts.reduce((n, p) => n + p.idx.length / 3, 0);
   const lamps = parts.reduce((n, p) => n + p.idx.reduce((m, i) => m + (p.mat[i] === 3), 0) / 3, 0);
   console.log(`${id}: ${count.toLocaleString()} triangles, ${lamps} in tail lamps, ${size} MB${picture ? ` and a picture of ${(picture.length / 1e6).toFixed(2)} MB` : ''}, small copy ${little} MB`);
 }

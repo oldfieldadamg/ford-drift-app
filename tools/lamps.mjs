@@ -30,7 +30,8 @@ function write(folder, id, { meta, raw }, parts) {
   let end = raw.length;
   const put = a => { const gap = -end & 3; pieces.push(Buffer.alloc(gap), Buffer.from(a.buffer, a.byteOffset, a.byteLength)); const from = end + gap; end = from + a.byteLength; return from; };
   const table = parts.filter(p => p.idx.length).map(p => ({ name: p.name, v: p.mat.length, t: p.idx.length / 3, c: p.c, sc: p.sc, pos: put(p.pos), nor: put(p.nor), col: put(p.col), mat: put(p.mat), idx: put(p.idx) }));
-  fs.writeFileSync(at(`${folder}/${id}.bin`), gzipSync(Buffer.concat(pieces), { level: 9 }));
+  const all = Buffer.concat(pieces), file = at(`${folder}/${id}.bin`);
+  if (!gunzipSync(fs.readFileSync(file)).equals(all)) fs.writeFileSync(file, gzipSync(all, { level: 9 })); // or it would only undo what squeeze.py has packed better
   fs.writeFileSync(at(`${folder}/${id}.json`), JSON.stringify({ ...meta, parts: [...meta.parts, ...table] }) + '\n');
 }
 
@@ -114,23 +115,32 @@ function pack(name, { c, sc }, list) {
   return { name, c, sc, pos: Int16Array.from(pos), nor: Int8Array.from(nor), col: Uint8Array.from(col), mat: Uint8Array.from(mat), idx: Uint32Array.from(idx) };
 }
 
+const NEXT = 1; // game units: triangles closer than this belong to one lamp
+/** The lamps among these triangles, each by itself. Put together from fewer points, two lamps on either side of the car once became one bar right across it. */
+function loose(list) {
+  const cells = new Map(), root = list.map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  list.forEach((t, i) => { for (const q of t.corners) { const key = q.map(v => Math.floor(v / NEXT)).join(); if (cells.has(key)) root[find(i)] = find(cells.get(key)); else cells.set(key, i); } });
+  for (const [key, i] of cells) { const [x, y, z] = key.split(',').map(Number); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const j = cells.get([x + a, y + b, z + c].join()); if (j !== undefined) root[find(j)] = find(i); } }
+  return [...Map.groupBy(list, (_, i) => find(i)).values()];
+}
+
 /** At most about this many triangles, shared out among the jobs and colours, so that no small lamp is lost for a large one. */
-function lighterLamps(name, body, list, most) {
+function lighterLamps(name, body, list, most, apart = false) {
   if (list.length <= most) return pack(name, body, list);
-  const jobs = [...Map.groupBy(list, t => `${t.job} ${t.colour}`).values()], least = Math.floor(most / jobs.length / 3), rest = most - least * jobs.length;
+  const jobs = [...Map.groupBy(list, t => `${t.job} ${t.colour}`).values()].flatMap(own => (apart ? loose(own) : [own])), least = Math.floor(most / jobs.length / 3), rest = most - least * jobs.length;
   const kept = jobs.flatMap(own => {
-    const part = pack('lamps', body, own), n = least + Math.floor(rest * own.length / list.length), p = own.length > n ? fewer(part, n, MeshoptSimplifier) : part;
+    const part = pack('lamps', body, own), n = (apart ? Math.max(2, least) : least) + Math.floor(rest * own.length / list.length), p = own.length > n ? fewer(part, n, MeshoptSimplifier) : part;
     const point = i => [0, 1, 2].map(a => p.pos[i * 3 + a] * p.sc + p.c[a]);
     return Array.from({ length: p.idx.length / 3 }, (_, t) => { const ends = [0, 1, 2].map(j => p.idx[t * 3 + j]); return { job: own[0].job, corners: ends.map(point), normals: ends.map(i => [...p.nor.subarray(i * 3, i * 3 + 3)].map(v => v / 127)), colour: own[0].colour }; });
   });
   return pack(name, body, kept);
 }
 
-/** In a small copy windows are not clear and its shape is simpler, so a lamp behind its glass or inside the body comes to the surface. */
+/** In a small copy windows are not clear and its shape is simpler, so a lamp behind its glass or inside the body comes to the surface. Where there is no surface at its height it stays: such a point once went to the middle of the car, as a bar of light along it. */
 function surfaced(part, small, how) {
   const { pos, mat, c, sc } = part, all = { ...small, mat: small.mat.map(m => (m === GLASS ? 0 : m)) }, front = facing(all, 0, 1), back = facing(all, 0, -1), out = pos.slice();
   for (let i = 0; i < mat.length; i++) {
-    const [x, y, z] = [0, 1, 2].map(a => pos[i * 3 + a] * sc + c[a]), hit = (x > 0 ? front : back)(z, y), by = hit === undefined ? 0 : (hit - x) * Math.sign(x);
+    const [x, y, z] = [0, 1, 2].map(a => pos[i * 3 + a] * sc + c[a]), hit = (x > 0 ? front : back)(z, y), by = hit === undefined ? NaN : (hit - x) * Math.sign(x);
     if (by > -how && by < 2.5) out[i * 3] = Math.max(-32767, Math.min(32767, Math.round((hit + Math.sign(x) * how - c[0]) / sc)));
   }
   return { ...part, pos: out };
@@ -169,8 +179,8 @@ export async function addLamps(id, list = false) {
   write('models', id, full, [lighterLamps('lamps', body, lit.filter(t => !t.lid), MOST), lighterLamps('lamps_pop', body, lit.filter(t => t.lid), MOST)]);
   const small = read('models-small', id), of = name => readPart(small.buffer, small.meta.parts.find(p => p.name === name)), pods = podOf(id, full), lifted = raised(lit.filter(t => t.lid));
   const made = (name, n, shape, how) => {
-    const share = Math.round(n * 0.4), fixed = surfaced({ ...lighterLamps('lamps', body, lit.filter(t => !t.lid), pods.length ? n - share : n), name }, of(shape), how);
-    return pods.length ? joined(joined(fixed, lighterLamps('lamps', body, lifted, Math.round(share / 5))), lighterLamps('lamps', body, pods, share)) : fixed;
+    const share = Math.round(n * 0.4), fixed = surfaced({ ...lighterLamps('lamps', body, lit.filter(t => !t.lid), pods.length ? n - share : n, true), name }, of(shape), how);
+    return pods.length ? joined(joined(fixed, lighterLamps('lamps', body, lifted, Math.round(share / 5), true)), lighterLamps('lamps', body, pods, share, true)) : fixed;
   };
   const near = made('lamps', NEAR, 'body', 0.04), far = made('lampsfar', FAR, 'far', 0.12);
   write('models-small', id, small, [near, far]);

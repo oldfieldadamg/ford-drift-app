@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { readPart } from '../../app/src/core/model.js';
+import { shown } from '../../app/src/core/seen.js';
 import { GLASS, METAL, PAINT, PLAIN } from '../detailed-car.mjs';
 
 const COAT = 12, PICTURES = [11, 15];
@@ -24,33 +25,6 @@ function points(file) { // 256 points wide is enough for a colour at each corner
   return { w: out.readUInt32LE(0), h: out.readUInt32LE(4), rgb: out.subarray(8) };
 }
 
-const POINTS = 720, CLOSE = 0.03, SHOWN = 0.3; // of each view; how far behind the front something may lie and still be part of it, game units; which share of a triangle must be seen
-/** The triangles that one sees from outside, from 26 sides: like outside() in app/src/core/simple-model.js, but with finer pictures, and slivers along an edge stay: from close by a car without them has cracks. */
-function shown(part) {
-  const { pos, idx, sc } = part, n = part.mat.length, T = idx.length / 3, seen = new Uint8Array(T), met = new Uint8Array(T), depth = new Float32Array(POINTS * POINTS), px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
-  let most = 1; for (const v of pos) most = Math.max(most, Math.abs(v));
-  const k = POINTS / 2 / (most * 1.45);
-  for (let side = 0; side < 27; side++) {
-    if (side === 13) continue; // the middle is no direction
-    const d = [side % 3 - 1, Math.floor(side / 3) % 3 - 1, Math.floor(side / 9) - 1], l = Math.hypot(...d), [a, b, c] = d.map(v => v / l), flat = Math.hypot(a, c), [ux, uz] = flat > 0.01 ? [-c / flat, a / flat] : [1, 0], [vx, vy, vz] = [-b * uz, uz * a - ux * c, b * ux];
-    for (let i = 0; i < n; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; px[i] = (x * ux + z * uz) * k + POINTS / 2; py[i] = (x * vx + y * vy + z * vz) * k + POINTS / 2; pz[i] = (x * a + y * b + z * c) * sc; }
-    depth.fill(-Infinity);
-    for (const last of [false, true]) for (let t = 0; t < T; t++) {
-      if (last && seen[t]) continue;
-      const i = idx[t * 3], j = idx[t * 3 + 1], m = idx[t * 3 + 2], area = (px[j] - px[i]) * (py[m] - py[i]) - (px[m] - px[i]) * (py[j] - py[i]); if (Math.abs(area) < 1e-6) continue;
-      const x1 = Math.min(POINTS - 1, Math.floor(Math.max(px[i], px[j], px[m]))), y1 = Math.min(POINTS - 1, Math.floor(Math.max(py[i], py[j], py[m]))); let covers = 0, wins = 0;
-      for (let y = Math.max(0, Math.ceil(Math.min(py[i], py[j], py[m]))); y <= y1; y++) for (let x = Math.max(0, Math.ceil(Math.min(px[i], px[j], px[m]))); x <= x1; x++) {
-        const wj = ((x - px[i]) * (py[m] - py[i]) - (px[m] - px[i]) * (y - py[i])) / area, wm = ((px[j] - px[i]) * (y - py[i]) - (x - px[i]) * (py[j] - py[i])) / area; if (wj < 0 || wm < 0 || wj + wm > 1) continue;
-        const z = pz[i] + (pz[j] - pz[i]) * wj + (pz[m] - pz[i]) * wm, at = y * POINTS + x;
-        if (!last) { if (z > depth[at]) depth[at] = z; } else { covers++; if (z > depth[at] - CLOSE) wins++; }
-      }
-      if (last && covers) { met[t] = 1; if (wins > covers * SHOWN) seen[t] = 1; }
-    }
-  }
-  for (let turn = 0; turn < 3; turn++) { const near = new Set(); for (let t = 0; t < T; t++) if (seen[t]) for (let j = 0; j < 3; j++) near.add(idx[t * 3 + j]); for (let t = 0; t < T; t++) if (!met[t] && [0, 1, 2].some(j => near.has(idx[t * 3 + j]))) seen[t] = 1; } // no point of any picture met it: it goes with its neighbours
-  return seen;
-}
-
 const chosen = (part, keep) => ({ ...part, idx: part.idx.filter((_, i) => keep(Math.floor(i / 3))) });
 /** The body in pieces: { body, hood, panes, inside }, only what one can see from outside. hood: [from, to], its triangles in the file. inside: what is behind the glass. */
 export function apart(body, hood = [0, 0]) {
@@ -61,20 +35,4 @@ export function apart(body, hood = [0, 0]) {
   return { body: chosen(of, t => closed[t] && !glass(t) && !isHood(t)), hood: chosen(of, t => closed[t] && isHood(t)), panes: chosen(of, t => closed[t] && glass(t)), inside: chosen(of, t => open[t] && !closed[t] && !glass(t)) };
 }
 
-const REACH = 0.7, CELL = 0.7; // game units: from how far away a point takes its direction
-/** Gives each point of a simple shape the direction that the full model has there, so that the light runs over it as over the model, however few triangles are left. */
-export function turned(part, from) {
-  const cells = new Map(), at = (p, i) => [0, 1, 2].map(j => p.pos[i * 3 + j] * p.sc + p.c[j]), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, used = new Set(from.idx), nor = part.nor.slice();
-  for (const i of used) { const k = key(...at(from, i).map(v => Math.floor(v / CELL))); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
-  for (let i = 0; i < part.mat.length; i++) {
-    const p = at(part, i), [a, b, c] = p.map(v => Math.floor(v / CELL)), own = [0, 1, 2].map(j => part.nor[i * 3 + j] / 127), sum = [0, 0, 0];
-    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) for (const q of cells.get(key(a + x, b + y, c + z)) || []) {
-      if (from.mat[q] !== part.mat[i]) continue;
-      const r = at(from, q), d = Math.hypot(r[0] - p[0], r[1] - p[1], r[2] - p[2]); if (d > REACH) continue;
-      const n = [0, 1, 2].map(j => from.nor[q * 3 + j] / 127), dot = n[0] * own[0] + n[1] * own[1] + n[2] * own[2], w = Math.max(0, Math.abs(dot) - 0.6) * Math.exp(-((d / 0.12) ** 2)) + 1e-9 * (Math.abs(dot) > 0.6);
-      for (let j = 0; j < 3; j++) sum[j] += n[j] * w * Math.sign(dot);
-    }
-    const l = Math.hypot(...sum); if (l > 0) for (let j = 0; j < 3; j++) nor[i * 3 + j] = Math.round(sum[j] / l * 127);
-  }
-  return { ...part, nor };
-}
+export { turned } from '../../app/src/core/fewer-looks.js';
