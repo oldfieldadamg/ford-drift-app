@@ -222,7 +222,7 @@ async function one(tools, name) {
   const start = async (mode, track, gm = {}, car) => {
     await page.evaluate(() => { if (!game.menu.open) game.toMenu('drive'); });
     await runOn(page, mode, track || 'drag');
-    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id && !document.querySelector('#menu.busy'), car, WAIT); await show('drive'); }
+    if (car) { await show('garage'); await page.waitForSelector(press('part-cars')); await go('part-cars'); await page.waitForSelector(press(`car-${car}`), { ...WAIT, state: 'attached' }); /* the list comes after the names of the pages */ await go(`car-${car}`); await page.waitForFunction(id => game.sim.garage.car.id === id && !document.querySelector('#menu.busy'), car, WAIT); await show('drive'); }
     await page.evaluate(g => { Object.assign(game.sim.save.gm ||= {}, g); document.querySelector('[data-key="start"]').click(); }, gm);
     await driving(page);
   };
