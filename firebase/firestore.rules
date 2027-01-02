@@ -14,8 +14,11 @@ rules_version = '2';
 // trackData/{uid}_{localId} the track file itself (kept apart so browsing the list stays light)
 // reports/{code}  bug reports from the game. Anybody may add one. The app cannot list them, and one can only be opened by
 //   somebody who has its code, ten random signs. Read and delete them in the console, or: node tools/bug-report.mjs <code>
+// rooms/{code}  a room to drive with friends, docs/friends.md. It only introduces the browsers to each other: what they send while driving never comes here.
+//   {uid, ver, at} of the player who made it; rooms/{code}/joins/{id} what a guest's browser says to the host's, rooms/{code}/answers/{id} what that answers.
+//   Both are {text, at} and hold internet addresses, so only these two can read them, and they delete them as soon as they have. id: the guest's uid, _ and four signs.
 //
-// Anyone can read, except the list of bug reports. A signed-in (anonymous) player can only write their own entry, only with these
+// Anyone can read, except the list of bug reports and what the browsers in a room say to each other. A signed-in (anonymous) player can only write their own entry, only with these
 // fields, only with sane values, and an update must beat their previous result. Nobody can delete
 // from the app (delete bad entries yourself in the console).
 //
@@ -62,6 +65,55 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /rooms/{code} {
+      allow get: if true; // whoever has the code. Nobody can list them
+      allow list: if false;
+      allow create: if request.auth != null && code.matches('^[0-9A-HJKMNP-TV-Z]{6}$') && okRoom();
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+
+      match /joins/{id} {
+        allow read: if host(code);
+        allow create: if guest(id) && openRoom(code) && okSlip();
+        allow update: if false;
+        allow delete: if guest(id) || host(code);
+      }
+      match /answers/{id} {
+        allow get: if guest(id);
+        allow list: if false;
+        allow create: if host(code) && id.matches('^[A-Za-z0-9]{1,128}_[0-9A-Z]{4}$') && okSlip();
+        allow update: if false;
+        allow delete: if guest(id) || host(code);
+      }
+    }
+
+    function room(code) {
+      return get(/databases/$(database)/documents/rooms/$(code)).data;
+    }
+    function host(code) {
+      return request.auth != null && room(code).uid == request.auth.uid;
+    }
+    function guest(id) {
+      return request.auth != null && id.matches('^' + request.auth.uid + '_[0-9A-Z]{4}$');
+    }
+    function openRoom(code) {
+      return room(code).at > request.time - duration.value(12, 'h');
+    }
+    function okRoom() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'ver', 'at'])
+        && d.keys().hasAll(['uid', 'ver', 'at'])
+        && d.uid == request.auth.uid
+        && d.ver is string && d.ver.size() <= 20
+        && d.at == request.time;
+    }
+    function okSlip() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['text', 'at'])
+        && d.keys().hasAll(['text', 'at'])
+        && d.text is string && d.text.size() >= 10 && d.text.size() <= 12000
+        && d.at == request.time;
+    }
     function mine(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
