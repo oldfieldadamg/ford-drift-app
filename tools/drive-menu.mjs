@@ -52,7 +52,7 @@ export async function driveMode(page, name) {
 }
 export const driving = page => page.waitForFunction(() => !game.menu.open && !game.paused && game.sim.mode === 'play', null, WAIT);
 
-/** In the page: what is cut off, too low for a finger or on top of something else. Sliders scroll under the strip of the test drive (.tested), that is no fault. */
+/** In the page: what is cut off, too low for a finger or on top of something else. The list scrolls under the strip of the test drive (.tested) and the names of the pages (.parts), that is no fault. */
 export function faults(root = '#menu') {
   const box = document.querySelector(root), out = [], page = box.querySelector('.page'), nav = box.querySelector('nav');
   const all = [...box.querySelectorAll('button, select, input, textarea')].map(e => ({ e, name: e.dataset.key, r: e.getBoundingClientRect() })).filter(c => c.r.width);
@@ -62,7 +62,7 @@ export function faults(root = '#menu') {
     if (!e.closest('.tracks, .strip:not(.list) .lane, .strip .pictures') && (r.left < -0.5 || r.right > innerWidth + 0.5)) out.push(`${name} is cut off`);
     if (!e.closest('.page') && (r.top < -0.5 || r.bottom > innerHeight + 0.5)) out.push(`${name} is off the screen`);
   }
-  all.map(c => ({ ...c, r: cut(c) })).forEach((a, i, all) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && !a.e.closest('.tested') === !b.e.closest('.tested') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
+  all.map(c => ({ ...c, r: cut(c) })).forEach((a, i, all) => { for (const b of all.slice(i + 1)) if (a.e.closest('.page') && b.e.closest('.page') && !b.e.matches('.star') && !a.e.closest('.tested, .parts') === !b.e.closest('.tested, .parts') && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 9) out.push(`${a.name} on ${b.name}`); });
   if (page.scrollWidth > page.clientWidth + 1) out.push('the page scrolls sideways');
   if (nav && nav.scrollWidth > nav.clientWidth + 1) out.push('the page names do not fit');
   if (box.matches('.strip, .home') ? false : box.matches('.viewing') ? page.scrollHeight > page.clientHeight + 1 : page.clientHeight < (root === '#menu' ? 180 : 110)) out.push(`only ${page.clientHeight} px for the page`);
@@ -74,7 +74,8 @@ const still = () => { game.stage.drawIn = game.stage.draw = () => {}; };
 
 /** Every page, race type and kind of setting, with everything a page can show. */
 async function sizes({ newPage, origin, check, shots }) {
-  await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
+  const size = process.argv.find(a => a.startsWith('--size='))?.slice(7);
+  await Promise.all(Object.entries(SIZES).filter(([n]) => !size || n === size).map(async ([name, [width, height]]) => {
     const { page, problems } = await newPage(width, height, name === 'desktop' ? {} : { hasTouch: true, isMobile: true });
     await page.addInitScript(() => localStorage.setItem('ford_racing_drift_next', JSON.stringify({ seenVer: '7.2', looks: {}, presets: { mustang: [{ n: 'Custom (Grip 1)', t: {}, ty: 'sport' }] }, best: { 'mustang|depot': 1234567 }, bestT: { 'mustang|haruna': 312.4 } })));
     await page.goto(`${origin()}#test`);
@@ -85,7 +86,7 @@ async function sizes({ newPage, origin, check, shots }) {
     if (!shots) await page.evaluate(still);
     const look = async what => { count++; bad.push(...(await page.evaluate(faults, '#menu')).map(t => `${what}: ${t}`)); if (shots) await page.screenshot({ path: path.join(shots, `menu-${name}-${what}.png`.replaceAll(' ', '-')) }); };
     await page.evaluate(() => game.menu.show('home')); await look('start screen'); await page.evaluate(() => game.menu.show('drive'));
-    const go = (key, js = 'click()') => page.evaluate(([s, j]) => { const e = document.querySelector(s); if (j === 'click()') e.click(); }, [press(key), js]);
+    const go = key => page.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error(`no ${s}`); e.click(); }, press(key));
     for (const m of ['drift', 'race', 'ta', 'practice']) { await go(`mode-${m}`); await look(m); }
     await go('mode-race'); await go('track-drag'); await look('drag strip');
     await half(page, 'off');
@@ -126,7 +127,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await look('parts');
     for (const id of ['battery', 'coilovers']) { await go(`item-${id}`); await calm(page); await look(`part-${id}`); }
     await go('act'); await calm(page); await look('part-fitted');
-    await go('act'); await calm(page); await look('part-adjust'); // ADJUST
+    await go('act'); await page.waitForSelector(press('list-simple'), WAIT); await calm(page); await look('part-adjust'); // ADJUST
     if (!await page.$('#menu .set.open [data-key="p-ride"]')) bad.push('ADJUST does not open the ride height');
     await page.evaluate(() => { game.sim.garage.fit('coilovers', false); game.menu.redraw(); });
     const groups = async what => {
@@ -154,7 +155,7 @@ async function sizes({ newPage, origin, check, shots }) {
 }
 
 /** A player with a v4.8 save: look, buy, tune, drive, come back, go on. */
-async function visit({ newPage, origin, check }) {
+async function visit({ newPage, origin, check, shots }) {
   const { page, problems } = await newPage(960, 540), live = JSON.stringify({ credits: 6000, car: 'ford_gt_2017', track: 'depot', home: 'motorland', gm: { mode: 'ta' }, wx: { sky: 'clear', tod: 'dusk' }, opts: { v37: 1 }, laps: { x: 1 } });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('ford_racing_drift_next')));
   await page.addInitScript(v => { if (location.protocol === 'http:' && !localStorage.getItem('ford_racing_drift_v2')) localStorage.setItem('ford_racing_drift_v2', v); }, live);
@@ -228,6 +229,7 @@ async function visit({ newPage, origin, check }) {
 
   await page.keyboard.press('KeyT');
   const drawer = await page.evaluate(() => !document.querySelector('#live').hidden && game.paused);
+  if (shots) await page.screenshot({ path: `${shots}/visit-tray.png` });
   await page.click(press('row-press'));
   await page.evaluate(() => { const i = document.querySelector('#live [data-key="p-psiF"]'); i.stepDown(3); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   await page.keyboard.press('Escape');
@@ -584,7 +586,7 @@ async function formula({ newPage, origin, check, shots }) {
 /** tools: { newPage, origin, check, shots } from drive-next.mjs. --only=starting runs one of them. */
 export async function menuChecks(tools) {
   if (tools.shots) fs.mkdirSync(tools.shots, { recursive: true });
-  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, `${e.message.split('\n')[0]} ${/waiting for .*/.exec(e.message)?.[0] || ''}`)); };
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7), part = async f => { if (!only || f.name === only) await f(tools).catch(e => tools.check(f.name, false, `${e.message.split('\n')[0]} ${[...new Set(e.message.split('\n').slice(2).map(l => l.trim()))].slice(0, 9).join(' ').slice(0, 700)}`)); };
   await Promise.all([part(visit), part(byPad), part(phone), part(picking), part(aids), part(front)]);
   await part(thumb);
   await part(grab);
