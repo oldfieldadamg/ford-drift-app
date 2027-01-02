@@ -3,8 +3,8 @@
 import { sideOf, typeOf } from '../core/sides.js';
 import { LIVERIES, REAL_WHEELS, STRIPES, WFINS, WSTYLES } from '../physics/car-data.js';
 import { STRIPE_COLS } from '../physics/garage.js';
-import { changed, fits, limits, onRim, rimName, sizeName, tall } from '../physics/tyre-size.js';
-import { boltsOf, choices, dressed, dressedAt, listed, offered } from '../physics/wheel-catalog.js';
+import { changed, fits, limits, rimName, sizeName, tall } from '../physics/tyre-size.js';
+import { boltsOf, choices, dressed, dressedAt, offered, tireFor } from '../physics/wheel-catalog.js';
 import { LIPS, finishFor, lipsOf, wornAt } from '../physics/wheel-look.js';
 import { mounting, offsetsOn, shapeOf } from '../physics/wheel-offset.js';
 import { button, check, choice, el, parts, search, slider, swatches } from './dom.js';
@@ -32,13 +32,13 @@ const liveried = id => drawing('0 0 88 34', `<rect x="2" y="2" width="84" height
 const spokes = (n, wide, from = 3, to = 13.5) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2, [x, y] = [Math.cos(a), Math.sin(a)]; return `<path stroke-width="${wide}" d="M${(18 + x * from).toFixed(1)} ${(18 + y * from).toFixed(1)}L${(18 + x * to).toFixed(1)} ${(18 + y * to).toFixed(1)}"/>`; }).join('');
 /** Spokes that fork towards the rim. open: angle to each side. */
 const twins = (n, open, wide) => Array.from({ length: n }, (_, i) => [-open, open].map(o => { const a = i / n * Math.PI * 2 - Math.PI / 2, p = (r, t) => `${(18 + r * Math.cos(t)).toFixed(1)} ${(18 + r * Math.sin(t)).toFixed(1)}`; return `<path stroke-width="${wide}" d="M${p(5, a)}L${p(13.5, a + o)}"/>`; }).join('')).join('');
-const RIMS = { five: () => spokes(5, 4), ten: () => spokes(10, 2), mesh: () => spokes(16, 1.2) + '<circle cx="18" cy="18" r="8.5"/>', dish: () => spokes(5, 3, 2, 8) + '<circle cx="18" cy="18" r="8.5"/>', fan: () => '<circle cx="18" cy="18" r="8" stroke-width="7"/>' + spokes(18, 1, 11, 13.5),
+const RIMS = {
   te37: () => spokes(6, 5) + '<circle cx="18" cy="18" r="5" fill="#10141c" stroke-width="2"/>', te37v: () => spokes(6, 4, 3, 9.5) + '<circle cx="18" cy="18" r="4.5" fill="#10141c" stroke-width="2"/><circle cx="18" cy="18" r="10.5"/>',
   te37g: () => spokes(6, 5) + '<circle cx="18" cy="18" r="5" fill="#10141c" stroke-width="2"/><path stroke="#4a6cff" stroke-width="5" d="M23.5 18h5"/>', watanabe: () => spokes(8, 2.6) + '<circle cx="18" cy="18" r="5" stroke-width="3"/>',
   rpf1: () => twins(6, 0.2, 1.8) + '<circle cx="18" cy="18" r="4.5" stroke-width="3"/>', bbsrs: () => twins(14, 0.32, 1) + '<circle cx="18" cy="18" r="6" fill="#10141c" stroke-width="3"/>', meister: () => spokes(5, 4.5, 3, 10.5) + '<circle cx="18" cy="18" r="4" fill="#10141c" stroke-width="2"/><circle cx="18" cy="18" r="11.8" stroke-width="2.4" stroke-dasharray="1.2 1.9"/>',
   equip01: () => '<path fill="currentColor" stroke-width="0.5" d="M18 5l2.6 10.4L31 18l-10.4 2.6L18 31l-2.6-10.4L5 18l10.4-2.6z"/><circle cx="18" cy="18" r="3" fill="#10141c"/>', equip03: () => twins(8, 0.09, 1.1) + twins(8, -0.55, 0.8) + '<circle cx="18" cy="18" r="4" fill="#10141c" stroke-width="1.5"/>',
   equip40: () => spokes(4, 7, 3, 10.5) + '<circle cx="18" cy="18" r="11" stroke-width="2"/><circle cx="18" cy="18" r="3.5" fill="#10141c" stroke-width="1.5"/>', xr4: () => spokes(6, 4, 3, 9) + '<circle cx="18" cy="18" r="9.6" stroke-width="2"/><circle cx="18" cy="18" r="3.6" fill="#10141c" stroke-width="1.5"/>',
-  steel: () => '<circle cx="18" cy="18" r="9.5" stroke-width="4" stroke-dasharray="4.5 3"/><circle cx="18" cy="18" r="4" stroke-width="3"/>', bead: () => spokes(6, 3.5, 3, 11) + '<circle cx="18" cy="18" r="13" stroke-width="3" stroke-dasharray="2 2.1"/>', stock: () => '<circle cx="18" cy="18" r="3" fill="currentColor"/>' };
+  stock: () => '<circle cx="18" cy="18" r="3" fill="currentColor"/>' };
 const rim = id => drawing('0 0 36 36', `<g fill="none" stroke="currentColor"><circle cx="18" cy="18" r="16" stroke="#8a93a5" stroke-width="3"/><circle cx="18" cy="18" r="13.7"/>${RIMS[id]?.() || ''}</g>`);
 /** A choice as a row of pictures. options: { id: name }. */
 const pictures = (label, key, options, value, draw, pick) => el('div.pictures', { role: 'group', 'aria-label': label }, Object.entries(options).map(([id, name]) => el('button', { key: `${key}-${id}`, 'aria-pressed': id === value, onclick: () => pick(id) }, draw(id), el('span', {}, name))));
@@ -107,14 +107,14 @@ export function garagePage(game, redraw, view) {
       redraw();
     };
     const sold = () => { // the sizes its maker sells
-      const { fit, other: rest } = choices(style, now, axle, stock), has = listed(style, at, offset[axle]), name = s => rimName([0, 0, s.d, s.j], s.et), same = s => has && s.d === has.d && s.j === has.j && s.et === has.et;
+      const { fit, other: rest } = choices(style, now, axle, stock), has = [...fit, ...rest].find(s => s.d === at[2] && s.j === at[3] && s.et === offset[axle]), name = s => (s.spacer ? `${rimName([0, 0, s.d, s.j], s.et + s.spacer)}, ${s.spacer} mm spacer` : rimName([0, 0, s.d, s.j], s.et)), same = s => has && s.d === has.d && s.j === has.j && s.et === has.et;
       const option = s => el('option', { value: `${s.d} ${s.j} ${s.et}`, selected: same(s) }, name(s)), group = (label, list) => list.length > 0 && el('optgroup', { label }, list.map(option));
-      const list = el('select', { key: 'realSize', 'aria-label': `Sizes from ${MADE_BY[style]}`, onchange: () => { if (!list.value) return; const [d, j, et] = list.value.split(' ').map(Number); put({ ...sizes, [axle]: onRim(at, d, j) }, { et: { ...offset, [axle]: et } }); redraw(); } },
+      const list = el('select', { key: 'realSize', 'aria-label': `Sizes from ${MADE_BY[style]}`, onchange: () => { if (!list.value) return; const [d, j, et] = list.value.split(' ').map(Number); put({ ...sizes, [axle]: tireFor(now, axle, at, { d, j, et }, stock) }, { et: { ...offset, [axle]: et } }); redraw(); } },
         !has && el('option', { value: '', selected: true }, `${rimName(at, offset[axle])} (your own)`), group(`Drilled ${boltsOf(now)}, like this car`, fit), group(`Other bolt patterns, drilled ${boltsOf(now)} for you`, rest));
-      return el('div.field', {}, el('div.top', {}, el('b', {}, `Sizes ${MADE_BY[style]} makes`)), list, el('p', {}, has ? 'Rim diameter x width, and offset in mm. The tire is changed to fit.' : `${MADE_BY[style]} does not list this one. It is built the same way.`));
+      return el('div.field', {}, el('div.top', {}, el('b', {}, `Sizes ${MADE_BY[style]} makes`)), list, el('p', {}, has ? `Rim diameter x width, and offset in mm. The tire is changed to fit.${has.spacer ? ' None of them clears the suspension by itself, so they come with spacers.' : ' Only those that clear the brakes and the suspension.'}` : `${MADE_BY[style]} does not list this one. It is built the same way.`));
     };
     const outwards = () => { // the shape of a TE37 follows its offset
-      const { et, own } = on(axle), [min, max] = offsetsOn(now, axle, at[2], at[3], style), signed = v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '\u00b10');
+      const { et, own } = on(axle), [min, max] = offsetsOn(now, axle, at, style), signed = v => (v > 0 ? `+${v}` : v < 0 ? `\u2212${-v}` : '\u00b10');
       const kind = v => { if (!style.startsWith('te37') || style === 'te37g') return ''; const { face, rim, floor } = shapeOf(at[2], at[3], v, style); return face ? ` (face ${face} of 5)` : rim ? ` (deep rim ${rim})` : ` (hub ${Math.round(floor)} mm deep)`; };
       return slider({ label: 'Offset', key: 'wheelOffset', value: et, min, max, step: 1, show: v => `${signed(v)} mm${kind(v)}`, oninput: v => wear({ et: { ...offset, [axle]: v } }), onchange: redraw,
         help: `How far the wheel is bolted on outside its middle. Lower moves it out, by 1 mm each; this car's own is ${signed(own)}. ${style === 'te37' ? (at[2] < 16 ? 'The lower, the more concave the spokes.' : 'Low offsets make the spokes more concave, very low ones give the deep rim of the TE37V.') : 'The lower, the deeper the spokes lie in the rim.'}` });
@@ -130,7 +130,7 @@ export function garagePage(game, redraw, view) {
         lips.length > 1 && choice({ label: 'Lip', key: 'wheelLip', options: Object.fromEntries(lips.map(id => [id, LIPS[id]])), value: lip, onchange: v => wear(mine({ wLip: v }), true) }),
         !apart && where,
         made && sold(),
-        number(0, 'Section width', 'tyreWidth', 'How wide the tire is.', v => `${v} mm`),
+        number(0, 'Section width', 'tyreWidth', made ? 'How wide the tire is. Where a wider one would meet the suspension, the wheel moves out.' : 'How wide the tire is. Where a wider one would meet the suspension, a spacer moves the wheel out.', v => `${v} mm`),
         number(1, 'Sidewall ratio', 'tyreRatio', 'Height of the sidewall, as a share of the section width.', v => `${v}% (${Math.round(at[0] * v / 100)} mm)`),
         number(2, 'Rim diameter', 'rimSize', `The tire keeps its sidewall, so a larger rim makes the whole wheel taller. It starts at this car's own ${stock[axle][2]} in, smaller rims do not fit over its brakes.`, v => `${v} in`),
         number(3, 'Rim width', 'rimWidth', `A ${sizeName(at)} is made for rims ${least} to ${most} in wide. ${verdict}`, v => `${v} in`),

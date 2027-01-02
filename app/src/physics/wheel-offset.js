@@ -1,5 +1,6 @@
 // Offset of a wheel (ET, or inset: how far its mounting face lies outside its middle, mm), how each car's wheels are bolted on, and the shape a TE37 or TE37V has at each size. No three.js here.
 // From RAYS' own size tables, see docs/te37.md: half the width less offset less "hub clearance" is nearly the same for every wheel with the same face.
+import { STOCK, mounted, onRim } from './tyre-size.js';
 import { clamp } from './util.js';
 
 const HALF = 12.7; // mm: half an inch
@@ -55,20 +56,30 @@ export function offsets(d, j, style = 'te37') {
   return [Math.max(-50, Math.ceil(j * HALF + 12 - BOWL - SUNK[3] - 72)), Math.floor(top)];
 }
 
-/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm; brake: how far the calipers stand out past the face that the wheel sits on, mm, where they do (a test compares it with the models). Sources and guesses: docs/vehicle-specs.md. */
+/** How the wheels of a car are bolted on: et: offset of its own wheels, front and back, mm; lugs: nuts; pcd: the circle they are on, mm; brake: how far the calipers stand out past the face that the wheel sits on, mm, where they do (brake-room.test.js compares it with the models; the F1 car's are the arms of its suspension); inner: how much further in than its own tire's inner side another one may stand, mm, before it meets a strut, an arm or the wheel well at any steering angle and travel (measured by wheel-room.js; its test compares them). Sources and guesses: docs/vehicle-specs.md. */
 export const HUBS = {
-  mustang: { et: [25, 46], brake: [30, 16] }, ford_mustang_dark_horse_2024: { et: [24, 48], brake: [25, 0] }, ford_mustang_mach1_2021: { et: [40, 52], brake: [23, 16] }, ford_mustang_gtd_2025: { et: [30, 50], brake: [53, 52] }, ford_shelby_gt500_2020: { et: [32, 48], brake: [44, 42] }, ford_gt_2017: { et: [45, 40], brake: [46, 63] }, ford_gt40_1968: { et: [0, 0], brake: [11, 11] },
-  chevrolet_corvette_c8: { et: [52, 64], brake: [26, 34], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], brake: [34, 20], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], brake: [45, 7], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], lugs: 4 }, bmw_525i_e34_1990: { et: [20, 20], brake: [6, 6], pcd: 120 }, toyota_ae86_trueno_coupe_beams: { et: [-3, -3], lugs: 4 }, nissan_silvia_s13_1992: { et: [45, 45], brake: [8, 8], lugs: 4 },
-  f150_raptor_r: { et: [30, 30], brake: [0, 28], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30] },
+  mustang: { et: [25, 46], inner: [11, 49], brake: [30, 16] }, ford_mustang_dark_horse_2024: { et: [24, 48], inner: [1, 52], brake: [25, 0] }, ford_mustang_mach1_2021: { et: [40, 52], inner: [7, 75], brake: [23, 16] }, ford_mustang_gtd_2025: { et: [30, 50], inner: [15, 74], brake: [53, 52] }, ford_shelby_gt500_2020: { et: [32, 48], inner: [3, 13], brake: [44, 42] }, ford_gt_2017: { et: [45, 40], inner: [7, 12], brake: [46, 63] }, ford_gt40_1968: { et: [0, 0], inner: [12, 14], brake: [11, 11] },
+  chevrolet_corvette_c8: { et: [52, 64], inner: [10, 37], brake: [26, 34], pcd: 120 }, porsche_911_gt3rs_992_2023: { et: [45, 31], inner: [28, 54], brake: [34, 20], pcd: 130 }, porsche_911_turbo_s_2021: { et: [41, 67], inner: [7, 20], brake: [45, 7], pcd: 130 }, toyota_ae86_trueno: { et: [18, 18], inner: [0, 27], lugs: 4 }, bmw_525i_e34_1990: { et: [20, 20], inner: [3, 26], brake: [6, 6], pcd: 120 }, toyota_ae86_trueno_coupe_beams: { et: [-3, -3], inner: [0, 15], lugs: 4 }, nissan_silvia_s13_1992: { et: [45, 45], inner: [5, 200], brake: [8, 8], lugs: 4 },
+  f150_raptor_r: { et: [30, 30], inner: [5, 40], brake: [0, 28], lugs: 6, pcd: 135 }, ford_bronco_4dr_2022: { et: [30, 30], inner: [5, 21], lugs: 6, pcd: 139.7 }, redbull_rb22_2026: { et: [30, 30], inner: [11, 14], brake: [29, 79] },
 };
 export const USUAL = { et: [35, 35], lugs: 5, pcd: 114.3 };
-const SPOKE = 23; // mm: what a spoke needs between a caliper and the edge of the rim
-/** The largest offset at which a car's caliper still leaves room for spokes, mm. */
-export const clearing = (id, axle, j) => j * HALF + 12 - SPOKE - ((Object.hasOwn(HUBS, id) && HUBS[id].brake?.[axle === 'front' ? 0 : 1]) || 0);
+const SPOKE = 23, DEEP = 57; // mm: what a spoke needs between a caliper and the edge of the rim; DEEP: the same for a TE37 in 14 and 15 inches, whose spokes run down to a deep hub
+/** The largest offset at which a car's caliper still leaves room for spokes, mm. d and style: of the wheel, where they are known. */
+export function clearing(id, axle, j, d = SMALL, style) { const brake = known(HUBS, id)?.brake?.[end(axle)] || 0; return j * HALF + 12 - (brake && small(d, style) ? DEEP : SPOKE) - brake; }
+const end = axle => (axle === 'front' ? 0 : 1), known = (from, id) => (Object.hasOwn(from, id) ? from[id] : undefined);
+/** How much room there is beside a car's own tire on its inner side, mm; Infinity where nobody measured it, as on the player's own cars. */
+const beside = (id, axle) => known(HUBS, id)?.inner?.[end(axle)] ?? Infinity;
+/** The largest offset at which a tire still clears struts, arms and the inner wheel well of a car, mm. A wider tire needs a lower one. size: as in tyre-size.js; without a tire, { 0, 0, d, j }, the one the car would get for that rim. */
+export function inside(id, axle, size) {
+  const own = known(STOCK, id)?.[axle], room = beside(id, axle);
+  return own && room < Infinity ? HUBS[id].et[end(axle)] + room + Math.floor((mounted(own) - mounted(size[0] ? size : onRim(own, size[2], size[3]))) / 2) : Infinity;
+}
+/** How far out a wheel without an offset of its own (the car's own) has to stand, as with a spacer, for a wider tire to clear the same things, mm. */
+export const spacer = (id, axle, size) => Math.max(0, (known(HUBS, id)?.et[end(axle)] ?? 0) - inside(id, axle, size));
 /** The smallest and largest offset of a wheel on a car. */
-export function offsetsOn(id, axle, d, j, style) { const [low, high] = offsets(d, j, style); return [low, Math.max(low, Math.min(high, Math.floor(clearing(id, axle, j))))]; }
-/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. */
-export function mounting(id, axle, [, , d, j], wanted, style) {
-  const hub = { ...USUAL, ...(Object.hasOwn(HUBS, id) ? HUBS[id] : undefined) }, own = hub.et[axle === 'front' ? 0 : 1], et = clamp(wanted?.[axle] ?? (small(d, style) ? 0 : own), ...offsetsOn(id, axle, d, j, style));
+export function offsetsOn(id, axle, size, style) { const [low, high] = offsets(size[2], size[3], style); return [low, Math.max(low, Math.min(high, Math.floor(clearing(id, axle, size[3], size[2], style)), inside(id, axle, size)))]; }
+/** A wheel of the player's choice on a car: { et: its offset, out: how far it stands further out than the car's own, both mm, lugs, pcd }. id: of the car. axle: front or back. size: as in tyre-size.js. wanted: { front, back } from the look, or nothing for the car's own offset, or for 0 on a small TE37. style: one of REAL_WHEELS. An offset that does not fit, as from an older save, becomes the nearest that does. */
+export function mounting(id, axle, size, wanted, style) {
+  const hub = { ...USUAL, ...known(HUBS, id) }, own = hub.et[end(axle)], et = clamp(wanted?.[axle] ?? (small(size[2], style) ? 0 : own), ...offsetsOn(id, axle, size, style));
   return { et, own, out: own - et, lugs: hub.lugs, pcd: hub.pcd };
 }

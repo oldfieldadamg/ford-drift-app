@@ -16,8 +16,9 @@ export function sanitizeLook(o){
  o=o&&typeof o==='object'?o:{};const r={};
  if(STRIPES[o.stripe])r.stripe=o.stripe;if(/^#[0-9a-f]{6}$/i.test(o.sCol||''))r.sCol=o.sCol.toLowerCase();
  if(isFinite(+o.sW)&&o.sW!=null)r.sW=clamp(+o.sW,0.5,1.8);if(o.pin!=null)r.pin=!!o.pin;
- if(WSTYLES[o.wStyle])r.wStyle=o.wStyle;if(WFINS[o.wFin])r.wFin=o.wFin;if(LIPS[o.wLip])r.wLip=o.wLip;
- if(Object.hasOwn(WSTYLES,o.wStyleR)){r.wStyleR=o.wStyleR;if(WFINS[o.wFinR])r.wFinR=o.wFinR;if(LIPS[o.wLipR])r.wLipR=o.wLipR;} // the rear wheels, when they are others
+ const wheel=s=>Object.hasOwn(WSTYLES,s)?s:'stock';if(o.wStyle)r.wStyle=wheel(o.wStyle); // a wheel that the game no longer has: the car's own, in the sizes that were chosen
+ if(WFINS[o.wFin])r.wFin=o.wFin;if(LIPS[o.wLip])r.wLip=o.wLip;
+ if(o.wStyleR&&(Object.hasOwn(WSTYLES,o.wStyleR)||wheel(o.wStyle)!=='stock')){r.wStyleR=wheel(o.wStyleR);if(WFINS[o.wFinR])r.wFinR=o.wFinR;if(LIPS[o.wLipR])r.wLipR=o.wLipR;} // the rear wheels, when they are others
  if(o.rim!=null&&isFinite(+o.rim))r.rim=clamp(+o.rim,14,26);if(o.side!=null&&isFinite(+o.side))r.side=clamp(+o.side,2,9);
  if(isFinite(+o.wWid)&&o.wWid!=null)r.wWid=clamp(+o.wWid,0.7,1.6);if(TYRES[o.tyre])r.tyre=o.tyre;
  const fit=cleanFit(o.fit);if(fit)r.fit=fit;

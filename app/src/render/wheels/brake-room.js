@@ -10,7 +10,7 @@ const BINS = 64, NONE = -999, CONE = 0.7; // CONE: how steeply the back of a spo
 
 /**
  * How far outwards a brake reaches at each radius: a list in steps of STEP mm, from the wheel's middle, outside positive; NONE where there is nothing.
- * model: { meta, buffer }. i: number of the wheel. unit: game units in a mm. middle: of its tyre, as from tyreIn(). inBody: the calipers are part of the body.
+ * model: { meta, buffer }. i: number of the wheel. unit: game units in a mm. middle: of its tyre, as from tyreIn(): in game units. inBody: the calipers are part of the body.
  */
 export function reachOf({ meta, buffer }, i, unit, middle = 0, inBody = false) {
   const out = new Array(BINS).fill(NONE), part = meta.parts.find(p => p.name === (inBody ? 'body' : `cal${i}`)), wheel = meta.wheels[i], side = wheel.z < 0 ? -1 : 1, from = inBody ? [wheel.x, wheel.y, wheel.z] : [0, 0, 0];
@@ -32,6 +32,9 @@ export function reachOf({ meta, buffer }, i, unit, middle = 0, inBody = false) {
 
 /** The larger of two. */
 export const both = (a, b) => Object.assign(a.map((v, k) => Math.max(v, b[k])), { arms: a.arms || b.arms });
+
+/** The same for both wheels of an axle, 'front' or 'back'. middles: of the tyre of each wheel of the model, as from tyreIn(), or nothing. Car and tests ask here, so that both mean the same. */
+export const reachOn = (model, axle, unit, middles = []) => model.meta.wheels.flatMap((w, i) => (w.spare || (w.x > 0 ? 'front' : 'back') !== axle ? [] : [reachOf(model, i, unit, middles[i] || 0, IN_BODY.includes(model.id))])).reduce(both);
 
 /** What a wheel may take up: r => how deep behind the edge of its rim it may reach there, mm, or Infinity. reach: from reachOf(). edge: see kit.js. out: how far the wheel stands further out than the car's own. scale: how large the caliper is drawn. */
 export function roomIn(reach, { edge, out = 0, scale = 1 }) {

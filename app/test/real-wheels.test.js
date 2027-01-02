@@ -36,7 +36,7 @@ test('a car gets a size that is really made, never below its own rims, with a ty
     if (!on) continue;
     const { fit: size, et } = on, [least, most] = stretches(size), text = `${name}: ${size} ${et}`;
     if (style === 'te37' && stock[axle][2] < 16) assert.deepEqual([size[3], et], [7, 0], text); // what Adam asked for
-    else assert.ok(listed(style, size, et), text);
+    else assert.ok(all.some(s => s.d === size[2] && s.j === size[3] && s.et === et && listed(style, size, et + s.spacer)), text); // with its spacer
     assert.ok(size[3] >= least && size[3] <= most, text);
     assert.deepEqual(sizesOf(id, [], { fit: { ...stock, [axle]: size } }).now[axle], cleanSize(size), text);
   }
@@ -94,4 +94,15 @@ test('letters stand up from the sidewall, and the plain rubber stays as it is', 
   let sum = 0;
   for (let col = 1000; col < 2000; col++) sum += p[at(col, 120, 1)] / 1000;
   assert.ok(Math.abs(sum - 128) < 1, `level: ${sum}`);
+});
+
+test('a save with one of our own old styles (Adam, Jan 1: "remove the original wheels we did") comes back on the car\'s own wheels, in its sizes', () => {
+  const fit = { front: [245, 35, 20, 8.5], back: [325, 30, 20, 11.5] };
+  for (const old of ['five', 'ten', 'mesh', 'dish', 'fan', 'steel', 'bead']) {
+    assert.ok(!WSTYLES[old], old);
+    assert.deepEqual(sanitizeLook({ wStyle: old, fit }), { wStyle: 'stock', fit });
+    assert.deepEqual(sanitizeLook({ wStyle: old, wStyleR: old, fit }), { wStyle: 'stock', fit }, 'nothing that differs is left');
+    assert.deepEqual(sanitizeLook({ wStyle: 'te37', wStyleR: old }), { wStyle: 'te37', wStyleR: 'stock' }, 'the front keeps its real ones');
+    assert.deepEqual(sanitizeLook({ wStyle: old, wStyleR: 'te37' }), { wStyle: 'stock', wStyleR: 'te37' });
+  }
 });
