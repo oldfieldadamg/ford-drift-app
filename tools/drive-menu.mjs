@@ -102,6 +102,7 @@ async function sizes({ newPage, origin, check, shots }) {
     await look('grid');
     await go('page-garage');
     await page.waitForSelector(press('part-cars'), WAIT);
+    await calm(page); // the page slides in
     await look('cars');
     await go('part-paint');
     await calm(page);
