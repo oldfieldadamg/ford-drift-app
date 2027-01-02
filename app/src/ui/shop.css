@@ -43,6 +43,7 @@
 #menu.telling .figures { grid-template-columns: minmax(0, 1fr); }
 #menu.telling .figures span { color: var(--pale); }
 @media (orientation: portrait) { #menu.telling .facts { left: 24px; } }
+@media (orientation: portrait) and (max-height: 600px) { #menu .told .from { display: none; } } /* no room for where the figures are from */
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px; }
 .page .part { display: grid; align-content: space-between; justify-items: start; gap: 2px; min-height: 76px; padding: 8px 12px; text-align: start; letter-spacing: 0; line-height: 1.25; }
 .part b { font-size: 14px; }
@@ -50,6 +51,7 @@
 .part span { font-size: 13px; color: #ffc83d; }
 .page .part[aria-pressed=true] span { color: #ffe9a3; }
 .page .part.on span { color: #8ff0a8; }
+.page .part.on[aria-pressed=true] span { color: #c4f8d2; }
 .figures { display: grid; gap: 2px 24px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin: 8px 0; font-variant-numeric: tabular-nums; }
 .figures > div { display: grid; grid-template-columns: 1fr auto 64px; align-items: baseline; gap: 8px; }
 .figures span { font-size: 12px; font-weight: 700; color: var(--soft); }

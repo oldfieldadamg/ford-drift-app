@@ -1,10 +1,10 @@
-// The garage's menu on an upright phone: a sheet along the bottom edge, as high as what is in it, at most 40% of the screen. The bar on its upper edge pulls it higher, or down again; a tap on the bar does the same.
+// The garage's menu on an upright phone: a sheet along the bottom edge, as high as what is in it, at most 40% of the screen, less on a short one, where the car's figures need the room. The bar on its upper edge pulls it higher, or down again; a tap on the bar does the same.
 import { el } from './dom.js';
 
-const USUAL = 0.4, MOST = 0.68, LEAST = 92, MS = 340; // shares of the screen's height; px: a row of cars
+const usual = screen => (screen < 600 ? 0.36 : 0.4), MOST = 0.68, LEAST = 92, MS = 340; // shares of the screen's height; px: a row of cars
 
 /** How high the list is, in px. content: all of it. pulled: the height the player pulled it to, or 0. */
-export const lane = ({ screen, content, pulled, row }) => (row ? LEAST : Math.round(Math.min(Math.max(content, LEAST), pulled ? Math.min(pulled, screen * MOST) : screen * USUAL)));
+export const lane = ({ screen, content, pulled, row }) => (row ? LEAST : Math.round(Math.min(Math.max(content, LEAST), pulled ? Math.min(pulled, screen * MOST) : screen * usual(screen))));
 
 /** root: #menu, page: the page in it. on(): the sheet is there. redraw(): after it was pulled, because cars then stand in a grid. */
 export function createSheet(root, page, on, redraw) {
@@ -34,7 +34,7 @@ export function createSheet(root, page, on, redraw) {
     held = undefined;
     root.classList.remove('pulling');
     if (!dragged) return;
-    pulled = Math.abs(high - from) < 6 ? pulled : high > from || high > innerHeight * USUAL ? high : 0; // pulled down to less than usual: as at first
+    pulled = Math.abs(high - from) < 6 ? pulled : high > from || high > innerHeight * usual(innerHeight) ? high : 0; // pulled down to less than usual: as at first
     redraw();
     setTimeout(() => { dragged = false; }); // the click that ends a pull presses nothing
   });

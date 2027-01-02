@@ -126,6 +126,7 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
   #menu.strip .parts button { text-shadow: none; }
   #menu.strip .grab { display: block; }
   #menu.strip.tall :is(.facts, .lift) { display: none; }
+  #menu.strip .lift { bottom: 28px; } /* clear of the bar */
 }
 @media (orientation: landscape) {
   #menu.strip.list { --wide: clamp(330px, 46vw, 390px); }

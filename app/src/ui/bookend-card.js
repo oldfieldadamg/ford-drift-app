@@ -8,7 +8,7 @@ const PLACES = {
   suzuka: 'Mie, Japan', spa: 'Stavelot, Belgium', nurb: 'N\u00fcrburg, Germany', brands: 'Kent, England', zandvoort: 'North Holland, Netherlands', rbring: 'Styria, Austria', tsukuba: 'Ibaraki, Japan', laguna: 'California, USA', roadatlanta: 'Georgia, USA', lydden: 'Kent, England',
   mcentral: 'Detroit, Michigan', mctoday: 'Detroit, Michigan', burnyard: 'Irwindale, California', irwindale: 'Irwindale, California', m1concourse: 'Pontiac, Michigan', ebisukita: 'Fukushima, Japan', ebisunishi: 'Fukushima, Japan', ebisuminami: 'Fukushima, Japan', motorland: 'Aomori, Japan', haruna: 'Gunma, Japan', irohadown: 'Tochigi, Japan', irohaup: 'Tochigi, Japan', motorlandsp: 'Aomori, Japan', ddc: 'Dearborn, Michigan', usair: 'Shawano, Wisconsin', grange: 'Apple Valley, California', woodward: 'Royal Oak, Michigan',
 };
-const NAMES = { start: 'Start', tune: 'Setup', next: 'Next track', retry: 'Again', more: 'More' };
+const NAMES = { start: 'Start', tune: 'Tuning', next: 'Next track', retry: 'Again', more: 'More' };
 
 /** onPress(name): start, tune, next, retry or more. */
 export function createCard(body, onPress) {
