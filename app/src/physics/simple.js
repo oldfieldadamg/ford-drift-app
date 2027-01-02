@@ -22,7 +22,7 @@ export function simple(tuning) {
   const sliders = Object.fromEntries(tuning.sliders().map(s => [s.def.k, s])), shut = tuning.shut();
   return FIVE.map(({ ways, ...about }) => {
     const way = ways.find(w => Object.keys(w).every(k => sliders[k])), opens = shut.find(p => Object.keys(ways[0]).some(k => p.opens.includes(k)));
-    if (!way && about.id === 'power' && tuning.diff) return { ...about, value: 0, note: `${tuning.diff.value === 'locked' ? 'The differential is locked' : 'The car has its own differential'}. Pick another type of differential to set this.` };
+    if (!way && about.id === 'power' && tuning.diff) return { ...about, value: 0, note: `${tuning.diff.value === 'locked' ? 'The differential is locked' : 'The car has its own differential'}. Pick another type of differential under All to set this.` };
     if (!way) return opens && { ...about, value: 0, needs: opens };
     const keys = Object.entries(way), value = Math.round(keys.reduce((sum, [k, sign]) => sum + placeOf(sliders[k]) * sign, 0) / keys.length) || 0;
     return {

@@ -1,6 +1,6 @@
 # The tuner shop
 
-GARAGE, SHOP, SETUP and the Workshop show the car in a tuner shop; DRIVE, the start screen and runs show it on its track.
+GARAGE and the Workshop show the car in a tuner shop; DRIVE, the start screen and runs show it on its track.
 
 | Part | File |
 |---|---|
@@ -28,7 +28,7 @@ So no shader takes the power of what could be below 0 (`app/test/shader-numbers.
 
 ## The lift under the car
 
-A double scissor lift, set into the floor: while it is down nothing stands before the car. SHOP raises the car by itself for Chassis and Drivetrain, because those parts sit under it; the button in the corner beside the car does it on every page in the shop, and has the last word until another kind of parts is opened. SETUP leaves the car on the floor, because there one wants to see its ride height.
+A double scissor lift, set into the floor: while it is down nothing stands before the car. Parts raises the car by itself for Suspension and Drivetrain, because those parts sit under it; the button in the corner beside the car does it on every page in the shop, and has the last word until another kind of parts is opened. Tuning leaves the car on the floor, because there one wants to see its ride height.
 
 | | Here | Real one |
 |---|---|---|

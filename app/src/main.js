@@ -314,7 +314,7 @@ async function start() {
     async toPad() { const data = await loadTrack(PARKED); sim = newSim(sim.save, data); onPad(); sim.leave(); },
   };
   const building = createBuilding(at('builder'), parts), crafting = createCrafting(parts), online = createConnecting(parts);
-  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); } },
+  const live = createLiveTuning(at('live'), { get sim() { return sim; }, dressed() { stage.dress(sim); draw(1, 0, performance.now() / 1000); }, set: (...what) => game.set(...what) },
     { hud, seat: seating, waits: () => paused && !panel.open && !menu.open, go: () => pause(false), thumbs: () => touch.on && at('touch') });
 
   function failed(e) {
@@ -452,7 +452,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!paused && sim.mode === 'play') pause(true); replay.pause(); unsaved ||= behind; flush(); } }); // phones may close the page without another word
 
   const pose = {}, showroom = createShowroom(menu.area, still);
-  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get part() { return menu.part; }, get item() { return menu.item; }, get wears() { return menu.wears; }, button: liftButton(menu.area), screen }, calm);
+  const shopping = createShopping({ get sim() { return sim; }, stage, showroom, get page() { return menu.page; }, get inside() { return menu.inside; }, get part() { return menu.part; }, get item() { return menu.item; }, get wears() { return menu.wears; }, button: liftButton(menu.area), screen }, calm);
   function draw(blend, dt, time) {
     shopping.leave();
     const { state, params, save } = sim;

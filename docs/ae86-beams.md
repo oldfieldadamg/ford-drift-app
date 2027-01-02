@@ -38,4 +38,4 @@ Gauges: `cockpit/gauge-beams.js`, drawn after the file's own cluster: tachometer
 
 No ABS, no traction or stability control, as in the hatch.
 
-Parts in the SHOP and their sources: `docs/parts.md`. Sound: `docs/engine-sound.md`.
+Parts and their sources: `docs/parts.md`. Sound: `docs/engine-sound.md`.

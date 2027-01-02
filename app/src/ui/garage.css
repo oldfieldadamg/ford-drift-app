@@ -30,8 +30,13 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 .strip .facts > span { font-size: 13px; }
 .strip .facts .figure { display: none; }
 #menu.strip .page { inset: auto 0 calc(var(--base) + var(--foot)); padding: 0; overflow: visible; }
-#menu.strip .parts { position: static; margin: 0 var(--right) 4px var(--left); padding: 0; border: 0; background: none; }
-#menu.strip .parts button { border-width: 0 0 3px; border-radius: 0; background: none; color: var(--pale); text-shadow: 0 1px 3px #000; }
+.grab { display: none; }
+.page .grab { box-sizing: border-box; width: 100%; height: 44px; margin: -20px 0 -2px; padding: 28px 0 0; border: 0; background: none; touch-action: none; cursor: ns-resize; }
+.strip .grab { pointer-events: auto; }
+.grab::before { content: ''; display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--pale); opacity: .75; }
+.lane.gone { position: absolute; margin: 0; pointer-events: none; }
+#menu.strip .parts { position: static; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; margin: 0 var(--right) 4px var(--left); padding: 0; border: 0; background: none; }
+#menu.strip .parts button { min-width: 44px; border-width: 0 0 3px; border-radius: 0; background: none; color: var(--pale); text-shadow: 0 1px 3px #000; }
 #menu.strip .parts button[aria-pressed=true] { border-color: var(--lit); color: #fff; }
 .strip .lane { display: flex; align-items: center; gap: 14px; height: var(--lane); padding: 0 var(--right) 0 var(--left); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
 .strip .lane > * { flex: none; margin: 0; }
@@ -71,7 +76,8 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 @media (max-height: 350px) and (orientation: landscape) { .strip .facts .figure { display: none; } }
 @media (orientation: portrait) {
   #menu.strip { --foot: 62px; }
-  #menu.strip .view { grid-area: 1 / 1; margin: calc(env(safe-area-inset-top) + 100px) 0 calc(var(--base) + 214px); }
+  #menu.strip .view { grid-area: 1 / 1; margin: calc(env(safe-area-inset-top) + 100px) 0 calc(var(--base) + var(--foot) + var(--lane) + 76px); transition: margin .34s cubic-bezier(.2, .8, .2, 1); }
+  #menu.pulling .view { transition: none; }
   #menu.strip nav button { flex: 1 0 auto; }
   #menu.strip footer { inset: auto var(--right) var(--base) var(--left); }
   #menu.strip footer .buttons { flex: 1; }
@@ -87,6 +93,10 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 .list .lane .note { font-size: 12px; line-height: 1.35; color: var(--pale); }
 .list .lane .pictures { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; touch-action: pan-x pan-y; margin: 4px calc(-1 * var(--right)) 4px calc(-1 * var(--left)); padding: 0 var(--right) 0 var(--left); }
 .list .lane .pictures button { flex: none; }
+.strip.list .lane .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.strip.list .lane .tools { width: auto; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.strip.list .lane .box { display: block; }
+.strip.list .lane .box p { width: auto; }
 .list .lane .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .list .lane .field { padding: 0; }
 .list .lane .field.asks .top { min-height: 44px; } /* room for a thumb on the "?" */
@@ -109,8 +119,14 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
 #menu.strip.list .lane .buttons button { max-width: none; }
 
 @media (orientation: portrait) {
-  #menu.strip.list .page { bottom: 0; padding: 4px 0 calc(var(--base) + var(--foot)); background: linear-gradient(transparent, var(--panel) 30px); }
-  #menu.strip.list .view { margin-bottom: calc(var(--base) + var(--foot) + var(--lane) + 44px); }
+  /* The sheet: sheet.js says how high its list is, and pulls it by the bar on its edge. */
+  #menu.strip .page { bottom: 0; padding: 0 0 calc(var(--base) + var(--foot)); border-radius: 16px 16px 0 0; background: var(--flair) 0 0 / cover, linear-gradient(rgb(var(--ink)/.9), rgb(var(--ink)/.9)); }
+  #menu.strip .side { background: linear-gradient(rgb(var(--ink)/.55), transparent 90px); }
+  #menu.strip .parts { margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+  #menu.strip .parts button { text-shadow: none; }
+  #menu.strip .grab { display: block; }
+  #menu.strip.tall :is(.facts, .lift) { display: none; }
+  #menu.strip .lift { bottom: 28px; } /* clear of the bar */
 }
 @media (orientation: landscape) {
   #menu.strip.list { --wide: clamp(330px, 46vw, 390px); }
@@ -120,6 +136,7 @@ body:has(#menu.strip:not([hidden])) .songcard { display: none; }
   .list .lane .pictures { margin-left: -16px; padding-left: 16px; }
   #menu.strip.list footer { inset: auto auto var(--base) var(--left); }
   #menu.strip.list .what { right: auto; left: 0; }
+  #menu.strip.list footer:has([data-key=act-other]:not([hidden])) { width: 318px; }
   #menu.strip.list .side:has(.page.shop) header { inset: auto auto calc(var(--base) + 12px) calc(var(--left) + 228px); }
   #menu.strip.list .told.shopped { width: calc(100vw - var(--wide) - var(--left) - var(--right) - 16px); }
   #menu.strip.list .view { margin: 46px calc(var(--wide) + var(--right)) calc(var(--base) + 40px) 0; }

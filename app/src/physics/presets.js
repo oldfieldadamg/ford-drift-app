@@ -23,7 +23,7 @@ function v26Starter(car){ // the drive modes a car comes with: Off-road for truc
   t:{offroad:cl('offroad',Math.max(b.offroad+0.35,0.6)),grip:cl('grip',b.grip*0.92),oversteer:cl('oversteer',b.oversteer*1.1),stability:0,awdF:cl('awdF',40),soft:cl('soft',s0+0.15)}});
  L.push({n:'Dirt',s:1,ty:'rally',d:'Gravel and packed dirt: rally tires, soft suspension, '+(off?'':'lifted 60 mm, ')+'stability control off.'+(off?'':' An off-roader is still quicker on rough ground.'),
   t:{offroad:cl('offroad',Math.max(b.offroad+0.3,0.55)),grip:cl('grip',b.grip*0.95),oversteer:cl('oversteer',b.oversteer*1.1),stability:0,...(off?{}:{ride:60}),soft:cl('soft',s0+(off?0.1:0.3)),awdF:cl('awdF',40)}});
- L.push({n:'Grip',s:1,ty:soldOn(car),d:'The car as it comes, with the cornering and braking measured in road tests. Tires and other parts from the SHOP change that.',t:{}});
+ L.push({n:'Grip',s:1,ty:soldOn(car),d:'The car as it comes, with the cornering and braking measured in road tests. Tires and other parts change that.',t:{}});
  return v48NoKit(car)?L.filter(p=>p.n==='Grip'):L;
 }
 export function v26ApplyPreset(sim,car,p){ // v38Use() is the way in: it also keeps the player's own tune

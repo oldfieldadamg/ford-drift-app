@@ -1,36 +1,35 @@
 // The tray with the tuning controls during a run (T, or LIVE TUNING in the pause menu). The run waits while it is open.
 import { button, el } from './dom.js';
 import { seatPage } from './seat-page.js';
-import { GROUPS, groupsOf, tuningPage } from './tuning-door.js';
+import { hush } from './say.js';
+import { tuningPage, tuningView } from './tuning-door.js';
 
 /**
  * root: #live in index.html. run: { hud, seat: from src/seating.js, waits(): the run waits only for this tray, go(): drive on, thumbs(): #touch, if the phone controls are on }.
  */
 export function createLiveTuning(root, game, run) {
   const body = el('div.page.tuning'), close = button('DRIVE', { key: 'live-close', onclick: () => toggle(false) }, 'main');
-  const go = id => () => { group = id; redraw(true); }, tabs = Object.entries(GROUPS).map(([id, name]) => el('button', { key: `live-${id}`, onclick: go(id) }, name)), view = button('VIEW', { key: 'live-view', title: 'The view from the driver\u2019s seat', onclick: () => go(group === 'view' ? 'simple' : 'view')() });
-  const tunes = button('SETUP', { key: 'live-back', onclick: go('simple') }); // from the bar of the cockpit camera back to all of the tray
-  let group = 'simple', asked = false; // asked: the note about the controls is on the screen
+  const go = id => () => { group = id; redraw(true); }, list = tuningView(), view = button('VIEW', { key: 'live-view', title: 'The view from the driver\u2019s seat', onclick: () => go(group === 'view' ? 'tuning' : 'view')() });
+  const tunes = button('TUNING', { key: 'live-back', onclick: go('tuning') }); // from the bar of the cockpit camera back to all of the tray
+  let group = 'tuning', asked = false; // asked: the note about the controls is on the screen
   close.dataset.first = '';
-  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), el('span', {}, 'The run is paused'), view), el('nav', { 'aria-label': 'What to tune' }, tabs), body, el('footer', {}, tunes, close));
-  /** fresh: another group, so from the top. */
+  root.append(el('header', {}, el('b', {}, 'LIVE TUNING'), el('span', {}, 'The run is paused'), view), body, el('footer', {}, tunes, close));
+  /** fresh: another page, so from the top. */
   function redraw(fresh = false) {
     const y = body.scrollTop, focus = root.contains(document.activeElement) && document.activeElement.dataset.key;
-    const here = groupsOf(game); // an old car has no driver aids
-    if (GROUPS[group] && !here[group]) group = 'simple';
-    tabs.forEach((t, i) => { const id = Object.keys(GROUPS)[i]; t.hidden = !here[id]; t.setAttribute('aria-current', id === group ? 'true' : 'false'); });
     view.setAttribute('aria-pressed', String(group === 'view'));
     root.classList.toggle('viewing', group === 'view' && run.seat.cockpit); // then it is a thin bar, and the rest makes room for the picture (menu.css)
-    body.replaceChildren(...(group === 'view' ? seatPage(run.seat, () => redraw()) : tuningPage(game, () => redraw(), group)));
+    body.replaceChildren(...(group === 'view' ? seatPage(run.seat, () => redraw()) : tuningPage(game, redraw, list, true)));
     body.scrollTop = fresh === true ? 0 : y;
     if (focus) root.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
   function answered() { if (asked) { asked = false; run.hud.note({ text: '', secs: 0 }); } }
-  /** at: the group to open with. */
+  /** at: 'tuning' or 'view', the seat. */
   function toggle(on = root.hidden, at = group) {
     answered(); // a key or a gamepad can go on too
     if (on === !root.hidden) return;
     root.hidden = !on;
+    hush();
     if (on) { group = at; redraw(true); return; }
     document.activeElement?.blur(); // the arrow keys drive again
     if (run.waits()) hold();

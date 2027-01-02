@@ -8,7 +8,7 @@ A car drives as a drift car
 
 1. in the Drift game type, tandem and Practice with Drift handling included, whatever drive mode or tune it has;
 2. with the Drift drive mode, or a tune made from it, in a time trial, race, cruise or practice;
-3. with any other drive mode or tune whose switch "Angle kit" (SETUP, Mode) is on.
+3. with any other drive mode or tune whose switch "Angle kit" (GARAGE, Tuning, Tune) is on.
 
 Then all of this is so, and otherwise none of it:
 
@@ -16,7 +16,7 @@ Then all of this is so, and otherwise none of it:
 |---|---|---|
 | tires, steering and counter-steer help | `tyres-sim.js` | `road.js` |
 | most angle of the front wheels | 65 degrees | 35, or what the car's turning circle needs |
-| Ackermann, with the kit | the player's slider in degrees (SETUP, Tires), 0 to start with: both wheels turn alike | the car's own from the factory, no slider |
+| Ackermann, with the kit | the player's slider in degrees (GARAGE, Tuning), 0 to start with: both wheels turn alike | the car's own from the factory, no slider |
 | differential until the player sets one | welded | the car's own |
 | launch | on spinning drift tires | the road test's |
 | steering at speed | the whole lock | less the faster it goes |

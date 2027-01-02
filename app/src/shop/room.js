@@ -1,4 +1,4 @@
-// The tuner shop behind GARAGE, SHOP and SETUP: one shape with its light worked out beforehand (tools/shop.py). Loaded when one of those pages is opened (src/shopping.js).
+// The tuner shop behind GARAGE: one shape with its light worked out beforehand (tools/shop.py). Loaded when it is opened (src/shopping.js).
 // The room stands around the car, which is at 0, 0 and looks along +X. Its floor mirrors the lamps, the walls and the car.
 import { BufferAttribute, BufferGeometry, CubeCamera, DirectionalLight, FogExp2, HalfFloatType, HemisphereLight, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from 'three';
 import about from '../../data/shop.json';

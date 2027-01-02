@@ -12,7 +12,7 @@ function fromDrift(sim, car) {
   const key = sim.save.tuneTag?.[car.id] || 'mine', list = sim.save.presets?.[car.id];
   return (key[0] === 'u' && Array.isArray(list) ? list.find(p => `u:${p.n}` === key)?.from : key) === 's:Drift';
 }
-/** Does the car have the drift angle kit? The switch in SETUP says so (angle in the tune, 1 or 0). Until the player touches it: always in the Drift game type, but for formula cars, which have no Drift drive mode, and with that drive mode or a tune made from it. The other car of a tandem run keeps its own. */
+/** Does the car have the drift angle kit? The switch under GARAGE, Tuning, Tune says so (angle in the tune, 1 or 0). Until the player touches it: always in the Drift game type, but for formula cars, which have no Drift drive mode, and with that drive mode or a tune made from it. The other car of a tandem run keeps its own. */
 export function angleOn(sim, c = running(sim)) {
   const drift = gameType(sim, c) === 'drift';
   if (c?.second) return drift;

@@ -1,4 +1,4 @@
-// The treads of the tyres from the SHOP, each drawn by hand after photos of a real tyre, without its names: a mud-terrain (BFGoodrich Mud-Terrain T/A KM3), a very sporty road tyre (Bridgestone Potenza RE-71RS) and a track-day tyre (Yokohama ADVAN A055).
+// The treads of the tyres that are parts, each drawn by hand after photos of a real tyre, without its names: a mud-terrain (BFGoodrich Mud-Terrain T/A KM3), a very sporty road tyre (Bridgestone Potenza RE-71RS) and a track-day tyre (Yokohama ADVAN A055).
 // Loaded when a car wears one. What the numbers mean stands in tread.js, what was measured and what is our own choice in docs/tyres.md.
 import { addTreads } from './tread.js';
 

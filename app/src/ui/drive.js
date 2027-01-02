@@ -134,7 +134,7 @@ export function drivePage(game, redraw, view) {
       choice({ label: 'Start at', key: 'park-start', options: PLACES.map(p => [p.id, p.name]), value: save.parkStart || 'camp', onchange: v => { save.parkStart = v; game.changed(); redraw(); } }),
       el('p.note', {}, 'Trails and laps are timed by themselves. START ELSEWHERE in the pause menu takes you to another place.'),
     ] : now.track === 'endlessrockies' ? rockies() : isEndless(now.track) ? [el('p.note', {}, 'There is no finish. Pause and finish when you have had enough; RESTART begins again on the same ground.')] : []),
-    practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'Grip'}`)), button('CHANGE IN SETUP', { key: 'to-tuning', onclick: () => game.setup('mode') })),
+    practice: () => [!cards[now.track].layouts && el('div.field', {}, el('div.top', {}, el('b', {}, `Handling: ${now.mode === 'drift' || mode?.key === 's:Drift' ? 'Drift' : 'Grip'}`)), button('CHANGE IN TUNING', { key: 'to-tuning', onclick: () => game.setup('mode') })),
       now.mode === 'drift' && choice({ label: hasZones(now.track) ? 'Zones and score' : 'Score', key: 'gm-plain', options: { on: 'On', off: 'Off, just drive' }, value: gm.plain ? 'off' : 'on', onchange: v => keep('plain')(v === 'off') })],
     cruise: () => [el('p.note', {}, 'Every street around it is open too. Pause and finish when you have had enough.')],
     drift: () => [!(now.mode === 'tandem' && gm.taped && game.laps.load(now.track)) && clock(), lead(), ...kept()],
@@ -195,7 +195,7 @@ export function drivePage(game, redraw, view) {
       el('button.pick', { key: `pick-${id}`, 'aria-pressed': id === garage.car.id, onclick: () => game.pickCar(id) }, portrait(id), el('b', {}, name), el('span', {}, line))))),
     el('p.note', {}, type === 'roam' ? 'Free roam needs a truck with a low range.' : side === 'off' ? 'Trucks and SUVs. Road cars are in On-road.' : `Road cars. ${type === 'drift' ? 'The F1 car is in all other game types. ' : ''}Trucks and SUVs are in Off-road.`),
     el('p.about', {}, garage.car.desc),
-    el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('garage') }), button('PARTS', { key: 'to-shop', onclick: () => game.show('shop') })),
+    el('div.buttons', {}, button('PAINT AND WHEELS', { key: 'to-garage', onclick: () => game.show('paint') }), button('PARTS AND TUNING', { key: 'to-shop', onclick: () => game.show('parts') })),
   ];
   const tile = (id, label, name) => el('button', { key: `show-${id}`, 'aria-pressed': view.pick === id, onclick: () => { view.pick = id; redraw(); } }, el('small', {}, label), el('b', {}, name));
 

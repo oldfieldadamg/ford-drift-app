@@ -22,9 +22,13 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Close Chase keeps the tail in the picture whenever it is wider than high (`rise()` and `showTail()` in `render/camera.js`; Adam picked "Add it to /test/", Jan 1).
 - Eurobeat 12 dB below the other music, with the switch `euroQuiet` (`BEHIND` in `audio/music.js`). The music switch for runs with friends (`friendsMusic`) is there but does nothing until `createSounds()` gets `friends()`.
 - Database rules: nothing to publish for 7.2. `firebase/firestore.rules` is the file that is live since Jan 1, 7:25 PM ET (21677d99 of `08q6m9`, with Adam's "Publish it for me"): shortest laps of all tracks, and the rooms for friends of `/test-friends/`, whose code is not in 7.2. Never publish an older one, it would close those rooms.
-- Release pull request: 36, a draft until Adam's go-ahead for 7.2.
+- Release pull request: 36, a draft until Adam's go-ahead for 7.2. Adam on the kept lap and the differential, Jan 2: "Keep a lap works great and diff is fine".
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - **Other people's cars** (`claude/project-thread-0btg8c`, source only, on top of 7.2; Adam, Jan 1: "the GT has some serious poly issues"): the small copies of all 17 cars made anew, without torn panels, tires, windows and bars of light; "Everybody else's cars" in `docs/car-look.md`. Joined into 7.2 on `/test/`; `/test-rivals/` has them together with driving with friends. Data of all cars in `data/models-small/` changed: after a join that changes a car, `node tools/small-cars.mjs <id>`. About 9,900 triangles more with seven opponents, at most 4,600 more in the worst case; a race at Suzuka drew 517,926 of 540,000. Not judged by Adam, not measured on a phone.
+
+## GARAGE in one place (`claude/project-thread-wthroz`, source only, joined into 7.2)
+
+Adam picked "Everything under GARAGE" (Jan 1): Cars, Paint, Wheels, Parts, Tuning, Driver in place of 17 pages in three tabs; a missing part is fitted from the tuning list; on an upright phone the menu slides up. `docs/garage-menu.md`. Adam on `/test-garage/`, Jan 2: "New ui is much better". All tests, all menu checks and the 16 screen sizes pass; not tried on a phone. Drive modes, tunes, units and sharing open from the tune's name on the Tuning page. The lobby's button to the menu should just say GARAGE (`friends/page.js`).
 
 ## Your own lap as the lead car (`claude/project-thread-7c5csh`, joined into 7.2)
 

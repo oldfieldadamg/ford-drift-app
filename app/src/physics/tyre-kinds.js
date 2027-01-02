@@ -17,7 +17,7 @@ export const KINDS = {
   a055: { lug: 0.0032, hollow: 0.06 },    // after the Yokohama ADVAN A055: 4/32 inch, nearly a slick
 };
 
-/** Which of KINDS a car wears: the one from the SHOP, or what it came with. */
+/** Which of KINDS a car wears: the part that is fitted, or what it came with. */
 export const wornBy = (sim, car) => kitOf(sim, car).tread || (car.kind === 'truck' || car.kind === 'suv' ? 'dirt' : 'road');
 
 /** The car's own size changes nothing. */

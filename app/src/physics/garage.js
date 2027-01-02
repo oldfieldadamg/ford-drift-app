@@ -105,10 +105,10 @@ export function createGarage(sim) {
       retuned(sim);
     },
 
-    /** The parts of the shop for this car: [{ id, n: name, g: group, usd: its real price, on, off: names of the parts that come off when it goes on, brings: the name of what it is bolted to, if that goes on with it, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
+    /** The parts there are for this car: [{ id, n: name, g: group, usd: its real price, on, off: names of the parts that come off when it goes on, brings: the name of what it is bolted to, if that goes on with it, with: names of what is bolted to it, idle: why it changes nothing where the car drives next, or '', ... }], see catalog.js. */
     parts() {
       const all = partsFor(cur()), own = save().parts?.[cur().id] || {}, { drift, dirt } = placeOf(sim);
-      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under SETUP.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tires.' : p.air && dirt ? 'Changes nothing on dirt.' : '');
+      const idle = p => (p.diff && (drift || dirt) ? `${drift ? 'In Drift the differential' : 'On dirt this one'} is locked anyway, until you set it under Tuning.` : p.grip && dirt && !p.loose ? 'Changes nothing on dirt, where the drive mode brings its own tires.' : p.air && dirt ? 'Changes nothing on dirt.' : '');
       return Object.entries(all).map(([id, p]) => ({ ...p, id, idle: idle(p), on: !!own[id], off: Object.keys(own).filter(k => own[k] && against(all, id, k)).map(k => all[k].n), brings: p.needs && !own[p.needs] ? all[p.needs].n : '', with: Object.keys(own).filter(k => own[k] && all[k]?.needs === id).map(k => all[k].n) }));
     },
     /** Puts a part on, with what it is bolted to, or takes it off. Any part, whenever the player wants it. Says whether there is such a part. */
@@ -119,6 +119,8 @@ export function createGarage(sim) {
       retuned(sim);
       return true;
     },
+    /** Exactly these parts again, { id: 1 }, as with() gave them: for UNDO. */
+    putBack(parts) { part('parts')[cur().id] = { ...parts }; retuned(sim); },
     /** What would be on the car with this part, or without it. Without an id: what is on it now. */
     with(id, on = true) { return id === undefined ? { ...save().parts?.[cur().id] } : fitted(save().parts?.[cur().id], partsFor(cur()), id, on); },
     /** Free build: every slider is open without parts, and runs stay off the online boards. */

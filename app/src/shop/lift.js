@@ -13,7 +13,7 @@ const ARM = 1.3, FOOT = -0.27, HEAD = -0.1, FIX = -0.63; // length of a scissor'
 const PAD = [0.5, 0.05]; // rubber blocks: how far before and behind the middle, and how high at least
 const GIVE = 0.2; // units that the tyres of a standing car give way
 const PACE = 0.32, SOFT = 0.35; // metres a second, about eight times a real one; seconds in which it stops gently
-const PARTS = ['body', 'drive']; // kinds of parts in the SHOP that sit under the car: it goes up for them by itself
+const PARTS = ['body', 'drive']; // kinds of parts that sit under the car: it goes up by itself for the one that is looked at
 
 /** Lowest points of a car's body over the platforms and over each block, in its own units, and the middle between its axles. */
 function under(car, metre) {
@@ -91,7 +91,7 @@ export function createLift(metre, env) {
     set up(on) { chosen = on; },
     get moving() { return speed !== 0; },
     /**
-     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at in the SHOP.
+     * One picture on. car: from render/car.js. pose: gets where the lift holds it. part: the kind of parts that is looked at under Parts.
      * Returns high.
      */
     step(dt, car, sim, pose, part) {

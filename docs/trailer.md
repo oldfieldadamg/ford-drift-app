@@ -1,6 +1,6 @@
 # The adventure trailer
 
-Adam, Dec 28, 2026: "Though an adventure trailer would be fun." A square-drop kitchen trailer for the Bronco and the Raptor R, in the SHOP under Off-road. The truck really tows it: the trailer is a body of its own with a ball joint, two wheels, springs and brakes.
+Adam, Dec 28, 2026: "Though an adventure trailer would be fun." A square-drop kitchen trailer for the Bronco and the Raptor R, among the parts under Off-road. The truck really tows it: the trailer is a body of its own with a ball joint, two wheels, springs and brakes.
 
 | | Where |
 |---|---|
@@ -64,7 +64,7 @@ How its weight is shared out (`LOAD`; the sum on the ball fits the real one), he
 - 19,000 triangles, the size of its parts from photos of the real one ([front, side and rear](https://expeditionportal.com/featured-overland-trailer-turtleback-trailers-expedition-series/), [review](https://expeditionportal.com/turtleback-trailers-a-comprehensive-review/)). It wears the truck's color and stripes, wheels, tires and mud. Its lamps brake with the truck's, and the glow on the road at night lies behind the trailer.
 - Cameras behind the truck stand 45 units further back (`TOWED` in `camera.js`), the shots before and after a run have two of their own behind it (`PAST` in `bookend-views.js`), and the picture after the run shows it (`tow` in `replay/recording.js`).
 - MAKE CAMP (J) opens its tent and awning while it stands, with the shapes of `camp.js`; `roofOf()` says where they are bolted on.
-- In the SHOP it stands behind the truck while its part is looked at and the lift is down.
+- Under GARAGE, Parts it stands behind the truck while its part is looked at and the lift is down.
 - Costs about 0.25 ms a step here in Node, only while it is towed. Not measured on a phone.
 
 After a change: `node --test app/test/trailer.test.js app/test/accessories.test.js app/test/crawler.test.js app/test/mud.test.js app/test/bookends.test.js app/test/replay-film.test.js`.

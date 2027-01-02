@@ -179,7 +179,7 @@ export function createCar(model, kinds, inside, shade) {
     tyres = [];
     unwritten = [];
   }
-  /** Which tyre it wears: one from the SHOP, once that is loaded, or what it comes with. */
+  /** Which tyre it wears: a part, once that is loaded, or what it comes with. */
   const tread = () => (hasTread(worn.tread) ? worn.tread : fit?.kind || 'road');
   /** The game's own tyres, one set for each size there is on the car. only: numbers of the wheels that wear them. */
   function addTyres(sizes, only) {
@@ -255,7 +255,7 @@ export function createCar(model, kinds, inside, shade) {
     },
     /** Where its tyres are: [{ x, z, r, wide: of the model's own, half: of the width of the one it wears, of: number in the physics }]. */
     get feet() { return wheels.map((w, i) => ({ x: w.x, z: w.z + w.middle + w.out, r: layout?.w[i].r || w.r, wide: w.wide, half: layout?.w[i].hw, of: w.of })).filter(w => w.of !== undefined); },
-    /** look: from lookOf(). ride: height setting in millimetres. paint: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre from the SHOP, from KINDS in physics/tyre-kinds.js. stands: camber and caster, from standsOf() in physics/chassis.js: without it the wheels are upright. extras: names of the accessories that are bolted on. */
+    /** look: from lookOf(). ride: height setting in millimetres. paint: '#rrggbb'. builtin: the Mustang. id: the car, for its wheel sizes. clearGlass: see-through windows, if there is something to see. tread: a tyre that is a part, from KINDS in physics/tyre-kinds.js. stands: camber and caster, from standsOf() in physics/chassis.js: without it the wheels are upright. extras: names of the accessories that are bolted on. */
     dress(looks) {
       const { look, ride = 0, paint, builtin = false, id = model.id, clearGlass = false, extras: on = [], stands } = looks, axles = ['front', 'back'].map(a => wornAt(look, a)), forged = axles.some(a => a.style !== 'stock') || !!look.fit || look.wWid > 1, of = w => axles[w.x > 0 ? 0 : 1];
       worn = looks;

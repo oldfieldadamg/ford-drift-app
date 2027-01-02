@@ -108,7 +108,7 @@ export async function bookendChecks({ newPage, origin, check, shots }) {
     const tray = await page.evaluate(() => ({ live: !document.querySelector('#live').hidden, now: game.bookends.now, paused: game.paused }));
     await page.click('[data-key="live-close"]');
     await driving();
-    check('SETUP opens the tuning, and DRIVE starts the run', tray.live && !tray.now && tray.paused, 'yes');
+    check('TUNE opens the tuning, and DRIVE starts the run', tray.live && !tray.now && tray.paused, 'yes');
     await page.evaluate(() => { game.sim.save.opts.shots = false; });
     await page.evaluate(() => { game.finish(); });
     check('switched off, the table comes at once', await page.evaluate(() => !game.bookends.now && !document.querySelector('#shade').hidden), 'yes');

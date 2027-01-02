@@ -30,8 +30,9 @@ async function twoTabs(tools) {
   await page.click(press('start'));
   await finish(page, 5000);
   await other.bringToFront();
-  await other.click(press('page-shop'));
-  await other.waitForSelector(press('part-engine'), WAIT);
+  await other.click(press('page-garage'));
+  await other.click(press('part-parts'));
+  await other.waitForSelector(press('item-battery'), WAIT);
   await other.evaluate(() => { game.sim.garage.fit('battery'); });
   await other.click(press('page-drive'));
   await other.click(press('mode-ta'));
@@ -97,6 +98,7 @@ async function offline(tools) {
 
 /** tools: { newPage, origin, check } from drive-next.mjs. */
 export async function savesChecks(tools) {
-  const run = f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, e.message.split('\n').slice(0, 3).join(' ')));
-  for (const pair of [[twoTabs, noRoom], [damaged, offline]]) await Promise.all(pair.map(run)); // four at once are too slow without a graphics card
+  const run = f => f(tools).catch(e => tools.check(`saves, ${f.name}`, false, `${e.message.split('\n').slice(0, 3).join(' ')} ${/drive-\w+\.mjs:\d+/.exec(e.stack)?.[0] || ''}`));
+  const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
+  for (const pair of [[twoTabs, noRoom], [damaged, offline]]) await Promise.all(pair.filter(f => !only || f.name === only).map(run)); // four at once are too slow without a graphics card
 }
