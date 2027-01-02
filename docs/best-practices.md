@@ -47,20 +47,21 @@ No new wheel, size or offset may go through a brake, an arm, a strut or the inne
 - [ ] Never shrink a brake to make a wheel fit.
 - [ ] Offer nothing smaller than the car's stock rim.
 - [ ] A high offset or a wide rim moves the tire inwards, towards the strut: `node tools/wheels/room.mjs <car>` says by how much, for every size the garage lists.
-- [ ] A new car: caliper and arms have to be in its model where they really are, and `HUBS` needs its line, before any wheel is offered for it.
+- [ ] A new car: caliper and arms have to be in its model where they really are, and `HUBS` needs its line with `brake` and `inner` (`node tools/wheels/room.mjs <car>` measures the second), before any wheel is offered for it.
 - [ ] Pictures of every wheel on a car, turned too (`tools/wheels/look.mjs`, `lock`), to Adam before they go on a test page.
 
 Checked by itself:
 
 | | What | Left out |
 |---|---|---|
-| `brake-room.test.js` | every real wheel in the size the garage picks, spun, against the calipers of every car; our plain styles against a limit each | other listed sizes |
-| `wheel-room.test.js` | the same wheels against arms, struts, axles and wheel well, turned and with the springs at both ends | other listed sizes (the tool has them); places where the car's own wheel already goes through its model; tires against the fender's edge; camber |
+| `brake-room.test.js` | every real wheel in every listed width, at the offset that comes closest, spun, against the calipers of every car; four cars as the game really draws them | the front-only TE37 of the 911s and other pairs as drawn |
+| `wheel-room.test.js` | the wheels the garage picks and every size it lists against arms, struts, axles and wheel well, turned and with the springs at both ends; the figures in `HUBS` against the models | places where the car's own wheel already goes through its model; tires against the fender's edge; camber; the player's own cars |
 
-`KNOWN` and `PLAIN` in these tests hold what already touched on Jan 2, 2027. They may only get shorter: a new wheel or car never gets a line there.
+Nothing is excused in these tests: a wheel that touches gets another offset, size or shape, never an exception.
 
-**Still open**
-- Wheels the garage picks that go into the strut or wheel well: TE37 Gravel (33 mm) and RPF1 (17), BBS RS (11) and Meister S1 (8) on the AE86 BEAMS coupe; TE37 Gravel (22) and RPF1 (9) on the AE86; the same two on the GT40 (14) and the BMW (12). All but one on the front axle.
-- Many of the other listed sizes do it on small cars, up to 10 cm, because the list only asks for room at the brake (`fitting()` in `wheel-catalog.js`).
-- Narrow TE37s (up to 6 inches, offset 36 and up) go 5 to 25 mm into the calipers of the GT40, BMW and Silvia; wheels with a high offset up to 39 mm into the rear arms of the F1 car.
-- Plain styles through calipers: deep dish (up to 53 mm), beadlock (32), turbofan (16), steelie (13).
+**How it is kept**
+- `HUBS` in `wheel-offset.js` has two figures for each axle: `brake` (how far the caliper stands out) and `inner` (how much further in than its own tire another may stand). `clearing()` and `inside()` turn them into the largest offset for a width; list, slider and drawing all ask those.
+- Where a maker has no size that clears (TE37 Gravel, RPF1 and Meister on the front of small cars), the garage lists its sizes with a spacer, up to 35 mm.
+- A save with a size that no longer fits keeps wheel and size; it is drawn moved out to the nearest offset that clears, and the save itself is not changed.
+- A test that works something out by its own copy of the game's code proves little: until Jan 2, 2027 the game gave the place of the brake in other units than the tests, so on most cars no wheel was shaped around the brake in the game while every test passed. Game and tests now ask the same function (`reachOn()`), and one test looks at the car as it is drawn.
+

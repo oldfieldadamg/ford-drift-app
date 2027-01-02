@@ -1,14 +1,14 @@
 // The wheels of makers.js as geometry for the car: one piece with a few materials, and the brake behind its open spokes. Loaded when somebody chooses one.
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color } from 'three';
-import { mounting } from '../../physics/wheel-offset.js';
+import { mounting, spacer } from '../../physics/wheel-offset.js';
 import { METAL, PLAIN } from '../materials.js';
-import { IN_BODY, both, drawnAt, reachOf, roomIn } from './brake-room.js';
+import { drawnAt, reachOn, roomIn } from './brake-room.js';
 import { Skin } from './kit.js';
 import { drawn } from './letters.js';
 import { PRINTS, makeWheel } from './makers.js';
 import { polished } from './polish.js';
 
-export { IN_BODY, both, drawnAt, mounting, reachOf, roomIn };
+export { drawnAt, mounting, reachOn, roomIn, spacer };
 const IRON = [0.17, 0.17, 0.18], NUT = [0.2, 0.2, 0.22], RUBBER = [0.03, 0.03, 0.03], BLACK = [0.014, 0.014, 0.015], RED = [0.42, 0.02, 0.02], HAT = [0.1, 0.1, 0.11];
 /** Cars whose model has calipers on the body, which stay when the wheels go. */
 export const CALIPERS = ['ford_mustang_mach1_2021', 'ford_gt_2017', 'ford_gt40_1968', 'chevrolet_corvette_c8', 'f150_raptor_r', 'ford_shelby_gt500_2020', 'porsche_911_turbo_s_2021', 'bmw_525i_e34_1990', 'nissan_silvia_s13_1992', 'toyota_ae86_trueno_coupe_beams'];
