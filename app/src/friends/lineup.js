@@ -2,7 +2,7 @@
 import { driveLine, lineAt, startOf } from '../modes/drift-plan.js';
 import { standAt } from '../physics/session.js';
 
-export const APART = 130, WAITS = 4; // units between the middles of two cars, as modes/partner.js has them. s from the press of the button to GO: one second for the message and three to count
+export const APART = 130; // units between the middles of two cars, as modes/partner.js has them
 
 /** Where car number k of the train stands: { x, y, a, i }. */
 export function placeIn(T, k) {
@@ -15,5 +15,3 @@ export function lineUp(sim, k, go) {
   standAt(sim, c, [p.x, p.y, p.a], p.i);
   Object.assign(c, { prog: p.i, cd: go, cdN: Math.ceil(go), resetT: sim.env.now() });
 }
-/** The next order: whoever led goes to the back. */
-export const turned = order => [...order.slice(1), order[0]].filter(n => n !== undefined);

@@ -1,0 +1,78 @@
+// Driving with friends, without screen and network: several games joined by made-up connections (friends-run.js). How exact friends are drawn, that both sides feel the same hit, the line-up, and the made-up friends. docs/friends.md.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { data } from './load.js';
+import { friendsRun } from './friends-run.js';
+import { createSim } from '../src/physics/sim.js';
+import { createAlone } from '../src/friends/alone.js';
+import { createCars } from '../src/friends/cars.js';
+import { APART, placeIn } from '../src/friends/lineup.js';
+
+const METRE = 10.17, TAU = 2 * Math.PI, part = (l, k) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * k)];
+const PAIR = [{ pace: 0.9, eager: 0.5 }, { pace: 0.97 }];
+
+/** Two drive behind each other: how far off each sees the other, in cm and degrees, their gap in m, and the hits each side felt: [time, strongest mph]. */
+function drive(more) {
+  const off = [], turned = [], gap = [], hits = [[], []], last = [-9, -9];
+  const games = friendsRun({ players: PAIR, ...more, each(t, g) {
+    if (t < 1) return;
+    for (const [a, b] of [[0, 1], [1, 0]]) {
+      const o = g[a].friend(b), { c } = g[b], d = o.a - c.a, h = g[a].view(b).hit * 0.22;
+      off.push(Math.hypot(o.x - c.x, o.y - c.y) / METRE * 100); turned.push(Math.abs(d - TAU * Math.round(d / TAU)) * 180 / Math.PI);
+      if (h > 0) { if (t - last[a] > 0.5) hits[a].push([t, h]); else hits[a].at(-1)[1] = Math.max(hits[a].at(-1)[1], h); last[a] = t; }
+    }
+    gap.push(Math.hypot(g[0].c.x - g[1].c.x, g[0].c.y - g[1].c.y) / METRE);
+  } });
+  return { games, off, turned, gap, hits };
+}
+
+test('a friend is drawn within centimetres of where that car really is, also over a slow connection', () => {
+  for (const [delay, cm, most, degrees] of [[0.05, 5, 15, 3], [0.1, 9, 25, 5], [0.15, 14, 40, 8]]) {
+    const r = drive({ delay, jitter: 0.02, loss: 0.03, contact: false, secs: 25 });
+    assert.ok(part(r.off, 0.5) < cm && part(r.off, 0.95) < most, `${delay * 1000} ms: ${part(r.off, 0.5).toFixed(1)} cm, 95% below ${part(r.off, 0.95).toFixed(1)}`);
+    assert.ok(part(r.turned, 0.95) < degrees, `${delay * 1000} ms: 95% below ${part(r.turned, 0.95).toFixed(1)} degrees`);
+  }
+});
+
+test('both sides feel the same hits at the same time, and the cars do not pass through each other', () => {
+  for (const delay of [0.05, 0.15]) {
+    const { hits: [a, b], gap } = drive({ delay, contact: true, secs: 30 }), strong = l => l.filter(h => h[1] > 3);
+    assert.ok(a.length + b.length > 0, 'they touch at all in this drive');
+    for (const [one, other] of [[a, b], [b, a]]) for (const [t, mph] of strong(one)) assert.ok(other.some(h => Math.abs(h[0] - t) < 0.6), `${delay * 1000} ms: a hit of ${mph.toFixed(0)} mph at ${t.toFixed(1)} s is felt by one side only`);
+    assert.ok(Math.min(...gap) > 1.5, `${delay * 1000} ms: ${Math.min(...gap).toFixed(1)} m between their middles`);
+  }
+});
+
+test('with contact off nobody is pushed', () => {
+  const { hits } = drive({ contact: false, secs: 15 });
+  assert.deepEqual(hits, [[], []]);
+});
+
+test('four cars stand behind each other on the road, apart and the same way around for everyone', () => {
+  const games = friendsRun({ players: [{}, {}, {}, {}], secs: -3.5 }), { inner } = games[0].sim, T = inner.TRACK_DEFS.motorland;
+  games.forEach(({ c }, k) => {
+    const p = placeIn(T, k);
+    assert.ok(Math.hypot(c.x - p.x, c.y - p.y) < 3, `car ${k} stands at its place`);
+    if (k) assert.ok(Math.abs(Math.hypot(c.x - games[k - 1].c.x, c.y - games[k - 1].c.y) - APART) < 12, `car ${k} is ${APART / METRE} m behind`);
+    for (let n = 0; n < 4; n++) if (n !== k) assert.ok(Math.hypot(games[n].friend(k).x - c.x, games[n].friend(k).y - c.y) < 3, `${n} sees ${k} there too`);
+  });
+});
+
+test('made-up friends drive the course by themselves, near us, and nothing breaks', () => {
+  const sim = createSim({ ...data, save: { opts: { time: 0 }, gm: { plain: true } }, onEvent: (w, d) => { if (w === 'error') throw d.error; } });
+  sim.start({ car: 'mustang', track: 'motorland', mode: 'drift', practice: true });
+  let t = 0;
+  const cars = createCars(0), room = createAlone({ count: 2, who: { name: 'Me', car: 'mustang', kg: sim.params.mass, look: {} }, now: () => t, on: { players: r => cars.set(sim.inner, r), car: b => cars.take(b, room.time), line() {}, rules() {}, over() {} } });
+  cars.set(sim.inner, room.players); cars.join(sim.inner);
+  const start = [...cars.friends.values()].map(f => ({ x: f.o.x, y: f.o.y }));
+  let far = [0, 0];
+  for (let i = 0; i < 120 * 15; i++) {
+    t += 1 / 120;
+    sim.step(1 / 120, {});
+    room.tick(); room.step(sim.inner, 1 / 120, t, sim.lock);
+    cars.step(sim.inner, 1 / 120, t, { lock: sim.lock, contact: true });
+    far = [...cars.friends.values()].map((f, k) => Math.max(far[k], Math.hypot(f.o.x - start[k].x, f.o.y - start[k].y)));
+  }
+  assert.ok([...cars.friends.values()].every(f => Number.isFinite(f.o.x + f.o.y + f.o.a)), 'numbers');
+  assert.ok(Math.max(...far) > 20 * METRE, `they drive: ${far.map(f => Math.round(f / METRE))} m`);
+});

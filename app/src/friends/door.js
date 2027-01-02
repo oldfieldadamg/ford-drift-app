@@ -12,10 +12,10 @@ export function createFriends(m) {
     join(sim) { game?.join(sim); }, step(dt) { if (game?.on) game.step(dt); }, frame(seconds) { game?.frame(seconds); }, draw(at) { if (game?.on) game.draw(at); },
     get panel() { return game.panel; },
     press: Object.fromEntries(['lineup', 'invite', 'contact', 'delay', 'sendresult', 'leaveroom'].map(n => [n, does(n)])),
-    /** Was the page opened by a friend's link? */
+    /** Was the page opened by a friend's link, or by one that only asks for the page (#friends)? */
     shared() {
       const code = location.hash.match(IN_LINK)?.[1];
-      if (!code) return false;
+      if (!code && location.hash !== '#friends') return false;
       history.replaceState(null, '', location.pathname + location.search);
       door.show(code);
       return true;

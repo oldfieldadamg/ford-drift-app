@@ -16,9 +16,13 @@ The four parts below: the simpler game with real grip, the prepped Drag Strip, U
 - Wheels (73b969b0 of `ow7lh2`; Adam, Jan 1, on the pictures of all changes: "Looks great"): calipers clear of every wheel, no wheel below stock diameter, Work Equip 01, 03 (asked for as "04", which Work does not make) and 40, SSR Longchamp XR-4, different wheels front and rear, lips as on the real ones, polished ones as mirrors. Not tried on a phone. `docs/wheels.md`.
 - Film look (4c39e538 of `t6jc3l`; Adam, Jan 1: "Implement on high for the actual lift", and "Looks great" on its pictures and the wheels together): softer colors (setting "Film colors"), evening skies bright on the sun's side only, uneven road shine, headlights that show in rain and mist, smoke lit by the lamps, spokes that blur. About 3% more time per picture here, not measured on a phone. `docs/film-look.md`.
 - Separate brake slider works in Drift too (Adam, Jan 1: "was unable to separate the gas and brake sliders"; up to 7.1 `pedalLayout()` kept one bar there on purpose). `drive-next.mjs screens --part=layouts` checks two bars on every size.
-- Before a release: Adam publishes `firebase/firestore.rules` by hand; it has the shortest laps of USAIR and Grange too.
+- `firebase/firestore.rules` is live since Jan 1, 7:25 PM ET, with the shortest laps of all tracks up to USAIR and Grange, and rooms for friends: nothing is left to publish by hand.
 - Everything is checked for 7.2 (unit tests, every part of `drive-next.mjs`, all 16 screen sizes, the cockpits one at a time); nothing on a phone yet. `/test/` was published again after the Drag Strip's controls were moved clear of each other on phones and tablets.
 - Seen, not fixed, in 7.1 as well: the two Dark Horses as opponents look torn from close by. Their files in `data/models-small/` are half as large as every other car's.
+
+## Driving with friends (`claude/project-thread-08q6m9`, source only, on top of 7.2)
+
+Adam, Jan 1: "Let's do a 4 player test, but I'll likely only test 2-3" and "no soft body yet but contact yes". On trial at `/test-friends/#friends`: up to four by a shared link, tandem at MotorLand SP, made-up friends to try it alone. `docs/friends.md`. To be judged: the delay close together, and the frame rate. Not tried between two real devices or on a phone.
 
 ## Frame rate in the Endless Rockies (`claude/project-thread-rvdlqy`, source only, on top of 7.2)
 
@@ -39,7 +43,7 @@ Adam ticked 33 of 43 things to take out (Dec 31). What is gone: "What left the g
 ## USAIR and Grange
 
 - Nobody and nothing on the road (Adam, Jan 1: "some are in the track on some layouts and there are other objects encroaching on the track as well"; `claude/project-thread-trbno4`, source only): a marshal stood in the road of USAIR's Intermediate and Full Course, rows of tires 0.6 m from the lane, MotorLand SP had cones and its pit wall in the lane. Moved, with `beside-the-lane.test.js`. MotorLand's lap runs up to 2.6 m further from the pit wall now (`docs/motorland.md`). Not judged by Adam.
-- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`; `docs/usair.md`, `docs/grange.md`). Not judged by Adam, not measured on a phone. `firestore.rules` has their shortest laps, to publish by hand with a release. The shapes of several layouts are our own conclusion: see the tables there.
+- USAIR Motorsports Raceway with six layouts and Grange Motor Circuit (Apple Valley Speedway) with four, each both ways (`claude/project-thread-trbno4`; `docs/usair.md`, `docs/grange.md`). Not judged by Adam, not measured on a phone. The shapes of several layouts are our own conclusion: see the tables there.
 
 ## Prepped Drag Strip and burnouts (`claude/project-thread-coevhd`, on top of the simpler game)
 
@@ -56,7 +60,6 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - **Slip angles** (e9782425 of `877kah`; Adam: below 15 degrees the car snaps back; grip cars should rotate; picked "Both fixes"): outside Drift the rear grip follows tyre widths and weight and the help eases the steering of a sliding car; in Drift the help catches from 15 degrees. Section 7 of `docs/drift-evidence.md`. Not driven by Adam yet.
 - **Quicker loading** (59c5771a of `claude/project-thread-prw9sn`; "Nothing may hold up the page" in `CLAUDE.md`): shaders made one by one before they are seen, tracks built faster. The driver's and the parked cars' are made ahead too, since the join. Not measured on a phone.
 - **Drift zones** and Irwindale (`ow8w11`, `docs/drift-zones.md`, `docs/irwindale.md`): not judged.
-- `firebase/firestore.rules` has shortest laps for irwindale (14 s) and motorland (24 s), to publish by hand with a release.
 - On a phone only MotorLand SP was measured (mid 40s at the heaviest).
 - Other cars no longer stutter at uneven frame rates (`nextPose()` in `render/pose.js`, from the drag strip's branch; not judged).
 - A race at Suzuka draws 482,000 to 534,000 triangles, depending on which seven opponents come up; the driver in the player's car is 7,000 of it, everything else is as in 7.0. `drive-next.mjs` allows 540,000 there and 525,000 in tandem on the new DDC (520,140 measured).
@@ -71,7 +74,6 @@ On trial at `/test-drag/`. Adam: "Drag is good", and asked for a gas slider with
 - Smoke and skid marks (`docs/smoke.md`, from `iddwa8`; Adam: "Excellent"). With the real grip a floored slide smokes as much as before, part gas less. The frame rate of a close, smoky tandem on the phone is not known.
 - Tight courses with the real grip: the drift bot never spins, but slides about a third less on Michigan Central, M1 and the Burn Yard than before and gets stuck in the Burn Yard, mostly because it floors the gas in every bend. `burnyard.test.js` asks for wider doughnuts at a third of the gas since then.
 - New in the join, not judged: parked cars, signs, bus shelters, containers' fences and tire walls of these maps give way too (`parkCar()` in `world/build/capture.js`, kinds `parked` and `motorhome`); shadows of broken things vanish. Nothing of the joined version has been measured on a phone.
-- **Adam has to publish `firebase/firestore.rules` by hand** in the Firebase console: shortest laps for mcentral 12 s, mctoday 15 s, m1concourse 31 s, burnyard 3 s. Boards work without it.
 - The new people were drawn twice in every picture (three.js does that with what is two-sided and see-through, unless `forceSinglePass`), now once. In Tandem with the AE86 every map stays under 520,000 triangles; with two heavy cars Detroit and the Burn Yard take 535,000 to 570,000 (two regular Dark Horses on today's Michigan Central are the most). `drive-next.mjs` waits for the people since then.
 
 ## Waits for Adam's word, not in 7.1

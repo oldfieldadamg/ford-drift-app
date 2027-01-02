@@ -107,6 +107,7 @@ async function fits() {
   for (const [w, h] of [[320, 568], [402, 760], [760, 360], [1280, 800]]) {
     const { page, problems } = await open(createServer(), [w, h], w < 800 ? PHONE : {}, '#test');
     await page.click('[data-key="home-friends"]');
+    await page.waitForSelector('dialog.friends[open]');
     const out = await page.evaluate(() => { const d = document.querySelector('dialog.friends'), b = d.getBoundingClientRect(); return { sideways: d.scrollWidth - d.clientWidth, high: Math.round(b.height), inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, small: [...d.querySelectorAll('button, input, select')].filter(e => e.getBoundingClientRect().height < 43).length }; });
     check(`the page on ${w} x ${h}`, out.sideways <= 0 && out.inside && !out.small && !problems.length, { ...out, problems });
     await shot(page, `fits-${w}`);
